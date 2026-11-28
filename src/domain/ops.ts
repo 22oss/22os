@@ -1,0 +1,378 @@
+// 방문·자리·요청을 함께 바꾸는 운영 동작. 화면과 (나중의) 서버 API가 같은 규칙을 쓰도록
+// 시간과 ID를 밖에서 받는 순수 함수로 둔다.
+import {
+  nextRequestStatus,
+  nextSlotStatus,
+  nextVisitStatus,
+  type RequestStatus,
+  type SlotAction,
+  type SlotStatus,
+  type VisitAction,
+  type VisitStatus,
+} from "./transitions.ts";
+
+export type Visit = {
+  id: string;
+  source: "reservation" | "walk_in";
+  name: string;
+  partySize: number;
+  phone?: string;
+  note?: string;
+  /** 주의사항(알레르기 등). 있으면 이 방문의 요청에 필수 확인이 걸린다. */
+  caution?: string;
+  scheduledAt?: number;
+  status: VisitStatus;
+  slotId: string | null;
+  arrivedAt?: number;
+  seatedAt?: number;
+  leftAt?: number;
+};
+
+export type Slot = {
+  id: string;
+  name: string;
+  capacity: number;
+  status: SlotStatus;
+  /** 지금 상태가 된 시각 */
+  since?: number;
+  blockedReason?: string;
+  /** 배치도에서의 위치와 크기 (Floor 좌표계) */
+  layout: { x: number; y: number; w: number; h: number };
+};
+
+export type Request = {
+  id: string;
+  visitId: string | null;
+  slotId: string | null;
+  text: string;
+  status: RequestStatus;
+  deferred: boolean;
+  /** 필수 확인. checkedAt이 없으면 완료할 수 없다. */
+  check: { text: string; checkedAt?: number } | null;
+  createdAt: number;
+  startedAt?: number;
+  doneAt?: number;
+};
+
+export type Fixture = {
+  kind: "window" | "entrance" | "counter" | "kitchen";
+  label: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+};
+
+export type Ops = {
+  visits: Visit[];
+  slots: Slot[];
+  requests: Request[];
+  floor: { w: number; h: number; fixtures: Fixture[] };
+};
+
+export type Command =
+  | {
+      type: "add_visit";
+      id: string;
+      source: "reservation" | "walk_in";
+      name: string;
+      partySize: number;
+      scheduledAt?: number;
+      phone?: string;
+      note?: string;
+      caution?: string;
+    }
+  | {
+      type: "mark_late" | "confirm_arrival" | "mark_no_show" | "cancel_visit";
+      visitId: string;
+    }
+  | { type: "assign_slot"; visitId: string; slotId: string }
+  | {
+      type: "seat_walk_in";
+      slotId: string;
+      visitId: string;
+      partySize?: number;
+      name?: string;
+    }
+  | {
+      type: "release_hold" | "end_use" | "finish_cleaning" | "unblock_slot";
+      slotId: string;
+    }
+  | { type: "block_slot"; slotId: string; reason: string }
+  | {
+      type: "add_request";
+      id: string;
+      slotId: string | null;
+      text: string;
+      check?: string;
+      deferred?: boolean;
+    }
+  | {
+      type:
+        | "start_request"
+        | "complete_request"
+        | "cancel_request"
+        | "check_request";
+      requestId: string;
+    }
+  | { type: "set_deferred"; requestId: string; deferred: boolean };
+
+export type Result = { ok: true; ops: Ops } | { ok: false; error: string };
+
+export const VISIT_LABEL: Record<VisitStatus, string> = {
+  expected: "방문 예정",
+  late: "지각·조율",
+  arrived: "도착",
+  seated: "이용 중",
+  left: "퇴장",
+  no_show: "노쇼",
+  canceled: "취소",
+};
+export const SLOT_LABEL: Record<SlotStatus, string> = {
+  available: "이용 가능",
+  held: "예약 홀드",
+  occupied: "이용 중",
+  cleaning: "정리·점검 중",
+  blocked: "이용 불가",
+};
+export const REQUEST_LABEL: Record<RequestStatus, string> = {
+  received: "접수",
+  in_progress: "진행 중",
+  done: "완료",
+  canceled: "취소",
+};
+
+/** 그 자리를 쓰고 있거나 홀드한 방문 */
+export function occupant(ops: Ops, slotId: string): Visit | null {
+  return (
+    ops.visits.find(
+      (v) =>
+        v.slotId === slotId &&
+        (v.status === "seated" || v.status === "expected" || v.status === "late"),
+    ) ?? null
+  );
+}
+
+/** 그 자리의 아직 끝나지 않은 요청 */
+export function openRequests(ops: Ops, slotId: string): Request[] {
+  return ops.requests.filter(
+    (r) =>
+      r.slotId === slotId &&
+      (r.status === "received" || r.status === "in_progress"),
+  );
+}
+
+export function applyCommand(ops: Ops, cmd: Command, now: number): Result {
+  const draft = structuredClone(ops);
+  const error = run(draft, cmd, now);
+  return error ? { ok: false, error } : { ok: true, ops: draft };
+}
+
+function stepVisit(v: Visit, action: VisitAction, slotHeld = false) {
+  const to = nextVisitStatus(v.status, action, slotHeld);
+  if (!to) return `${VISIT_LABEL[v.status]} 상태에서는 할 수 없는 동작입니다.`;
+  v.status = to;
+  return null;
+}
+
+function stepSlot(s: Slot, action: SlotAction, now: number) {
+  const to = nextSlotStatus(s.status, action);
+  if (!to) return `${s.name}: ${SLOT_LABEL[s.status]} 상태에서는 할 수 없는 동작입니다.`;
+  s.status = to;
+  s.since = now;
+  delete s.blockedReason;
+  return null;
+}
+
+// 초안(d)을 직접 고친다. 오류 문자열을 돌려주면 초안은 버려진다.
+function run(d: Ops, cmd: Command, now: number): string | null {
+  const visit = (id: string) => d.visits.find((v) => v.id === id);
+  const slot = (id: string) => d.slots.find((s) => s.id === id);
+  const request = (id: string) => d.requests.find((r) => r.id === id);
+
+  switch (cmd.type) {
+    case "add_visit": {
+      if (!Number.isInteger(cmd.partySize) || cmd.partySize < 1)
+        return "인원은 1명 이상이어야 합니다.";
+      const walkIn = cmd.source === "walk_in";
+      if (!walkIn && cmd.scheduledAt == null) return "예약 시간을 입력하세요.";
+      if (!walkIn && !cmd.name.trim()) return "예약자 이름을 입력하세요.";
+      d.visits.push({
+        id: cmd.id,
+        source: cmd.source,
+        name: cmd.name.trim() || "현장 손님",
+        partySize: cmd.partySize,
+        phone: cmd.phone?.trim() || undefined,
+        note: cmd.note?.trim() || undefined,
+        caution: cmd.caution?.trim() || undefined,
+        scheduledAt: cmd.scheduledAt,
+        status: walkIn ? "arrived" : "expected",
+        slotId: null,
+        arrivedAt: walkIn ? now : undefined,
+      });
+      return null;
+    }
+
+    case "mark_late": {
+      const v = visit(cmd.visitId);
+      return v ? stepVisit(v, "mark_late") : "방문을 찾을 수 없습니다.";
+    }
+
+    case "confirm_arrival": {
+      const v = visit(cmd.visitId);
+      if (!v) return "방문을 찾을 수 없습니다.";
+      const held = v.slotId ? slot(v.slotId) : undefined;
+      const error = stepVisit(v, "confirm_arrival", Boolean(held));
+      if (error) return error;
+      v.arrivedAt = now;
+      if (!held) return null;
+      v.seatedAt = now;
+      return stepSlot(held, "occupy", now);
+    }
+
+    case "mark_no_show":
+    case "cancel_visit": {
+      const v = visit(cmd.visitId);
+      if (!v) return "방문을 찾을 수 없습니다.";
+      const error = stepVisit(
+        v,
+        cmd.type === "mark_no_show" ? "mark_no_show" : "cancel",
+      );
+      if (error) return error;
+      const held = v.slotId ? slot(v.slotId) : undefined;
+      v.slotId = null;
+      return held ? stepSlot(held, "release_hold", now) : null;
+    }
+
+    case "assign_slot": {
+      const v = visit(cmd.visitId);
+      const s = slot(cmd.slotId);
+      if (!v || !s) return "방문 또는 자리를 찾을 수 없습니다.";
+      if (s.status !== "available")
+        return `${s.name}: ${SLOT_LABEL[s.status]} 상태라 배정할 수 없습니다.`;
+      if (v.status === "expected" || v.status === "late") {
+        // 도착 전 배정은 홀드. 이미 홀드한 자리가 있으면 그 자리는 풀어 준다.
+        const previous = v.slotId ? slot(v.slotId) : undefined;
+        if (previous) stepSlot(previous, "release_hold", now);
+        v.slotId = s.id;
+        return stepSlot(s, "hold", now);
+      }
+      const error = stepVisit(v, "seat");
+      if (error) return error;
+      v.slotId = s.id;
+      v.seatedAt = now;
+      return stepSlot(s, "occupy", now);
+    }
+
+    case "seat_walk_in": {
+      const s = slot(cmd.slotId);
+      if (!s) return "자리를 찾을 수 없습니다.";
+      if (s.status !== "available")
+        return `${s.name}: ${SLOT_LABEL[s.status]} 상태라 바로 착석할 수 없습니다.`;
+      d.visits.push({
+        id: cmd.visitId,
+        source: "walk_in",
+        name: cmd.name?.trim() || "현장 손님",
+        partySize: cmd.partySize ?? 1,
+        status: "seated",
+        slotId: s.id,
+        arrivedAt: now,
+        seatedAt: now,
+      });
+      return stepSlot(s, "occupy", now);
+    }
+
+    case "release_hold": {
+      const s = slot(cmd.slotId);
+      if (!s) return "자리를 찾을 수 없습니다.";
+      const holder = occupant(d, s.id);
+      const error = stepSlot(s, "release_hold", now);
+      if (!error && holder) holder.slotId = null;
+      return error;
+    }
+
+    case "end_use": {
+      const s = slot(cmd.slotId);
+      if (!s) return "자리를 찾을 수 없습니다.";
+      const guest = occupant(d, s.id);
+      const error = stepSlot(s, "end_use", now);
+      if (error || !guest) return error;
+      guest.leftAt = now;
+      return stepVisit(guest, "leave");
+    }
+
+    case "finish_cleaning":
+    case "unblock_slot": {
+      const s = slot(cmd.slotId);
+      return s ? stepSlot(s, cmd.type === "unblock_slot" ? "unblock" : cmd.type, now) : "자리를 찾을 수 없습니다.";
+    }
+
+    case "block_slot": {
+      const s = slot(cmd.slotId);
+      if (!s) return "자리를 찾을 수 없습니다.";
+      if (!cmd.reason.trim()) return "이용 불가 사유를 입력하세요.";
+      const error = stepSlot(s, "block", now);
+      if (!error) s.blockedReason = cmd.reason.trim();
+      return error;
+    }
+
+    case "add_request": {
+      if (!cmd.text.trim()) return "요청 내용을 입력하세요.";
+      if (cmd.slotId && !slot(cmd.slotId)) return "자리를 찾을 수 없습니다.";
+      const guest = cmd.slotId ? occupant(d, cmd.slotId) : null;
+      // 주의사항이 있는 방문의 요청은 필수 확인이 기본으로 걸린다 (PRD 7장 3번)
+      const check = cmd.check?.trim() || guest?.caution;
+      d.requests.push({
+        id: cmd.id,
+        visitId: guest?.id ?? null,
+        slotId: cmd.slotId,
+        text: cmd.text.trim(),
+        status: "received",
+        deferred: cmd.deferred ?? false,
+        check: check ? { text: check } : null,
+        createdAt: now,
+      });
+      return null;
+    }
+
+    case "start_request":
+    case "complete_request":
+    case "cancel_request": {
+      const r = request(cmd.requestId);
+      if (!r) return "요청을 찾을 수 없습니다.";
+      const action = cmd.type === "start_request" ? "start" : cmd.type === "complete_request" ? "complete" : "cancel";
+      const locked = Boolean(r.check) && !r.check?.checkedAt;
+      const to = nextRequestStatus(r.status, action, {
+        required: Boolean(r.check),
+        checked: !locked,
+      });
+      if (!to)
+        return action === "complete" && locked
+          ? "필수 확인을 먼저 체크해야 완료할 수 있습니다."
+          : `${REQUEST_LABEL[r.status]} 상태에서는 할 수 없는 동작입니다.`;
+      r.status = to;
+      if (to === "in_progress") r.startedAt = now;
+      if (to === "done") {
+        r.doneAt = now;
+        r.deferred = false;
+      }
+      return null;
+    }
+
+    case "check_request": {
+      const r = request(cmd.requestId);
+      if (!r?.check) return "필수 확인이 걸린 요청이 아닙니다.";
+      r.check.checkedAt = now;
+      return null;
+    }
+
+    case "set_deferred": {
+      const r = request(cmd.requestId);
+      if (!r) return "요청을 찾을 수 없습니다.";
+      if (r.status !== "received" && r.status !== "in_progress")
+        return "끝난 요청은 보류할 수 없습니다.";
+      r.deferred = cmd.deferred;
+      return null;
+    }
+  }
+}
