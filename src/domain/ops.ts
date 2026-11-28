@@ -162,6 +162,17 @@ export function openRequests(ops: Ops, slotId: string): Request[] {
   );
 }
 
+/** 지연 기준(분). 설정 화면이 생기면 매장 설정에서 읽는다. */
+export const DELAY_MIN = { start: 5, finish: 15 };
+
+/** 접수 후 너무 오래 시작하지 않았거나, 시작 후 너무 오래 끝나지 않은 요청. 보류한 요청은 지연으로 보지 않는다. */
+export function isDelayed(r: Request, now: number): boolean {
+  if (r.deferred) return false;
+  if (r.status === "received") return now - r.createdAt > DELAY_MIN.start * 60_000;
+  if (r.status === "in_progress") return now - (r.startedAt ?? r.createdAt) > DELAY_MIN.finish * 60_000;
+  return false;
+}
+
 export function applyCommand(ops: Ops, cmd: Command, now: number): Result {
   const draft = structuredClone(ops);
   const error = run(draft, cmd, now);

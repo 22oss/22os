@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { applyCommand, occupant, openRequests, type Command, type Ops } from "./ops.ts";
+import { applyCommand, DELAY_MIN, isDelayed, occupant, openRequests, type Command, type Ops } from "./ops.ts";
 import { sampleOps } from "./sample.ts";
 
 const NOW = 1_000_000_000_000;
@@ -122,4 +122,18 @@ test("거부된 동작은 원래 상태를 바꾸지 않는다", () => {
   rejected(before, { type: "end_use", slotId: "s2" });
   rejected(before, { type: "add_visit", id: "x", source: "reservation", name: "", partySize: 0 });
   assert.deepEqual(before, snapshot);
+});
+
+test("지연: 접수 후 시작이 늦거나 시작 후 완료가 늦으면 지연이고, 보류한 요청은 아니다", () => {
+  const MIN = 60_000;
+  const base = { id: "x", visitId: null, slotId: null, text: "t", deferred: false, check: null, createdAt: NOW };
+  const received = { ...base, status: "received" as const };
+  assert.equal(isDelayed(received, NOW + DELAY_MIN.start * MIN), false);
+  assert.equal(isDelayed(received, NOW + DELAY_MIN.start * MIN + 1), true);
+  assert.equal(isDelayed({ ...received, deferred: true }, NOW + 60 * MIN), false);
+
+  const started = { ...base, status: "in_progress" as const, startedAt: NOW + 4 * MIN };
+  assert.equal(isDelayed(started, NOW + (4 + DELAY_MIN.finish) * MIN), false);
+  assert.equal(isDelayed(started, NOW + (4 + DELAY_MIN.finish) * MIN + 1), true);
+  assert.equal(isDelayed({ ...base, status: "done" as const }, NOW + 600 * MIN), false);
 });
