@@ -5,8 +5,8 @@
 ## 1. 현재 상태
 
 - GitHub 저장소: `22oss/22os` (public)
-- 배포: `main`에 푸시하면 production(https://22os.vercel.app)으로, PR을 열면 preview로 배포된다.
-- 코드: 자리 표시용 정적 페이지 한 장. 앱 코드는 아직 없다.
+- 배포: `main`에 푸시하면 production 주소인 [22os.vercel.app](https://22os.vercel.app) 으로, PR을 열면 preview로 배포된다.
+- 코드: Next.js 앱 뼈대와 상태 전이 규칙까지 만들었다(PR 검토 중). 화면과 DB는 아직 없다.
 - 화면 시안: 프로토타입 22os.html. 화면만 있고 저장·로그인·실시간 반영은 없으며, 자리 현황판이 배치도가 아니라 카드 목록이다.
 
 ## 2. 기술 방향
