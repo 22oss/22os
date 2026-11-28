@@ -3,14 +3,23 @@ name: Deploy to Vercel
 on:
   push:
     branches: [main]
+  pull_request:
 
 env:
   VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
   VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+  TARGET: ${{ github.event_name == 'push' && 'production' || 'preview' }}
+  PROD_FLAG: ${{ github.event_name == 'push' && '--prod' || '' }}
 
 jobs:
   deploy:
+    # fork PRs get no secrets, so skip them instead of failing
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
+    # puts a "View deployment" link to the deployed URL on the PR
+    environment:
+      name: ${{ github.event_name == 'push' && 'production' || 'preview' }}
+      url: ${{ steps.deploy.outputs.url }}
     steps:
       - uses: actions/checkout@v4
       # the CLI also needs the owning account's ID; look it up from the project instead of storing it
@@ -18,6 +27,9 @@ jobs:
           org=$(curl -fsS -H "Authorization: Bearer $VERCEL_TOKEN" "https://api.vercel.com/v9/projects/$VERCEL_PROJECT_ID" | jq -er .accountId)
           echo "VERCEL_ORG_ID=$org" >> "$GITHUB_ENV"
       - run: npm install --global vercel@latest
-      - run: vercel pull --yes --environment=production --token=$VERCEL_TOKEN
-      - run: vercel build --prod --token=$VERCEL_TOKEN
-      - run: vercel deploy --prebuilt --prod --token=$VERCEL_TOKEN
+      - run: vercel pull --yes --environment=$TARGET --token=$VERCEL_TOKEN
+      - run: vercel build $PROD_FLAG --token=$VERCEL_TOKEN
+      - id: deploy
+        run: |
+          url=$(vercel deploy --prebuilt $PROD_FLAG --token=$VERCEL_TOKEN)
+          echo "url=$url" >> "$GITHUB_OUTPUT"
