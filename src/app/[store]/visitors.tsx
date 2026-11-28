@@ -5,7 +5,7 @@ import { SLOT_LABEL, VISIT_LABEL, type Ops, type Slot, type Visit } from "@/doma
 import type { VisitStatus } from "@/domain/transitions";
 import * as cls from "@/ui/classes";
 import { dayKey, fromNow, hhmm } from "@/ui/format";
-import { dispatch, useOps } from "@/ui/store";
+import { useDispatch, useOps } from "@/ui/store";
 import { FloorPlan } from "./slots/floor-plan";
 
 const FILTERS: { key: string; label: string; match: (s: VisitStatus) => boolean }[] = [
@@ -56,7 +56,7 @@ export function Visitors() {
     <div className="flex flex-col gap-4">
       <section className={`${cls.card} flex flex-col gap-3`}>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-lg font-bold">오늘 온 손님</h1>
+          <h2 className="text-lg font-bold">오늘 온 손님</h2>
           <div className="flex flex-wrap gap-2">
             <button type="button" className={cls.plain} onClick={() => setForm(form === "reserve" ? null : "reserve")}>
               + 예약 등록
@@ -117,6 +117,8 @@ export function Visitors() {
 }
 
 function VisitCard({ ops, now, visit: v, onAssign }: { ops: Ops; now: number; visit: Visit; onAssign: () => void }) {
+  const dispatch = useDispatch();
+  const { labels } = useOps();
   const slot = v.slotId && v.status !== "left" ? ops.slots.find((s) => s.id === v.slotId) : undefined;
   const overdue = v.status === "expected" && v.scheduledAt != null && v.scheduledAt < now;
   const waiting = v.status === "expected" || v.status === "late";
@@ -125,7 +127,11 @@ function VisitCard({ ops, now, visit: v, onAssign }: { ops: Ops; now: number; vi
     <li className={`${cls.card} flex flex-col gap-3 desktop:flex-row desktop:items-center desktop:justify-between`}>
       <div className="flex min-w-0 flex-col gap-1.5">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-bold tabular-nums">{hhmm(when(v))}</span>
+          <span className="font-bold tabular-nums">
+            {/* 다른 날짜의 예약이 오늘 것으로 보이지 않게 날짜를 붙인다 */}
+            {dayKey(when(v)) !== dayKey(now) && `${dayKey(when(v)).slice(5).replace("-", "/")} `}
+            {hhmm(when(v))}
+          </span>
           <span className="font-bold">{v.name}</span>
           <span className="rounded-lg bg-canvas px-2 py-0.5 text-xs font-medium">{v.partySize}명</span>
           <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${BADGE[v.status]}`}>{VISIT_LABEL[v.status]}</span>
@@ -157,7 +163,7 @@ function VisitCard({ ops, now, visit: v, onAssign }: { ops: Ops; now: number; vi
             onClick={() =>
               dispatch(
                 { type: "confirm_arrival", visitId: v.id },
-                slot ? `${v.name} 님이 ${slot.name}에서 이용을 시작했습니다.` : `${v.name} 님 도착을 확인했습니다. 자리를 배정해 주세요.`,
+                slot ? `${v.name} 님이 ${slot.name}에서 이용을 시작했습니다.` : `${v.name} 님 도착을 확인했습니다. ${labels.slot}을(를) 배정해 주세요.`,
               )
             }
           >
@@ -166,7 +172,7 @@ function VisitCard({ ops, now, visit: v, onAssign }: { ops: Ops; now: number; vi
         )}
         {(waiting || v.status === "arrived") && (
           <button type="button" className={cls.plain} onClick={onAssign}>
-            {slot ? "자리 변경" : "자리 배정"}
+            {slot ? `${labels.slot} 변경` : `${labels.slot} 배정`}
           </button>
         )}
         {v.status === "expected" && (
@@ -198,6 +204,8 @@ function VisitForm({
   onDone: (visitId: string) => void;
   onCancel: () => void;
 }) {
+  const dispatch = useDispatch();
+  const { labels } = useOps();
   const reserve = source === "reservation";
   return (
     <form
@@ -221,7 +229,7 @@ function VisitForm({
             // 기기의 시간대로 해석한다. 매장 기기는 한국 시간으로 맞춰져 있다고 본다.
             scheduledAt: at ? new Date(at).getTime() : undefined,
           },
-          reserve ? "예약을 등록했습니다." : "현장 손님을 등록했습니다. 자리를 골라 주세요.",
+          reserve ? "예약을 등록했습니다." : `현장 손님을 등록했습니다. ${labels.slot}을(를) 골라 주세요.`,
         );
         if (ok) onDone(id);
       }}
@@ -252,7 +260,7 @@ function VisitForm({
       </label>
       <label className="flex flex-col gap-1 text-sm">
         <span className="font-semibold text-red-700">⚠ 주의사항 (선택)</span>
-        <input name="caution" maxLength={100} placeholder="예: 갑각류 알레르기" className={cls.field} />
+        <input name="caution" maxLength={100} placeholder={`예: ${labels.cautionExample}`} className={cls.field} />
       </label>
       <div className="flex gap-2 tablet:col-span-2 tablet:justify-end">
         <button type="button" className={cls.plain} onClick={onCancel}>
@@ -268,6 +276,8 @@ function VisitForm({
 
 /** 배치도에서 자리를 골라 배정한다. 인원보다 작은 자리는 한 번 더 확인받는다. */
 function AssignSlot({ ops, now, visit, onClose }: { ops: Ops; now: number; visit: Visit; onClose: () => void }) {
+  const dispatch = useDispatch();
+  const { labels } = useOps();
   const [small, setSmall] = useState<Slot | null>(null);
   const hold = visit.status === "expected" || visit.status === "late";
 
@@ -282,13 +292,15 @@ function AssignSlot({ ops, now, visit, onClose }: { ops: Ops; now: number; visit
   };
 
   return (
-    <section className={`${cls.card} flex flex-col gap-3`} aria-label="자리 배정">
+    <section className={`${cls.card} flex flex-col gap-3`} aria-label={`${labels.slot} 배정`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-lg font-bold">
-            {visit.name} 님 · {visit.partySize}명 자리 {hold ? "홀드" : "배정"}
-          </h1>
-          <p className="text-sm text-muted">{SLOT_LABEL.available} 자리를 누르면 바로 {hold ? "홀드" : "배정"}됩니다.</p>
+          <h2 className="text-lg font-bold">
+            {visit.name} 님 · {visit.partySize}명 {labels.slot} {hold ? "홀드" : "배정"}
+          </h2>
+          <p className="text-sm text-muted">
+            {SLOT_LABEL.available} 상태인 {labels.slot}을(를) 누르면 바로 {hold ? "홀드" : "배정"}됩니다.
+          </p>
         </div>
         <button type="button" className={cls.plain} onClick={onClose}>
           나중에 배정
@@ -304,7 +316,7 @@ function AssignSlot({ ops, now, visit, onClose }: { ops: Ops; now: number; visit
           </p>
           <div className="flex gap-2">
             <button type="button" className={cls.plain} onClick={() => setSmall(null)}>
-              다른 자리
+              다른 곳
             </button>
             <button type="button" className={cls.primary} onClick={() => assign(small)}>
               그래도 배정
@@ -316,7 +328,7 @@ function AssignSlot({ ops, now, visit, onClose }: { ops: Ops; now: number; visit
         <FloorPlan ops={ops} now={now} selectedId={small?.id ?? null} onSelect={pick} selectable={(s) => s.status === "available"} />
       ) : (
         <p className="rounded-xl bg-canvas p-6 text-center text-sm text-muted">
-          지금 배정할 수 있는 빈 자리가 없습니다. 정리 중인 자리를 먼저 마쳐 주세요.
+          지금 배정할 수 있는 빈 {labels.slot}이(가) 없습니다. 정리 중인 곳을 먼저 마쳐 주세요.
         </p>
       )}
     </section>

@@ -5,11 +5,13 @@ import { occupant, openRequests, REQUEST_LABEL, SLOT_LABEL, type Ops, type Slot 
 import * as cls from "@/ui/classes";
 import { fromNow, hhmm } from "@/ui/format";
 import { SLOT_ORDER, SLOT_STYLE } from "@/ui/status";
-import { dispatch, useOps } from "@/ui/store";
+import { useDispatch, useOps } from "@/ui/store";
 import { FloorPlan } from "./floor-plan";
 
 export function SlotBoard() {
-  const { ops, now } = useOps();
+  const { ops, now, labels } = useOps();
+  const dispatch = useDispatch();
+  const [adding, setAdding] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [view, setView] = useState<"plan" | "list">("plan");
   const detail = useRef<HTMLElement>(null);
@@ -17,7 +19,7 @@ export function SlotBoard() {
   if (!ops)
     return (
       <p className="rounded-2xl border border-line bg-white p-8 text-center text-sm text-muted">
-        자리 현황을 불러오는 중입니다.
+        현황을 불러오는 중입니다.
       </p>
     );
 
@@ -32,7 +34,11 @@ export function SlotBoard() {
     <div className="grid grid-cols-[minmax(0,1fr)] gap-4 desktop:grid-cols-[minmax(0,1fr)_280px] xl:grid-cols-[minmax(0,1fr)_320px]">
       <section className="min-w-0 rounded-2xl border border-line bg-white p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-lg font-bold">자리 현황판</h1>
+          <h2 className="text-lg font-bold">{labels.slot} 현황판</h2>
+          <div className="flex flex-wrap items-center gap-2">
+          <button type="button" className={cls.plain} onClick={() => setAdding(!adding)}>
+            + {labels.slot} 추가
+          </button>
           <div className="flex rounded-xl border border-line p-1" role="group" aria-label="보기 방식">
             {(["plan", "list"] as const).map((v) => (
               <button
@@ -46,7 +52,41 @@ export function SlotBoard() {
               </button>
             ))}
           </div>
+          </div>
         </div>
+        {(adding || ops.slots.length === 0) && (
+          <form
+            className="mt-3 grid gap-3 rounded-xl bg-canvas p-3 tablet:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto] tablet:items-end"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const form = e.currentTarget;
+              const f = new FormData(form);
+              const name = String(f.get("name") ?? "");
+              if (dispatch({ type: "add_slot", id: crypto.randomUUID(), name, capacity: Number(f.get("capacity")) }, `${name}을(를) 추가했습니다.`)) {
+                form.reset();
+                // 첫 자리를 넣은 뒤에도 이어서 추가할 수 있게 입력란을 열어 둔다
+                setAdding(true);
+              }
+            }}
+          >
+            {ops.slots.length === 0 && (
+              <p className="text-sm font-semibold tablet:col-span-3">
+                아직 등록한 {labels.slot}이(가) 없습니다. 이름과 수용 인원을 넣어 추가하세요.
+              </p>
+            )}
+            <label className="flex flex-col gap-1 text-sm">
+              <span className="text-muted">이름</span>
+              <input name="name" required maxLength={12} placeholder="예: A-1" className={cls.field} />
+            </label>
+            <label className="flex flex-col gap-1 text-sm">
+              <span className="text-muted">수용 인원</span>
+              <input name="capacity" type="number" inputMode="numeric" min={1} max={99} defaultValue={2} required className={cls.field} />
+            </label>
+            <button type="submit" className={cls.primary}>
+              추가
+            </button>
+          </form>
+        )}
         <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
           {SLOT_ORDER.map((s) => (
             <li key={s} className="flex items-center gap-1.5">
@@ -89,12 +129,12 @@ export function SlotBoard() {
         )}
       </section>
 
-      <aside ref={detail} className="rounded-2xl border border-line bg-white p-4" aria-label="선택한 자리">
+      <aside ref={detail} className="rounded-2xl border border-line bg-white p-4" aria-label="선택한 항목">
         {selected ? (
           // 자리나 상태가 바뀌면 입력 중이던 값(사유, 확인 단계)을 비운다
           <SlotDetail key={selected.id + selected.status} ops={ops} slot={selected} now={now} />
         ) : (
-          <p className="py-8 text-center text-sm text-muted">자리를 누르면 상세와 할 수 있는 동작이 나옵니다.</p>
+          <p className="py-8 text-center text-sm text-muted">{labels.slot}을(를) 누르면 상세와 할 수 있는 동작이 나옵니다.</p>
         )}
       </aside>
     </div>
@@ -102,6 +142,8 @@ export function SlotBoard() {
 }
 
 function SlotDetail({ ops, slot, now }: { ops: Ops; slot: Slot; now: number }) {
+  const dispatch = useDispatch();
+  const { labels } = useOps();
   const [party, setParty] = useState(Math.min(2, slot.capacity));
   const [blocking, setBlocking] = useState(false);
   const [reason, setReason] = useState("");
@@ -121,10 +163,10 @@ function SlotDetail({ ops, slot, now }: { ops: Ops; slot: Slot; now: number }) {
     <div className="flex flex-col gap-4">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <p className="text-xs text-muted">선택한 자리</p>
-          <h2 className="text-lg font-bold">
+          <p className="text-xs text-muted">선택한 {labels.slot}</p>
+          <h3 className="text-lg font-bold">
             {slot.name} <span className="text-sm font-normal text-muted">{slot.capacity}인석</span>
-          </h2>
+          </h3>
         </div>
         <span
           className="rounded-full border px-3 py-1 text-xs font-bold"
@@ -175,7 +217,7 @@ function SlotDetail({ ops, slot, now }: { ops: Ops; slot: Slot; now: number }) {
 
       {open.length > 0 && (
         <div>
-          <h3 className="text-xs font-semibold text-muted">끝나지 않은 요청 {open.length}건</h3>
+          <h4 className="text-xs font-semibold text-muted">끝나지 않은 {labels.request} {open.length}건</h4>
           <ul className="mt-1.5 flex flex-col gap-1.5">
             {open.map((r) => (
               <li key={r.id} className="flex items-center justify-between gap-2 rounded-lg border border-line px-3 py-2 text-sm">
@@ -249,7 +291,7 @@ function SlotDetail({ ops, slot, now }: { ops: Ops; slot: Slot; now: number }) {
           <>
             {confirmEnd && (
               <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-800">
-                끝나지 않은 요청이 {open.length}건 있습니다. 그래도 종료할까요?
+                끝나지 않은 {labels.request}이(가) {open.length}건 있습니다. 그래도 종료할까요?
               </p>
             )}
             <button type="button" className={`w-full ${cls.primary}`} onClick={endUse}>

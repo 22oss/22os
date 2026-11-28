@@ -4,17 +4,18 @@ import { useState } from "react";
 import { DELAY_MIN, isDelayed, occupant, REQUEST_LABEL, SLOT_LABEL, type Ops, type Request } from "@/domain/ops";
 import * as cls from "@/ui/classes";
 import { ago } from "@/ui/format";
-import { dispatch, useOps } from "@/ui/store";
+import { useDispatch, useOps } from "@/ui/store";
 
 const isOpen = (r: Request) => r.status === "received" || r.status === "in_progress";
 
 export function RequestBoard() {
-  const { ops, now } = useOps();
+  const { ops, now, labels } = useOps();
+  const dispatch = useDispatch();
   const [adding, setAdding] = useState(false);
 
-  if (!ops) return <p className={`${cls.card} p-8 text-center text-sm text-muted`}>요청 목록을 불러오는 중입니다.</p>;
+  if (!ops) return <p className={`${cls.card} p-8 text-center text-sm text-muted`}>목록을 불러오는 중입니다.</p>;
 
-  const slotName = (id: string | null) => ops.slots.find((s) => s.id === id)?.name ?? "자리 없음";
+  const slotName = (id: string | null) => ops.slots.find((s) => s.id === id)?.name ?? "공통";
   const oldest = (a: Request, b: Request) => a.createdAt - b.createdAt;
   const active = ops.requests.filter((r) => isOpen(r) && !r.deferred).sort(oldest);
   const deferred = ops.requests.filter((r) => isOpen(r) && r.deferred).sort(oldest);
@@ -28,23 +29,23 @@ export function RequestBoard() {
       <section className={`${cls.card} flex flex-col gap-3`}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-lg font-bold">할 일·요청</h1>
+            <h2 className="text-lg font-bold">할 일·{labels.request}</h2>
             <p className="text-sm text-muted">
               접수 후 {DELAY_MIN.start}분 안에 시작, 시작 후 {DELAY_MIN.finish}분 안에 완료하지 않으면 지연으로 표시합니다.
             </p>
           </div>
           <button type="button" className={cls.primary} onClick={() => setAdding(!adding)}>
-            + 새 요청
+            + 새 {labels.request}
           </button>
         </div>
         {adding && <RequestForm ops={ops} onDone={() => setAdding(false)} />}
       </section>
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 desktop:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <section className="flex flex-col gap-3" aria-label="지금 처리할 요청">
-          <h2 className="text-sm font-bold">지금 처리할 요청 {active.length}건</h2>
+        <section className="flex flex-col gap-3" aria-label="지금 처리할 것">
+          <h3 className="text-sm font-bold">지금 처리할 것 {active.length}건</h3>
           {active.length === 0 ? (
-            <p className={`${cls.card} p-8 text-center text-sm text-muted`}>지금 처리할 요청이 없습니다.</p>
+            <p className={`${cls.card} p-8 text-center text-sm text-muted`}>지금 처리할 것이 없습니다.</p>
           ) : (
             active.map((r) => <ActiveCard key={r.id} r={r} now={now} slot={slotName(r.slotId)} />)
           )}
@@ -52,8 +53,8 @@ export function RequestBoard() {
 
         <div className="flex flex-col gap-4">
           <section className="flex flex-col gap-2 rounded-2xl border border-amber-200 bg-amber-50 p-4" aria-label="나중에 처리 대기열">
-            <h2 className="text-sm font-bold text-amber-900">나중에 처리 대기열 {deferred.length}건</h2>
-            <p className="text-xs text-amber-800">지금 손을 뗄 수 없을 때 보류한 요청이 사라지지 않고 여기에 남습니다.</p>
+            <h3 className="text-sm font-bold text-amber-900">나중에 처리 대기열 {deferred.length}건</h3>
+            <p className="text-xs text-amber-800">지금 손을 뗄 수 없을 때 보류한 일이 사라지지 않고 여기에 남습니다.</p>
             {deferred.map((r) => (
               <div key={r.id} className="flex flex-col gap-2 rounded-xl border border-amber-200 bg-white p-3">
                 <div className="flex items-center justify-between gap-2 text-xs">
@@ -76,9 +77,9 @@ export function RequestBoard() {
           </section>
 
           <section className={`${cls.card} flex flex-col gap-2`} aria-label="최근 완료">
-            <h2 className="text-sm font-bold text-muted">최근 완료 {done.length}건</h2>
+            <h3 className="text-sm font-bold text-muted">최근 완료 {done.length}건</h3>
             {done.length === 0 ? (
-              <p className="text-sm text-muted">아직 완료한 요청이 없습니다.</p>
+              <p className="text-sm text-muted">아직 완료한 것이 없습니다.</p>
             ) : (
               <ul className="flex flex-col divide-y divide-line">
                 {done.map((r) => (
@@ -99,6 +100,7 @@ export function RequestBoard() {
 }
 
 function ActiveCard({ r, now, slot }: { r: Request; now: number; slot: string }) {
+  const dispatch = useDispatch();
   const [confirmCancel, setConfirmCancel] = useState(false);
   const locked = Boolean(r.check) && !r.check?.checkedAt;
   const delayed = isDelayed(r, now);
@@ -156,7 +158,7 @@ function ActiveCard({ r, now, slot }: { r: Request; now: number; slot: string })
         </button>
         {confirmCancel ? (
           <>
-            <button type="button" className={cls.danger} onClick={() => dispatch({ type: "cancel_request", requestId: r.id }, "요청을 취소했습니다.")}>
+            <button type="button" className={cls.danger} onClick={() => dispatch({ type: "cancel_request", requestId: r.id }, "취소했습니다.")}>
               정말 취소
             </button>
             <button type="button" className={cls.plain} onClick={() => setConfirmCancel(false)}>
@@ -165,7 +167,7 @@ function ActiveCard({ r, now, slot }: { r: Request; now: number; slot: string })
           </>
         ) : (
           <button type="button" className={cls.danger} onClick={() => setConfirmCancel(true)}>
-            요청 취소
+            취소
           </button>
         )}
       </div>
@@ -174,6 +176,8 @@ function ActiveCard({ r, now, slot }: { r: Request; now: number; slot: string })
 }
 
 function RequestForm({ ops, onDone }: { ops: Ops; onDone: () => void }) {
+  const dispatch = useDispatch();
+  const { labels } = useOps();
   const firstInUse = ops.slots.find((s) => s.status === "occupied")?.id ?? "";
   return (
     <form
@@ -191,15 +195,15 @@ function RequestForm({ ops, onDone }: { ops: Ops; onDone: () => void }) {
             check: String(f.get("check") ?? "") || undefined,
             deferred,
           },
-          deferred ? "요청을 나중에 처리 대기열에 넣었습니다." : "요청을 접수했습니다.",
+          deferred ? "나중에 처리 대기열에 넣었습니다." : "접수했습니다.",
         );
         if (ok) onDone();
       }}
     >
       <label className="flex flex-col gap-1 text-sm">
-        <span className="text-muted">대상 자리</span>
+        <span className="text-muted">대상 {labels.slot}</span>
         <select name="slot" defaultValue={firstInUse} className={cls.field}>
-          <option value="">자리 없음 (전화 문의 등)</option>
+          <option value="">공통 (전화 문의 등 {labels.slot}과 무관한 일)</option>
           {ops.slots.map((s) => {
             const guest = occupant(ops, s.id);
             return (
@@ -211,13 +215,13 @@ function RequestForm({ ops, onDone }: { ops: Ops; onDone: () => void }) {
         </select>
       </label>
       <label className="flex flex-col gap-1 text-sm">
-        <span className="text-muted">요청 내용</span>
-        <input name="text" required maxLength={100} placeholder="예: 닭갈비 2, 볶음밥 1" className={cls.field} />
+        <span className="text-muted">내용</span>
+        <input name="text" required maxLength={100} placeholder={`예: ${labels.requestExample}`} className={cls.field} />
       </label>
       <label className="flex flex-col gap-1 text-sm tablet:col-span-2">
         <span className="font-semibold text-red-700">⚠ 완료 전 필수 확인 (선택)</span>
         <input name="check" maxLength={100} placeholder="적으면 확인을 체크하기 전에는 완료할 수 없습니다" className={cls.field} />
-        <span className="text-xs text-muted">주의사항이 있는 손님의 자리는 비워 둬도 자동으로 걸립니다.</span>
+        <span className="text-xs text-muted">주의사항이 있는 손님의 {labels.request}에는 비워 둬도 자동으로 걸립니다.</span>
       </label>
       <label className="flex min-h-11 items-center gap-2 text-sm font-semibold text-amber-800">
         <input type="checkbox" name="deferred" className="size-5 accent-amber-600" />
@@ -228,7 +232,7 @@ function RequestForm({ ops, onDone }: { ops: Ops; onDone: () => void }) {
           닫기
         </button>
         <button type="submit" className={cls.primary}>
-          요청 접수
+          접수
         </button>
       </div>
     </form>

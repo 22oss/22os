@@ -55,7 +55,8 @@ export type Request = {
 };
 
 export type Fixture = {
-  kind: "window" | "entrance" | "counter" | "kitchen";
+  /** 그리는 모양. box는 계산대 같은 고정물, zone은 주방처럼 손님이 쓰지 않는 구역 */
+  kind: "window" | "entrance" | "box" | "zone";
   label: string;
   x: number;
   y: number;
@@ -99,6 +100,7 @@ export type Command =
       slotId: string;
     }
   | { type: "block_slot"; slotId: string; reason: string }
+  | { type: "add_slot"; id: string; name: string; capacity: number }
   | {
       type: "add_request";
       id: string;
@@ -325,6 +327,25 @@ function run(d: Ops, cmd: Command, now: number): string | null {
       const error = stepSlot(s, "block", now);
       if (!error) s.blockedReason = cmd.reason.trim();
       return error;
+    }
+
+    case "add_slot": {
+      const name = cmd.name.trim();
+      if (!name) return "이름을 입력하세요.";
+      if (d.slots.some((s) => s.name === name)) return `${name}: 같은 이름이 이미 있습니다.`;
+      if (!Number.isInteger(cmd.capacity) || cmd.capacity < 1) return "수용 인원은 1명 이상이어야 합니다.";
+      // 배치도 편집 화면이 생기기 전까지는 왼쪽 위부터 한 줄에 네 개씩, 이미 있는 자리나 고정물과
+      // 겹치지 않는 첫 칸에 놓는다. 의자를 그릴 자리만큼 여유(30)를 둔다.
+      const taken = [...d.slots.map((s) => s.layout), ...d.floor.fixtures];
+      const cell = (i: number) => ({ x: 60 + (i % 4) * 340, y: 80 + Math.floor(i / 4) * 230, w: 260, h: 150 });
+      const free = (c: Slot["layout"]) =>
+        !taken.some((t) => c.x - 30 < t.x + t.w && t.x < c.x + c.w + 30 && c.y - 30 < t.y + t.h && t.y < c.y + c.h + 30);
+      let i = 0;
+      while (!free(cell(i))) i++;
+      const layout = cell(i);
+      d.floor.h = Math.max(d.floor.h, layout.y + layout.h + 80);
+      d.slots.push({ id: cmd.id, name, capacity: cmd.capacity, status: "available", layout });
+      return null;
     }
 
     case "add_request": {
