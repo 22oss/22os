@@ -2,14 +2,11 @@
 
 import { useRef, useState } from "react";
 import { occupant, openRequests, REQUEST_LABEL, SLOT_LABEL, type Ops, type Slot } from "@/domain/ops";
+import * as cls from "@/ui/classes";
 import { fromNow, hhmm } from "@/ui/format";
 import { SLOT_ORDER, SLOT_STYLE } from "@/ui/status";
 import { dispatch, useOps } from "@/ui/store";
 import { FloorPlan } from "./floor-plan";
-
-const primary = "min-h-11 w-full rounded-xl bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-dark";
-const plain = "min-h-11 w-full rounded-xl border border-line bg-white px-4 text-sm font-semibold hover:bg-canvas";
-const danger = "min-h-11 w-full rounded-xl border border-red-200 bg-red-50 px-4 text-sm font-semibold text-red-700 hover:bg-red-100";
 
 export function SlotBoard() {
   const { ops, now } = useOps();
@@ -32,7 +29,7 @@ export function SlotBoard() {
   };
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-4 desktop:grid-cols-[minmax(0,1fr)_320px]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4 desktop:grid-cols-[minmax(0,1fr)_280px] xl:grid-cols-[minmax(0,1fr)_320px]">
       <section className="min-w-0 rounded-2xl border border-line bg-white p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-lg font-bold">자리 현황판</h1>
@@ -60,7 +57,7 @@ export function SlotBoard() {
         </ul>
 
         {view === "plan" ? (
-          <div className="mt-3 overflow-x-auto">
+          <div className="mt-3">
             <FloorPlan ops={ops} now={now} selectedId={selectedId} onSelect={select} />
           </div>
         ) : (
@@ -212,7 +209,7 @@ function SlotDetail({ ops, slot, now }: { ops: Ops; slot: Slot; now: number }) {
             )}
             <button
               type="button"
-              className={primary}
+              className={`w-full ${cls.primary}`}
               onClick={() =>
                 dispatch(
                   { type: "seat_walk_in", slotId: slot.id, visitId: crypto.randomUUID(), partySize: party },
@@ -230,7 +227,7 @@ function SlotDetail({ ops, slot, now }: { ops: Ops; slot: Slot; now: number }) {
             {guest && (
               <button
                 type="button"
-                className={primary}
+                className={`w-full ${cls.primary}`}
                 onClick={() =>
                   dispatch({ type: "confirm_arrival", visitId: guest.id }, `${guest.name} 님이 ${slot.name}에서 이용을 시작했습니다.`)
                 }
@@ -240,7 +237,7 @@ function SlotDetail({ ops, slot, now }: { ops: Ops; slot: Slot; now: number }) {
             )}
             <button
               type="button"
-              className={plain}
+              className={`w-full ${cls.plain}`}
               onClick={() => dispatch({ type: "release_hold", slotId: slot.id }, `${slot.name} 홀드를 해제했습니다.`)}
             >
               홀드 해제
@@ -255,11 +252,11 @@ function SlotDetail({ ops, slot, now }: { ops: Ops; slot: Slot; now: number }) {
                 끝나지 않은 요청이 {open.length}건 있습니다. 그래도 종료할까요?
               </p>
             )}
-            <button type="button" className={primary} onClick={endUse}>
+            <button type="button" className={`w-full ${cls.primary}`} onClick={endUse}>
               {confirmEnd ? "그래도 이용 종료" : "이용 종료"}
             </button>
             {confirmEnd && (
-              <button type="button" className={plain} onClick={() => setConfirmEnd(false)}>
+              <button type="button" className={`w-full ${cls.plain}`} onClick={() => setConfirmEnd(false)}>
                 취소
               </button>
             )}
@@ -269,7 +266,7 @@ function SlotDetail({ ops, slot, now }: { ops: Ops; slot: Slot; now: number }) {
         {slot.status === "cleaning" && (
           <button
             type="button"
-            className={primary}
+            className={`w-full ${cls.primary}`}
             onClick={() => dispatch({ type: "finish_cleaning", slotId: slot.id }, `${slot.name} 정리를 마쳤습니다.`)}
           >
             정리 완료
@@ -279,7 +276,7 @@ function SlotDetail({ ops, slot, now }: { ops: Ops; slot: Slot; now: number }) {
         {slot.status === "blocked" && (
           <button
             type="button"
-            className={primary}
+            className={`w-full ${cls.primary}`}
             onClick={() => dispatch({ type: "unblock_slot", slotId: slot.id }, `${slot.name} 잠금을 해제했습니다.`)}
           >
             잠금 해제
@@ -305,15 +302,15 @@ function SlotDetail({ ops, slot, now }: { ops: Ops; slot: Slot; now: number }) {
                   className="min-h-11 rounded-xl border border-line px-3"
                 />
               </label>
-              <button type="submit" className={danger}>
+              <button type="submit" className={`w-full ${cls.danger}`}>
                 잠금
               </button>
-              <button type="button" className={plain} onClick={() => setBlocking(false)}>
+              <button type="button" className={`w-full ${cls.plain}`} onClick={() => setBlocking(false)}>
                 취소
               </button>
             </form>
           ) : (
-            <button type="button" className={danger} onClick={() => setBlocking(true)}>
+            <button type="button" className={`w-full ${cls.danger}`} onClick={() => setBlocking(true)}>
               이용 불가로 잠금
             </button>
           ))}
