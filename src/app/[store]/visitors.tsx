@@ -127,7 +127,11 @@ function VisitCard({ ops, now, visit: v, onAssign }: { ops: Ops; now: number; vi
     <li className={`${cls.card} flex flex-col gap-3 desktop:flex-row desktop:items-center desktop:justify-between`}>
       <div className="flex min-w-0 flex-col gap-1.5">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-bold tabular-nums">{hhmm(when(v))}</span>
+          <span className="font-bold tabular-nums">
+            {/* 다른 날짜의 예약이 오늘 것으로 보이지 않게 날짜를 붙인다 */}
+            {dayKey(when(v)) !== dayKey(now) && `${dayKey(when(v)).slice(5).replace("-", "/")} `}
+            {hhmm(when(v))}
+          </span>
           <span className="font-bold">{v.name}</span>
           <span className="rounded-lg bg-canvas px-2 py-0.5 text-xs font-medium">{v.partySize}명</span>
           <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${BADGE[v.status]}`}>{VISIT_LABEL[v.status]}</span>

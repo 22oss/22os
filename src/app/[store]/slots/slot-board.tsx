@@ -62,8 +62,11 @@ export function SlotBoard() {
               const form = e.currentTarget;
               const f = new FormData(form);
               const name = String(f.get("name") ?? "");
-              if (dispatch({ type: "add_slot", id: crypto.randomUUID(), name, capacity: Number(f.get("capacity")) }, `${name}을(를) 추가했습니다.`))
+              if (dispatch({ type: "add_slot", id: crypto.randomUUID(), name, capacity: Number(f.get("capacity")) }, `${name}을(를) 추가했습니다.`)) {
                 form.reset();
+                // 첫 자리를 넣은 뒤에도 이어서 추가할 수 있게 입력란을 열어 둔다
+                setAdding(true);
+              }
             }}
           >
             {ops.slots.length === 0 && (

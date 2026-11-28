@@ -153,6 +153,19 @@ test("새 업체는 빈 상태에서 자리를 추가해 바로 운영할 수 �
   assert.equal(slotOf(ops, "n0").status, "occupied");
 });
 
+test("배치가 있는 업체에 자리를 추가해도 기존 자리나 고정물과 겹치지 않는다", () => {
+  for (const { business, ops: before } of samplePlatform(NOW)) {
+    let ops = before;
+    for (let i = 0; i < 3; i++) ops = ok(ops, { type: "add_slot", id: `n${i}`, name: `새 자리 ${i}`, capacity: 2 });
+    const boxes = [...ops.slots.map((s) => s.layout), ...ops.floor.fixtures];
+    for (const a of ops.slots.slice(-3).map((s) => s.layout)) {
+      const hit = boxes.filter((b) => b !== a && a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h);
+      assert.equal(hit.length, 0, `${business.id}: (${a.x},${a.y})`);
+      assert.ok(a.y + a.h <= ops.floor.h);
+    }
+  }
+});
+
 test("예시 업체들의 데이터는 서로 일관된다", () => {
   for (const { business, ops } of samplePlatform(NOW)) {
     for (const v of ops.visits) {

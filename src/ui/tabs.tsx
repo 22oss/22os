@@ -13,7 +13,7 @@ export function Tabs({ active }: { active: TabKey }) {
       key: "visitors",
       href: base,
       label: "오늘 온 손님",
-      badge: ops ? String(ops.visits.filter((v) => v.status !== "left" && v.status !== "canceled").length) : null,
+      badge: ops ? String(ops.visits.filter((v) => ["expected", "late", "arrived", "seated"].includes(v.status)).length) : null,
     },
     {
       key: "slots",
