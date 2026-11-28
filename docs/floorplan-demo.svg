@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" width="1600" height="1000" font-family="'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif">
+<defs><pattern id="hatch" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="14" height="14" fill="#EEF1EC"/><line x1="0" y1="0" x2="0" y2="14" stroke="#D5DBD3" stroke-width="5"/></pattern></defs>
+<rect width="1600" height="1000" fill="#F7F8F5"/>
+<rect x="60" y="28" width="52" height="52" rx="12" fill="#2F5D46"/><text x="86" y="63" text-anchor="middle" font-size="24" font-weight="700" fill="#fff">22</text>
+<text x="128" y="52" font-size="26" font-weight="700" fill="#1F2937">22분식당 자리 배치도</text>
+<text x="128" y="78" font-size="16" fill="#5F6B66">예시 배치입니다. 실증 매장의 도면을 받으면 실제 배치로 바꿉니다.</text>
+<rect x="800" y="36" width="129" height="36" rx="18" fill="#ECFDF5" stroke="#10B981" stroke-width="2"/>
+<circle cx="820" cy="54" r="7" fill="#10B981"/>
+<text x="834" y="60" font-size="16" font-weight="600" fill="#065F46">이용 가능</text>
+<rect x="941" y="36" width="112" height="36" rx="18" fill="#E8F0EC" stroke="#2F5D46" stroke-width="2"/>
+<circle cx="961" cy="54" r="7" fill="#2F5D46"/>
+<text x="975" y="60" font-size="16" font-weight="600" fill="#234635">이용 중</text>
+<rect x="1065" y="36" width="163" height="36" rx="18" fill="#FFFBEB" stroke="#F59E0B" stroke-width="2"/>
+<circle cx="1085" cy="54" r="7" fill="#F59E0B"/>
+<text x="1099" y="60" font-size="16" font-weight="600" fill="#92400E">정리·점검 중</text>
+<rect x="1240" y="36" width="129" height="36" rx="18" fill="#EFF6FF" stroke="#3B82F6" stroke-width="2"/>
+<circle cx="1260" cy="54" r="7" fill="#3B82F6"/>
+<text x="1274" y="60" font-size="16" font-weight="600" fill="#1E40AF">예약 홀드</text>
+<rect x="1381" y="36" width="129" height="36" rx="18" fill="#FEF2F2" stroke="#EF4444" stroke-width="2"/>
+<circle cx="1401" cy="54" r="7" fill="#EF4444"/>
+<text x="1415" y="60" font-size="16" font-weight="600" fill="#991B1B">이용 불가</text>
+<rect x="60" y="120" width="1480" height="800" rx="10" fill="#FFFFFF" stroke="#1F2937" stroke-width="6"/>
+<rect x="130" y="114" width="220" height="12" fill="#BFDBFE" stroke="#60A5FA" stroke-width="2"/>
+<rect x="400" y="114" width="220" height="12" fill="#BFDBFE" stroke="#60A5FA" stroke-width="2"/>
+<rect x="690" y="114" width="280" height="12" fill="#BFDBFE" stroke="#60A5FA" stroke-width="2"/>
+<text x="550" y="158" text-anchor="middle" font-size="15" font-weight="600" fill="#3B82F6" letter-spacing="2">창가</text>
+<rect x="54" y="690" width="12" height="130" fill="#F7F8F5"/>
+<path d="M60 690 A130 130 0 0 1 190 820" fill="none" stroke="#9CA3AF" stroke-width="2" stroke-dasharray="6 6"/>
+<line x1="60" y1="690" x2="60" y2="690" stroke="#1F2937"/>
+<text x="92" y="762" font-size="17" font-weight="700" fill="#5F6B66">입구</text>
+<rect x="230" y="820" width="300" height="70" rx="8" fill="#EEF1EC" stroke="#9CA3AF" stroke-width="2"/>
+<text x="380" y="862" text-anchor="middle" font-size="17" font-weight="700" fill="#5F6B66">카운터 · 계산</text>
+<rect x="1200" y="123" width="337" height="794" fill="url(#hatch)"/>
+<line x1="1200" y1="123" x2="1200" y2="917" stroke="#1F2937" stroke-width="4"/>
+<rect x="1192" y="420" width="16" height="170" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="2"/>
+<text x="1160" y="512" text-anchor="end" font-size="14" font-weight="600" fill="#5F6B66">배식구</text>
+<text x="1368" y="528" text-anchor="middle" font-size="22" font-weight="700" fill="#5F6B66">주방</text>
+<rect x="211" y="189" width="58" height="20" rx="8" fill="#FFFFFF" stroke="#2F5D46" stroke-width="2"/>
+<rect x="211" y="371" width="58" height="20" rx="8" fill="#FFFFFF" stroke="#2F5D46" stroke-width="2"/>
+<rect x="150" y="215" width="180" height="150" rx="16" fill="#E8F0EC" stroke="#2F5D46" stroke-width="4"/>
+<text x="166" y="253" font-size="26" font-weight="700" fill="#1F2937">A-1</text>
+<text x="166" y="275" font-size="14" fill="#5F6B66">2인석</text>
+<rect x="234" y="229" width="84" height="28" rx="14" fill="#FFFFFF" stroke="#2F5D46" stroke-width="1.5"/>
+<text x="276.0" y="248" text-anchor="middle" font-size="14" font-weight="700" fill="#234635">이용 중</text>
+<text x="166" y="315" font-size="17" font-weight="600" fill="#1F2937">김민희 · 2명</text>
+<text x="166" y="341" font-size="15" fill="#5F6B66">12:02부터 · 요청 2건</text>
+<rect x="481" y="189" width="58" height="20" rx="8" fill="#FFFFFF" stroke="#10B981" stroke-width="2"/>
+<rect x="481" y="371" width="58" height="20" rx="8" fill="#FFFFFF" stroke="#10B981" stroke-width="2"/>
+<rect x="420" y="215" width="180" height="150" rx="16" fill="#ECFDF5" stroke="#10B981" stroke-width="4"/>
+<text x="436" y="253" font-size="26" font-weight="700" fill="#1F2937">A-2</text>
+<text x="436" y="275" font-size="14" fill="#5F6B66">2인석</text>
+<rect x="489" y="229" width="99" height="28" rx="14" fill="#FFFFFF" stroke="#10B981" stroke-width="1.5"/>
+<text x="538.5" y="248" text-anchor="middle" font-size="14" font-weight="700" fill="#065F46">이용 가능</text>
+<text x="436" y="315" font-size="17" font-weight="600" fill="#1F2937">바로 이용 가능</text>
+<rect x="736" y="189" width="58" height="20" rx="8" fill="#FFFFFF" stroke="#F59E0B" stroke-width="2"/>
+<rect x="736" y="371" width="58" height="20" rx="8" fill="#FFFFFF" stroke="#F59E0B" stroke-width="2"/>
+<rect x="866" y="189" width="58" height="20" rx="8" fill="#FFFFFF" stroke="#F59E0B" stroke-width="2"/>
+<rect x="866" y="371" width="58" height="20" rx="8" fill="#FFFFFF" stroke="#F59E0B" stroke-width="2"/>
+<rect x="700" y="215" width="260" height="150" rx="16" fill="#FFFBEB" stroke="#F59E0B" stroke-width="4"/>
+<text x="716" y="253" font-size="26" font-weight="700" fill="#1F2937">A-3</text>
+<text x="716" y="275" font-size="14" fill="#5F6B66">4인석</text>
+<rect x="819" y="229" width="129" height="28" rx="14" fill="#FFFFFF" stroke="#F59E0B" stroke-width="1.5"/>
+<text x="883.5" y="248" text-anchor="middle" font-size="14" font-weight="700" fill="#92400E">정리·점검 중</text>
+<text x="716" y="315" font-size="17" font-weight="600" fill="#1F2937">12:08부터 정리 중</text>
+<rect x="226" y="444" width="58" height="20" rx="8" fill="#FFFFFF" stroke="#3B82F6" stroke-width="2"/>
+<rect x="226" y="626" width="58" height="20" rx="8" fill="#FFFFFF" stroke="#3B82F6" stroke-width="2"/>
+<rect x="356" y="444" width="58" height="20" rx="8" fill="#FFFFFF" stroke="#3B82F6" stroke-width="2"/>
+<rect x="356" y="626" width="58" height="20" rx="8" fill="#FFFFFF" stroke="#3B82F6" stroke-width="2"/>
+<rect x="190" y="470" width="260" height="150" rx="16" fill="#EFF6FF" stroke="#3B82F6" stroke-width="4" stroke-dasharray="10 7"/>
+<text x="206" y="508" font-size="26" font-weight="700" fill="#1F2937">B-1</text>
+<text x="206" y="530" font-size="14" fill="#5F6B66">4인석</text>
+<rect x="339" y="484" width="99" height="28" rx="14" fill="#FFFFFF" stroke="#3B82F6" stroke-width="1.5"/>
+<text x="388.5" y="503" text-anchor="middle" font-size="14" font-weight="700" fill="#1E40AF">예약 홀드</text>
+<text x="206" y="570" font-size="17" font-weight="600" fill="#1F2937">이정훈 · 3명</text>
+<text x="206" y="596" font-size="15" fill="#5F6B66">12:15 예정</text>
+<rect x="300" y="580" width="138" height="28" rx="8" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="1.5"/>
+<text x="369" y="599" text-anchor="middle" font-size="13" font-weight="700" fill="#B91C1C">⚠ 견과류 알레르기</text>
+<rect x="596" y="444" width="58" height="20" rx="8" fill="#FFFFFF" stroke="#10B981" stroke-width="2"/>
+<rect x="596" y="626" width="58" height="20" rx="8" fill="#FFFFFF" stroke="#10B981" stroke-width="2"/>
+<rect x="726" y="444" width="58" height="20" rx="8" fill="#FFFFFF" stroke="#10B981" stroke-width="2"/>
+<rect x="726" y="626" width="58" height="20" rx="8" fill="#FFFFFF" stroke="#10B981" stroke-width="2"/>
+<rect x="560" y="470" width="260" height="150" rx="16" fill="#ECFDF5" stroke="#10B981" stroke-width="4"/>
+<text x="576" y="508" font-size="26" font-weight="700" fill="#1F2937">B-2</text>
+<text x="576" y="530" font-size="14" fill="#5F6B66">4인석</text>
+<rect x="709" y="484" width="99" height="28" rx="14" fill="#FFFFFF" stroke="#10B981" stroke-width="1.5"/>
+<text x="758.5" y="503" text-anchor="middle" font-size="14" font-weight="700" fill="#065F46">이용 가능</text>
+<text x="576" y="570" font-size="17" font-weight="600" fill="#1F2937">바로 이용 가능</text>
+<rect x="808" y="679" width="58" height="20" rx="8" fill="#FFFFFF" stroke="#EF4444" stroke-width="2"/>
+<rect x="808" y="861" width="58" height="20" rx="8" fill="#FFFFFF" stroke="#EF4444" stroke-width="2"/>
+<rect x="921" y="679" width="58" height="20" rx="8" fill="#FFFFFF" stroke="#EF4444" stroke-width="2"/>
+<rect x="921" y="861" width="58" height="20" rx="8" fill="#FFFFFF" stroke="#EF4444" stroke-width="2"/>
+<rect x="1034" y="679" width="58" height="20" rx="8" fill="#FFFFFF" stroke="#EF4444" stroke-width="2"/>
+<rect x="1034" y="861" width="58" height="20" rx="8" fill="#FFFFFF" stroke="#EF4444" stroke-width="2"/>
+<rect x="780" y="705" width="340" height="150" rx="16" fill="#FEF2F2" stroke="#EF4444" stroke-width="4" stroke-dasharray="10 7"/>
+<text x="796" y="743" font-size="26" font-weight="700" fill="#1F2937">C-1</text>
+<text x="796" y="765" font-size="14" fill="#5F6B66">단체 6인</text>
+<rect x="1009" y="719" width="99" height="28" rx="14" fill="#FFFFFF" stroke="#EF4444" stroke-width="1.5"/>
+<text x="1058.5" y="738" text-anchor="middle" font-size="14" font-weight="700" fill="#991B1B">이용 불가</text>
+<text x="796" y="805" font-size="17" font-weight="600" fill="#1F2937">의자 수리 점검 중</text>
+</svg>
