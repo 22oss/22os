@@ -19,3 +19,12 @@ export const SLOT_ORDER: SlotStatus[] = [
   "held",
   "blocked",
 ];
+
+/** 배치도가 작게 그려질 때 쓰는 두 글자 상태 이름 */
+export const SLOT_SHORT: Record<SlotStatus, string> = {
+  available: "가능",
+  occupied: "이용",
+  cleaning: "정리",
+  held: "홀드",
+  blocked: "불가",
+};

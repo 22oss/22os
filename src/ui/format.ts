@@ -14,3 +14,8 @@ export function fromNow(now: number, t: number): string {
   const span = min >= 60 ? `${Math.floor(min / 60)}시간 ${min % 60}분` : `${min}분`;
   return t <= now ? `${span}째` : `${span} 뒤`;
 }
+
+const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul" });
+
+/** 한국 날짜 기준의 2026-11-29. 같은 영업일인지 비교할 때 쓴다. */
+export const dayKey = (t: number) => day.format(t);

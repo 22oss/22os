@@ -2,10 +2,15 @@
 
 import { occupant, openRequests, SLOT_LABEL, type Fixture, type Ops, type Slot } from "@/domain/ops";
 import { fromNow, hhmm } from "@/ui/format";
-import { SLOT_STYLE } from "@/ui/status";
+import { SLOT_SHORT, SLOT_STYLE } from "@/ui/status";
 
 const INK = "#1F2937";
 const MUTED = "#5F6B66";
+
+// 배치도는 항상 화면 폭에 맞춰 줄어든다(가로 스크롤 없음). 폭이 720px보다 좁으면 글자가 읽히지 않으므로
+// 자리 이름과 두 글자 상태만 크게 그리고, 자세한 내용은 자리를 눌렀을 때의 상세에서 보여 준다.
+const WIDE = "@max-[719px]:hidden";
+const NARROW = "@min-[720px]:hidden";
 
 /** 실제 매장의 자리 배치를 그대로 옮긴 배치도. 좌표는 ops.floor 좌표계를 쓴다. */
 export function FloorPlan({
@@ -13,19 +18,23 @@ export function FloorPlan({
   now,
   selectedId,
   onSelect,
+  selectable,
 }: {
   ops: Ops;
   now: number;
   selectedId: string | null;
   onSelect: (slotId: string) => void;
+  /** 주면 이 조건에 맞는 자리만 누를 수 있고 나머지는 흐리게 그린다 */
+  selectable?: (slot: Slot) => boolean;
 }) {
   const { w, h, fixtures } = ops.floor;
   return (
+    <div className="@container">
     <svg
       viewBox={`-14 -14 ${w + 28} ${h + 28}`}
       role="group"
       aria-label="자리 배치도"
-      className="h-auto w-full min-w-[820px]"
+      className="h-auto w-full"
     >
       <defs>
         <pattern id="kitchen-hatch" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
@@ -44,10 +53,12 @@ export function FloorPlan({
           slot={slot}
           now={now}
           selected={slot.id === selectedId}
+          disabled={selectable ? !selectable(slot) : false}
           onSelect={onSelect}
         />
       ))}
     </svg>
+    </div>
   );
 }
 
@@ -60,9 +71,14 @@ function FixtureShape({ f }: { f: Fixture }) {
         <>
           <rect x={f.x} y={f.y - 6} width={f.w} height="12" fill="#BFDBFE" stroke="#60A5FA" strokeWidth="2" />
           {f.label && (
-            <text x={cx} y={f.y + 40} textAnchor="middle" fontSize="20" fontWeight="600" fill="#3B82F6">
-              {f.label}
-            </text>
+            <>
+              <text className={WIDE} x={cx} y={f.y + 40} textAnchor="middle" fontSize="20" fontWeight="600" fill="#3B82F6">
+                {f.label}
+              </text>
+              <text className={NARROW} x={cx} y={f.y + 58} textAnchor="middle" fontSize="40" fontWeight="600" fill="#3B82F6">
+                {f.label}
+              </text>
+            </>
           )}
         </>
       );
@@ -70,7 +86,10 @@ function FixtureShape({ f }: { f: Fixture }) {
       return (
         <>
           <rect x={f.x - 6} y={f.y} width="12" height={f.h} fill="#F7F8F5" />
-          <text x={f.x + 26} y={cy + 8} fontSize="22" fontWeight="700" fill={MUTED}>
+          <text className={WIDE} x={f.x + 26} y={cy + 8} fontSize="22" fontWeight="700" fill={MUTED}>
+            {f.label}
+          </text>
+          <text className={NARROW} x={f.x + 26} y={cy + 14} fontSize="40" fontWeight="700" fill={MUTED}>
             {f.label}
           </text>
         </>
@@ -79,7 +98,10 @@ function FixtureShape({ f }: { f: Fixture }) {
       return (
         <>
           <rect x={f.x} y={f.y} width={f.w} height={f.h} rx="8" fill="#EEF1EC" stroke="#9CA3AF" strokeWidth="2" />
-          <text x={cx} y={cy + 8} textAnchor="middle" fontSize="22" fontWeight="700" fill={MUTED}>
+          <text className={WIDE} x={cx} y={cy + 8} textAnchor="middle" fontSize="22" fontWeight="700" fill={MUTED}>
+            {f.label}
+          </text>
+          <text className={NARROW} x={cx} y={cy + 13} textAnchor="middle" fontSize="36" fontWeight="700" fill={MUTED}>
             {f.label}
           </text>
         </>
@@ -89,7 +111,10 @@ function FixtureShape({ f }: { f: Fixture }) {
         <>
           <rect x={f.x} y={f.y + 3} width={f.w - 3} height={f.h - 6} fill="url(#kitchen-hatch)" />
           <line x1={f.x} y1={f.y + 3} x2={f.x} y2={f.y + f.h - 3} stroke={INK} strokeWidth="4" />
-          <text x={cx} y={cy + 10} textAnchor="middle" fontSize="28" fontWeight="700" fill={MUTED}>
+          <text className={WIDE} x={cx} y={cy + 10} textAnchor="middle" fontSize="28" fontWeight="700" fill={MUTED}>
+            {f.label}
+          </text>
+          <text className={NARROW} x={cx} y={cy + 16} textAnchor="middle" fontSize="48" fontWeight="700" fill={MUTED}>
             {f.label}
           </text>
         </>
@@ -112,12 +137,14 @@ function SlotShape({
   slot,
   now,
   selected,
+  disabled,
   onSelect,
 }: {
   ops: Ops;
   slot: Slot;
   now: number;
   selected: boolean;
+  disabled: boolean;
   onSelect: (slotId: string) => void;
 }) {
   const { x, y, w, h } = slot.layout;
@@ -140,13 +167,15 @@ function SlotShape({
   return (
     <g
       role="button"
-      tabIndex={0}
+      tabIndex={disabled ? -1 : 0}
+      aria-disabled={disabled}
       aria-pressed={selected}
+      opacity={disabled ? 0.35 : 1}
       aria-label={`${slot.name}, ${label}${guest ? `, ${guest.name} ${guest.partySize}명` : ""}`}
-      className="cursor-pointer outline-none [&:focus-visible>.ring]:opacity-100"
-      onClick={() => onSelect(slot.id)}
+      className={`outline-none [&:focus-visible>.ring]:opacity-100 ${disabled ? "" : "cursor-pointer"}`}
+      onClick={() => !disabled && onSelect(slot.id)}
       onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
+        if (!disabled && (e.key === "Enter" || e.key === " ")) {
           e.preventDefault();
           onSelect(slot.id);
         }
@@ -184,6 +213,7 @@ function SlotShape({
         strokeWidth="4"
         strokeDasharray={st.dashed ? "10 7" : undefined}
       />
+      <g className={WIDE}>
       <text x={x + 14} y={y + 42} fontSize="34" fontWeight="700" fill={INK}>
         {slot.name}
       </text>
@@ -216,6 +246,28 @@ function SlotShape({
           ⚠
         </text>
       )}
+      </g>
+      <g className={NARROW}>
+        <text x={x + w / 2} y={y + h / 2 + 4} textAnchor="middle" fontSize="60" fontWeight="700" fill={INK}>
+          {clip(slot.name, (w - 20) / 60)}
+        </text>
+        <text x={x + w / 2} y={y + h / 2 + 56} textAnchor="middle" fontSize="42" fontWeight="700" fill={st.text}>
+          {SLOT_SHORT[slot.status]}
+        </text>
+        {open > 0 && (
+          <>
+            <circle cx={x + w - 8} cy={y + 8} r="32" fill="#D97706" />
+            <text x={x + w - 8} y={y + 22} textAnchor="middle" fontSize="40" fontWeight="700" fill="#FFFFFF">
+              {open}
+            </text>
+          </>
+        )}
+        {guest?.caution && (
+          <text x={x + 10} y={y + 50} fontSize="46" fontWeight="700" fill="#B91C1C">
+            ⚠
+          </text>
+        )}
+      </g>
     </g>
   );
 }
