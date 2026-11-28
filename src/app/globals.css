@@ -9,6 +9,8 @@
   --color-ink: #1f2937;
   --color-muted: #5f6b66;
   --color-line: #e5e7eb;
+  --breakpoint-tablet: 37.5rem;
+  --breakpoint-desktop: 68.75rem;
   --font-sans: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo",
     "Noto Sans KR", "Malgun Gothic", sans-serif;
 }
