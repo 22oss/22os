@@ -1,0 +1,22 @@
+@import "tailwindcss";
+
+/* 프로토타입(22os.html)의 색을 그대로 가져온 토큰 */
+@theme {
+  --color-brand: #2f5d46;
+  --color-brand-dark: #234635;
+  --color-brand-soft: #e8f0ec;
+  --color-canvas: #f7f8f5;
+  --color-ink: #1f2937;
+  --color-muted: #5f6b66;
+  --color-line: #e5e7eb;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo",
+    "Noto Sans KR", "Malgun Gothic", sans-serif;
+}
+
+body {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  /* 노치·홈 바가 있는 휴대폰에서 내용이 가려지지 않게 한다 */
+  padding: env(safe-area-inset-top) env(safe-area-inset-right)
+    env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
