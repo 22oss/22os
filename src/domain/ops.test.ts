@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { applyCommand, DELAY_MIN, isDelayed, occupant, openRequests, type Command, type Ops } from "./ops.ts";
-import { sampleOps } from "./sample.ts";
+import { emptyOps, sampleOps, samplePlatform } from "./sample.ts";
 
 const NOW = 1_000_000_000_000;
 const slotOf = (ops: Ops, id: string) => ops.slots.find((s) => s.id === id)!;
@@ -136,4 +136,31 @@ test("지연: 접수 후 시작이 늦거나 시작 후 완료가 늦으면 지�
   assert.equal(isDelayed(started, NOW + (4 + DELAY_MIN.finish) * MIN), false);
   assert.equal(isDelayed(started, NOW + (4 + DELAY_MIN.finish) * MIN + 1), true);
   assert.equal(isDelayed({ ...base, status: "done" as const }, NOW + 600 * MIN), false);
+});
+
+test("새 업체는 빈 상태에서 자리를 추가해 바로 운영할 수 있다", () => {
+  let ops = emptyOps();
+  for (let i = 0; i < 5; i++) ops = ok(ops, { type: "add_slot", id: `n${i}`, name: `자리 ${i + 1}`, capacity: 2 });
+  assert.equal(ops.slots.length, 5);
+  // 겹치지 않게 놓이고, 다섯 번째는 둘째 줄로 내려가며 배치도 높이 안에 들어온다
+  assert.equal(new Set(ops.slots.map((s) => `${s.layout.x},${s.layout.y}`)).size, 5);
+  assert.ok(ops.slots[4].layout.y > ops.slots[0].layout.y);
+  assert.ok(ops.slots.every((s) => s.layout.y + s.layout.h <= ops.floor.h && s.layout.x + s.layout.w <= ops.floor.w));
+  rejected(ops, { type: "add_slot", id: "dup", name: "자리 1", capacity: 2 });
+  rejected(ops, { type: "add_slot", id: "bad", name: "새 자리", capacity: 0 });
+
+  ops = ok(ops, { type: "seat_walk_in", visitId: "w1", slotId: "n0", partySize: 2 });
+  assert.equal(slotOf(ops, "n0").status, "occupied");
+});
+
+test("예시 업체들의 데이터는 서로 일관된다", () => {
+  for (const { business, ops } of samplePlatform(NOW)) {
+    for (const v of ops.visits) {
+      if (v.slotId) assert.ok(ops.slots.some((s) => s.id === v.slotId), `${business.id}: ${v.name}의 자리`);
+    }
+    for (const s of ops.slots) {
+      const needsGuest = s.status === "occupied" || s.status === "held";
+      assert.equal(occupant(ops, s.id) !== null, needsGuest, `${business.id}: ${s.name}`);
+    }
+  }
 });

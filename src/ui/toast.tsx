@@ -1,9 +1,9 @@
 "use client";
 
-import { useOps } from "./store";
+import { usePlatform } from "./store";
 
 export function Toast() {
-  const { notice } = useOps();
+  const { notice } = usePlatform();
   return (
     <div
       role="status"

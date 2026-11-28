@@ -6,24 +6,28 @@ import { useOps } from "./store";
 export type TabKey = "visitors" | "slots" | "requests" | "summary";
 
 export function Tabs({ active }: { active: TabKey }) {
-  const { ops } = useOps();
-  const badge: Record<TabKey, string | null> = {
-    visitors: ops
-      ? String(ops.visits.filter((v) => v.status !== "left" && v.status !== "canceled").length)
-      : null,
-    slots: ops
-      ? `${ops.slots.filter((s) => s.status === "occupied").length}/${ops.slots.length}`
-      : null,
-    requests: ops
-      ? String(ops.requests.filter((r) => r.status === "received" || r.status === "in_progress").length)
-      : null,
-    summary: null,
-  };
-  const tabs: { key: TabKey; href: string; label: string }[] = [
-    { key: "visitors", href: "/", label: "오늘 온 손님" },
-    { key: "slots", href: "/slots", label: "자리 현황판" },
-    { key: "requests", href: "/requests", label: "할 일·요청" },
-    { key: "summary", href: "/summary", label: "사장님 요약" },
+  const { ops, business, labels } = useOps();
+  const base = `/${business?.id ?? ""}`;
+  const tabs: { key: TabKey; href: string; label: string; badge: string | null }[] = [
+    {
+      key: "visitors",
+      href: base,
+      label: "오늘 온 손님",
+      badge: ops ? String(ops.visits.filter((v) => v.status !== "left" && v.status !== "canceled").length) : null,
+    },
+    {
+      key: "slots",
+      href: `${base}/slots`,
+      label: `${labels.slot} 현황판`,
+      badge: ops ? `${ops.slots.filter((s) => s.status === "occupied").length}/${ops.slots.length}` : null,
+    },
+    {
+      key: "requests",
+      href: `${base}/requests`,
+      label: `할 일·${labels.request}`,
+      badge: ops ? String(ops.requests.filter((r) => r.status === "received" || r.status === "in_progress").length) : null,
+    },
+    { key: "summary", href: `${base}/summary`, label: "사장님 요약", badge: null },
   ];
   return (
     <nav
@@ -37,18 +41,14 @@ export function Tabs({ active }: { active: TabKey }) {
             key={t.key}
             href={t.href}
             aria-current={on ? "page" : undefined}
-            className={`flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-2 text-sm font-semibold ${
+            className={`flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-2 text-center text-sm font-semibold ${
               on ? "bg-brand text-white" : "text-ink hover:bg-canvas"
             }`}
           >
             {t.label}
-            {badge[t.key] && (
-              <span
-                className={`rounded-full px-1.5 py-0.5 text-xs tabular-nums ${
-                  on ? "bg-white/20" : "bg-canvas text-muted"
-                }`}
-              >
-                {badge[t.key]}
+            {t.badge && (
+              <span className={`rounded-full px-1.5 py-0.5 text-xs tabular-nums ${on ? "bg-white/20" : "bg-canvas text-muted"}`}>
+                {t.badge}
               </span>
             )}
           </Link>

@@ -1,0 +1,92 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { KINDS, type BusinessKind } from "@/domain/business";
+import * as cls from "@/ui/classes";
+import { addBusiness, usePlatform } from "@/ui/store";
+
+/** 플랫폼 첫 화면: 22OS에 올라와 있는 업체들과 업체 추가 */
+export function PlatformHome() {
+  const { entries } = usePlatform();
+  const router = useRouter();
+
+  return (
+    <div className="flex flex-col gap-4">
+      <section className={`${cls.card} flex flex-col gap-1`}>
+        <h1 className="text-lg font-bold">업체</h1>
+        <p className="text-sm text-muted">
+          22OS는 예약과 현장 소통을 한 흐름으로 잇는 플랫폼입니다. 업체마다 같은 화면을 쓰고, 업종에 따라 용어만 바뀝니다.
+        </p>
+      </section>
+
+      {!entries ? (
+        <p className={`${cls.card} p-8 text-center text-sm text-muted`}>업체 목록을 불러오는 중입니다.</p>
+      ) : (
+        <ul className="grid gap-3 tablet:grid-cols-2 desktop:grid-cols-3">
+          {entries.map(({ business, ops }) => {
+            const { labels, name: kind } = KINDS[business.kind];
+            const open = ops.requests.filter((r) => r.status === "received" || r.status === "in_progress").length;
+            return (
+              <li key={business.id}>
+                <Link href={`/${business.id}`} className={`${cls.card} flex h-full flex-col gap-3 hover:border-brand`}>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold">{business.name}</span>
+                    <span className="shrink-0 rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-semibold text-brand">{kind}</span>
+                  </div>
+                  <dl className="grid grid-cols-3 gap-2 text-center text-xs text-muted">
+                    <div className="rounded-xl bg-canvas p-2">
+                      <dt>{labels.slot}</dt>
+                      <dd className="text-base font-bold text-ink tabular-nums">
+                        {ops.slots.filter((s) => s.status === "occupied").length}/{ops.slots.length}
+                      </dd>
+                    </div>
+                    <div className="rounded-xl bg-canvas p-2">
+                      <dt>방문 예정</dt>
+                      <dd className="text-base font-bold text-ink tabular-nums">
+                        {ops.visits.filter((v) => v.status === "expected" || v.status === "late").length}
+                      </dd>
+                    </div>
+                    <div className="rounded-xl bg-canvas p-2">
+                      <dt>{labels.request}</dt>
+                      <dd className="text-base font-bold text-ink tabular-nums">{open}</dd>
+                    </div>
+                  </dl>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      <form
+        className={`${cls.card} grid gap-3 tablet:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto] tablet:items-end`}
+        onSubmit={(e) => {
+          e.preventDefault();
+          const f = new FormData(e.currentTarget);
+          const id = addBusiness(String(f.get("name") ?? ""), String(f.get("kind")) as BusinessKind);
+          if (id) router.push(`/${id}/slots`);
+        }}
+      >
+        <h2 className="text-sm font-bold tablet:col-span-3">업체 추가</h2>
+        <label className="flex flex-col gap-1 text-sm">
+          <span className="text-muted">업체 이름</span>
+          <input name="name" required maxLength={40} placeholder="예: 22헤어 망원점" className={cls.field} />
+        </label>
+        <label className="flex flex-col gap-1 text-sm">
+          <span className="text-muted">업종</span>
+          <select name="kind" defaultValue="restaurant" className={cls.field}>
+            {Object.entries(KINDS).map(([key, k]) => (
+              <option key={key} value={key}>
+                {k.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button type="submit" className={cls.primary}>
+          추가
+        </button>
+      </form>
+    </div>
+  );
+}

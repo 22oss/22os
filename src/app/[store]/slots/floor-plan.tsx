@@ -94,7 +94,7 @@ function FixtureShape({ f }: { f: Fixture }) {
           </text>
         </>
       );
-    case "counter":
+    case "box":
       return (
         <>
           <rect x={f.x} y={f.y} width={f.w} height={f.h} rx="8" fill="#EEF1EC" stroke="#9CA3AF" strokeWidth="2" />
@@ -106,7 +106,7 @@ function FixtureShape({ f }: { f: Fixture }) {
           </text>
         </>
       );
-    case "kitchen":
+    case "zone":
       return (
         <>
           <rect x={f.x} y={f.y + 3} width={f.w - 3} height={f.h - 6} fill="url(#kitchen-hatch)" />
