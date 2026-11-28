@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
+import { LogoIcon, LogoWord } from "@/ui/logo";
 import { Toast } from "@/ui/toast";
 import "./globals.css";
 
@@ -21,12 +22,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-4 px-4 py-4 tablet:px-6">
           <header>
             <Link href="/" className="inline-flex items-center gap-3">
-              <span aria-hidden="true" className="grid size-10 place-items-center rounded-xl bg-brand font-bold text-white">
-                22
-              </span>
+              <LogoIcon className="size-10 shrink-0" />
               <span className="min-w-0">
-                <span className="block text-lg font-bold leading-tight">22OS</span>
-                <span className="block text-xs text-muted">예약·소통 플랫폼 · 예시 데이터로 동작합니다</span>
+                <LogoWord className="block h-5 w-auto" />
+                <span className="mt-1 block text-xs text-muted">예약·소통 플랫폼 · 예시 데이터로 동작합니다</span>
               </span>
             </Link>
           </header>
