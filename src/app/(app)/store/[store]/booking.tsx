@@ -6,7 +6,7 @@ import { bookingTimes, dayStart, KINDS } from "@/domain/business";
 import { openSlotIds, openSlots, type Ops } from "@/domain/ops";
 import * as cls from "@/ui/classes";
 import { FloorPlan } from "@/ui/floor-plan";
-import { hhmm, monthDay, weekday } from "@/ui/format";
+import { hhmm, monthDay, weekday, won } from "@/ui/format";
 import { book, usePlatform, type Entry } from "@/ui/store";
 
 const DAY = 24 * 3_600_000;
@@ -23,6 +23,7 @@ export function Booking({ entry, className = "" }: { entry: Entry; className?: s
   const [party, setParty] = useState(2);
   const [booked, setBooked] = useState(false);
   const [wanted, setWanted] = useState<string | null>(null);
+  const [qty, setQty] = useState<Record<string, number>>({});
 
   const date = dayStart(now) + day * DAY;
   const { turnMin, labels } = KINDS[b.kind];
@@ -41,6 +42,11 @@ export function Booking({ entry, className = "" }: { entry: Entry; className?: s
     slots: entry.ops.slots.map(({ id, name, capacity, layout }) => ({ id, name, capacity, layout, status: open.includes(id) ? "available" : "blocked" })),
   };
   const seat = entry.ops.slots.find((slot) => slot.id === wanted && open.includes(slot.id)) ?? null;
+
+  // 미리 고른 메뉴. 가게가 그 사이에 내린 메뉴는 빠진다.
+  const order = b.menu.filter((m) => qty[m.id] > 0).map((m) => ({ name: m.name, qty: qty[m.id], price: m.price }));
+  const total = order.reduce((sum, line) => sum + line.price * line.qty, 0);
+  const step = (id: string, by: number) => setQty({ ...qty, [id]: Math.min(20, Math.max(0, (qty[id] ?? 0) + by)) });
 
   return (
     <section id="book" aria-labelledby="book-title" className={`flex flex-col gap-4 rounded-3xl border border-line bg-white p-5 ${className}`}>
@@ -138,6 +144,38 @@ export function Booking({ entry, className = "" }: { entry: Entry; className?: s
         </div>
       )}
 
+      {time !== null && !booked && b.menu.length > 0 && (
+        <div className="flex flex-col gap-2">
+          <span className="text-sm font-semibold">{labels.menu} 미리 고르기 (선택)</span>
+          <ul className="divide-y divide-line rounded-xl border border-line">
+            {b.menu.map((m) => (
+              <li key={m.id} className="flex items-center justify-between gap-2 py-1.5 pl-3 pr-1.5">
+                <span className="min-w-0 text-sm">
+                  <span className="block font-semibold">{m.name}</span>
+                  <span className="text-muted tabular-nums">{won(m.price)}</span>
+                </span>
+                <span className="flex shrink-0 items-center">
+                  <button type="button" aria-label={`${m.name} 줄이기`} disabled={!qty[m.id]} onClick={() => step(m.id, -1)} className="grid size-11 place-items-center rounded-lg text-lg font-semibold hover:bg-canvas disabled:opacity-30">
+                    −
+                  </button>
+                  <output aria-live="polite" className="w-6 text-center text-sm font-bold tabular-nums">
+                    {qty[m.id] ?? 0}
+                  </output>
+                  <button type="button" aria-label={`${m.name} 늘리기`} onClick={() => step(m.id, 1)} className="grid size-11 place-items-center rounded-lg text-lg font-semibold hover:bg-canvas">
+                    +
+                  </button>
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="text-xs text-muted" role="status">
+            {order.length > 0
+              ? `미리 고른 것 합계 ${won(total)}. 계산은 가게에서 합니다.`
+              : "미리 골라 두면 도착하자마자 가게에 전달됩니다."}
+          </p>
+        </div>
+      )}
+
       {booked ? (
         <div className="flex flex-col gap-3 rounded-2xl bg-brand-soft p-4">
           <p className="font-semibold text-brand">예약했습니다.</p>
@@ -154,9 +192,10 @@ export function Booking({ entry, className = "" }: { entry: Entry; className?: s
             if (time === null) return;
             const f = new FormData(e.currentTarget);
             const text = (k: string) => String(f.get(k) ?? "");
-            if (book(b.id, { name: text("name"), partySize: party, scheduledAt: time, phone: text("phone"), note: text("note"), caution: text("caution"), wantSlotId: seat?.id })) {
+            if (book(b.id, { name: text("name"), partySize: party, scheduledAt: time, phone: text("phone"), note: text("note"), caution: text("caution"), wantSlotId: seat?.id, order: order.map(({ name, qty }) => ({ name, qty })) })) {
               setPicked(null);
               setWanted(null);
+              setQty({});
               setBooked(true);
             }
           }}
@@ -171,11 +210,11 @@ export function Booking({ entry, className = "" }: { entry: Entry; className?: s
           </label>
           <label className="flex flex-col gap-1 text-sm">
             <span className="text-muted">가게에 전할 말 (선택)</span>
-            <input name="note" maxLength={100} placeholder={`예: ${KINDS[b.kind].labels.requestExample}`} className={cls.field} />
+            <input name="note" maxLength={100} placeholder={`예: ${labels.noteExample}`} className={cls.field} />
           </label>
           <label className="flex flex-col gap-1 text-sm">
             <span className="text-muted">꼭 확인해야 할 점 (선택)</span>
-            <input name="caution" maxLength={100} placeholder={`예: ${KINDS[b.kind].labels.cautionExample}`} className={cls.field} />
+            <input name="caution" maxLength={100} placeholder={`예: ${labels.cautionExample}`} className={cls.field} />
             <span className="text-xs text-muted">적어 두면 가게에서 확인한 뒤에만 준비를 마칠 수 있습니다.</span>
           </label>
           <button type="submit" disabled={time === null} className={`${cls.primary} min-h-12 text-base disabled:bg-gray-300`}>

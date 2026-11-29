@@ -26,10 +26,17 @@ export type Visit = {
   slotId: string | null;
   /** 손님이 예약하면서 고른 자리. 도착 전에는 자리를 홀드하지 않고 이 값만 기억해 둔다. */
   wantSlotId?: string;
+  /** 손님이 예약하면서 미리 고른 메뉴. 메뉴가 바뀌어도 남도록 이름을 그대로 적어 둔다. */
+  order?: OrderLine[];
   arrivedAt?: number;
   seatedAt?: number;
   leftAt?: number;
 };
+
+export type OrderLine = { name: string; qty: number };
+
+/** 닭갈비 2, 볶음밥 1 */
+export const orderText = (order: OrderLine[]) => order.map((line) => `${line.name} ${line.qty}`).join(", ");
 
 export type Slot = {
   id: string;
@@ -86,6 +93,7 @@ export type Command =
       note?: string;
       caution?: string;
       wantSlotId?: string;
+      order?: OrderLine[];
     }
   | {
       type: "mark_late" | "confirm_arrival" | "mark_no_show" | "cancel_visit";
@@ -258,6 +266,21 @@ function stepVisit(v: Visit, action: VisitAction, slotHeld = false) {
   return null;
 }
 
+/** 미리 고른 메뉴가 있으면, 자리에 앉는 순간 그 자리의 요청으로 올린다. 손님이 전한 말과 주의사항이 함께 간다. */
+function raiseOrder(d: Ops, v: Visit, now: number) {
+  if (!v.order?.length) return;
+  d.requests.push({
+    id: `order-${v.id}`,
+    visitId: v.id,
+    slotId: v.slotId,
+    text: orderText(v.order) + (v.note ? ` (${v.note})` : ""),
+    status: "received",
+    deferred: false,
+    check: v.caution ? { text: v.caution } : null,
+    createdAt: now,
+  });
+}
+
 function stepSlot(s: Slot, action: SlotAction, now: number) {
   const to = nextSlotStatus(s.status, action);
   if (!to) return `${s.name}: ${SLOT_LABEL[s.status]} 상태에서는 할 수 없는 동작입니다.`;
@@ -281,6 +304,8 @@ function run(d: Ops, cmd: Command, now: number): string | null {
       if (!walkIn && cmd.scheduledAt == null) return "예약 시간을 입력하세요.";
       if (!walkIn && !cmd.name.trim()) return "예약자 이름을 입력하세요.";
       if (cmd.wantSlotId && !slot(cmd.wantSlotId)) return "자리를 찾을 수 없습니다.";
+      if (cmd.order?.some((line) => !line.name.trim() || !Number.isInteger(line.qty) || line.qty < 1 || line.qty > 99))
+        return "고른 메뉴의 수량을 확인해 주세요.";
       d.visits.push({
         id: cmd.id,
         source: cmd.source,
@@ -293,6 +318,7 @@ function run(d: Ops, cmd: Command, now: number): string | null {
         status: walkIn ? "arrived" : "expected",
         slotId: null,
         wantSlotId: cmd.wantSlotId,
+        order: cmd.order?.length ? cmd.order : undefined,
         arrivedAt: walkIn ? now : undefined,
       });
       return null;
@@ -312,6 +338,7 @@ function run(d: Ops, cmd: Command, now: number): string | null {
       v.arrivedAt = now;
       if (!held) return null;
       v.seatedAt = now;
+      raiseOrder(d, v, now);
       return stepSlot(held, "occupy", now);
     }
 
@@ -346,6 +373,7 @@ function run(d: Ops, cmd: Command, now: number): string | null {
       if (error) return error;
       v.slotId = s.id;
       v.seatedAt = now;
+      raiseOrder(d, v, now);
       return stepSlot(s, "occupy", now);
     }
 

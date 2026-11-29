@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { KINDS } from "@/domain/business";
 import * as cls from "@/ui/classes";
+import { won } from "@/ui/format";
 import { Icon } from "@/ui/icons";
 import { Cover, Loading, RatingLine, SaveButton, Tags } from "@/ui/shop";
 import { usePlatform } from "@/ui/store";
@@ -57,7 +58,25 @@ export function StorePage({ id }: { id: string }) {
         </div>
       </section>
 
-      <Booking entry={entry} className="desktop:sticky desktop:top-4 desktop:col-start-2 desktop:row-span-2 desktop:row-start-1" />
+      <Booking entry={entry} className="desktop:col-start-2 desktop:row-span-3 desktop:row-start-1" />
+      {b.menu.length > 0 && (
+        <section aria-labelledby="menu-title" className="flex flex-col gap-3">
+          <h2 id="menu-title" className="text-lg font-bold">
+            {KINDS[b.kind].labels.menu}
+          </h2>
+          <ul className="divide-y divide-line rounded-2xl border border-line bg-white">
+            {b.menu.map((m) => (
+              <li key={m.id} className="flex items-baseline justify-between gap-3 px-4 py-3">
+                <span className="min-w-0">
+                  <span className="font-semibold">{m.name}</span>
+                  {m.note && <span className="ml-2 text-sm text-muted">{m.note}</span>}
+                </span>
+                <span className="shrink-0 font-semibold tabular-nums">{won(m.price)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <Reviews entry={entry} />
     </div>
   );

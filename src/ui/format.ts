@@ -36,3 +36,6 @@ const wd = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", weekday: "
 
 /** 토 */
 export const weekday = (t: number) => wd.format(t);
+
+/** 13,000원. 0이면 무료 */
+export const won = (price: number) => (price === 0 ? "무료" : `${price.toLocaleString("ko-KR")}원`);
