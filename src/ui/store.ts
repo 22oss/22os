@@ -9,7 +9,7 @@ import * as bannerRules from "@/domain/banner";
 import type { BannerDraft, TopBanner } from "@/domain/banner";
 import * as rules from "@/domain/business";
 import { canDo, checkMenuItem, checkReview, DEFAULT_CATEGORIES, KINDS, type Banner, type Business, type BusinessKind, type Category, type Labels, type Review } from "@/domain/business";
-import { accountName, checkAnnouncement, sessionOf, toMembers, type Account, type Announcement, type Member, type Role, type Session } from "@/domain/roles";
+import { accountName, checkAnnouncement, sessionOf, toMembers, toRoleChanges, type Account, type Announcement, type Member, type Role, type RoleChange, type Session } from "@/domain/roles";
 import { applyCommand, openSlotIds, openSlots, type Command, type Ops, type OrderLine } from "@/domain/ops";
 import { emptyOps, sampleAnnouncements, sampleBanners, samplePlatform, sampleTopBanners } from "@/domain/sample";
 
@@ -124,6 +124,12 @@ export async function logOut() {
 export async function listMembers(): Promise<Member[] | null> {
   const result = await supabase?.rpc("list_accounts");
   return result && !result.error ? toMembers(result.data) : null;
+}
+
+/** 권한을 바꾼 이력, 최근 것부터 (총관리자). 읽지 못하면 null이다. */
+export async function listRoleChanges(): Promise<RoleChange[] | null> {
+  const result = await supabase?.rpc("list_role_changes");
+  return result && !result.error ? toRoleChanges(result.data) : null;
 }
 
 /** 계정의 권한을 바꾼다 (총관리자). 사업주는 맡을 가게가 있어야 하고, 자기 권한은 바꾸지 못한다. 규칙은 DB가 지킨다. */

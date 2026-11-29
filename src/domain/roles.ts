@@ -24,21 +24,42 @@ export function sessionOf(row: { role?: unknown; business_ids?: unknown } | null
 /** 총관리자가 명단에서 보는 가입 계정 한 줄 */
 export type Member = { id: string; name: string; email: string; joinedAt: number; role: Role; businessIds: string[] };
 
+const asRole = (v: unknown): Role => (v === "super" || v === "owner" ? v : "member");
+const asIds = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
+const asText = (v: unknown, fallback: string) => (typeof v === "string" && v.trim() ? v.trim() : fallback);
+const asTime = (v: unknown) => (typeof v === "string" ? Date.parse(v) || 0 : 0);
+
 /** DB의 list_accounts가 준 줄들을 명단으로 바꾼다. 모양이 맞지 않는 줄은 버리고, 알 수 없는 권한은 손님으로 본다. */
 export function toMembers(rows: unknown): Member[] {
   if (!Array.isArray(rows)) return [];
   return rows.flatMap((row: Record<string, unknown> | null): Member[] => {
     if (typeof row?.id !== "string") return [];
-    const role: Role = row.role === "super" || row.role === "owner" ? row.role : "member";
-    const ids = Array.isArray(row.business_ids) ? row.business_ids.filter((x): x is string => typeof x === "string") : [];
+    const role = asRole(row.role);
+    return [
+      { id: row.id, name: asText(row.name, "이름 없음"), email: asText(row.email, ""), joinedAt: asTime(row.joined_at), role, businessIds: role === "owner" ? asIds(row.business_ids) : [] },
+    ];
+  });
+}
+
+/** 권한을 바꾼 이력 한 줄. actor가 null이면 로그인한 사람 없이 DB에서 직접 바꾼 것이다. */
+export type RoleChange = { id: number; at: number; actor: string | null; name: string; email: string; from: Role; to: Role; fromIds: string[]; toIds: string[] };
+
+/** DB의 list_role_changes가 준 줄들을 이력으로 바꾼다. 모양이 맞지 않는 줄은 버린다. */
+export function toRoleChanges(rows: unknown): RoleChange[] {
+  if (!Array.isArray(rows)) return [];
+  return rows.flatMap((row: Record<string, unknown> | null): RoleChange[] => {
+    if (typeof row?.id !== "number") return [];
     return [
       {
         id: row.id,
-        name: typeof row.name === "string" && row.name.trim() ? row.name.trim() : "이름 없음",
-        email: typeof row.email === "string" ? row.email : "",
-        joinedAt: typeof row.joined_at === "string" ? Date.parse(row.joined_at) || 0 : 0,
-        role,
-        businessIds: role === "owner" ? ids : [],
+        at: asTime(row.changed_at),
+        actor: asText(row.actor_name, "") || null,
+        name: asText(row.target_name, "이름 없음"),
+        email: asText(row.target_email, ""),
+        from: asRole(row.old_role),
+        to: asRole(row.new_role),
+        fromIds: asIds(row.old_business_ids),
+        toIds: asIds(row.new_business_ids),
       },
     ];
   });
