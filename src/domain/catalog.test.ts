@@ -13,6 +13,8 @@ const row = (id: string): BusinessRow => ({
   open_hour: 11,
   close_hour: 21,
   floor: { w: 1480, h: 800, fixtures: [] },
+  image: id === "new" ? "/images/a.jpg" : null,
+  image_credit: id === "new" ? "example.com" : null,
   slots: [
     { id: "s1", name: "A-1", capacity: 2, note: null, layout: { x: 0, y: 0, w: 10, h: 10 } },
     { id: "s9", name: "새 자리", capacity: 4, note: "창가", layout: { x: 20, y: 0, w: 10, h: 10 } },
@@ -24,6 +26,7 @@ const row = (id: string): BusinessRow => ({
 test("DB에서 읽은 가게를 화면이 쓰는 모양으로 바꾼다", () => {
   const [entry] = toEntries([row("new")], []);
   assert.deepEqual(entry.business.hours, { open: 11, close: 21 });
+  assert.deepEqual(entry.business.image, { src: "/images/a.jpg", credit: "example.com" });
   assert.deepEqual(entry.business.menu, [{ id: "m1", name: "닭갈비", price: 13000, note: undefined, except: [] }]);
   assert.equal(entry.reviews[0].createdAt, Date.UTC(2026, 10, 28));
   // 예시에 없는 가게는 모든 자리가 비어 있고 방문이 없다
@@ -34,6 +37,7 @@ test("DB에서 읽은 가게를 화면이 쓰는 모양으로 바꾼다", () => 
 test("id가 같은 예시 가게의 자리 상태와 방문을 얹는다", () => {
   const demo = sampleOps(1_000_000_000);
   const [entry] = toEntries([row("22bunsik")], [{ business: { id: "22bunsik" } as never, ops: demo }]);
+  assert.equal(entry.business.image, undefined);
   assert.equal(entry.ops.slots[0].status, "occupied");
   assert.equal(entry.ops.slots[1].status, "available");
   assert.equal(entry.ops.slots[1].note, "창가");

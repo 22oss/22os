@@ -122,6 +122,8 @@ export type Business = {
   hours: { open: number; close: number };
   /** 업체가 미리 올려 둔 메뉴. 손님이 예약하면서 고른다. */
   menu: MenuItem[];
+  /** 표지 사진. 없으면 업종 색 바탕에 이름 첫 두 글자를 쓴다. credit은 사진과 함께 보여 줄 출처다. */
+  image?: { src: string; credit?: string };
 };
 
 /**
