@@ -68,12 +68,7 @@ npm run lint
 npm run build
 ```
 
-DB에서 읽으려면 `.env.local`에 아래 두 값을 넣는다. 둘 다 브라우저에 그대로 내려가는 공개용 값이다(Supabase 대시보드의 Project Settings → API Keys). 넣지 않으면 예시 데이터로 동작한다. secret 키와 DB 비밀번호는 이 저장소 어디에도 넣지 않는다.
-
-```bash
-NEXT_PUBLIC_SUPABASE_URL=https://<프로젝트 ref>.supabase.co
-NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
-```
+Supabase 연결 값 두 개는 저장소의 [.env](.env)에 들어 있어 따로 설정할 것이 없다. 둘 다 브라우저에 그대로 내려가는 공개용 값이다. 다른 프로젝트에 붙여 보려면 `.env.local`에 같은 이름으로 적으면 그 값이 먼저 쓰이고, 두 값을 비워 두면 예시 데이터로 동작한다. secret 키와 DB 비밀번호는 이 저장소 어디에도 넣지 않는다.
 
 DB의 표와 접근 규칙은 `supabase/migrations/`의 SQL이 정한다. 바꿀 때는 `npx supabase migration new <이름>`으로 파일을 더하고, 프로젝트 멤버가 `npx supabase db push --remote`로 적용한다.
 
