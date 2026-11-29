@@ -56,6 +56,11 @@ function notify(text: string, bad: boolean): Notice {
   return { text, bad };
 }
 
+/** 화면을 끌어내려 새로 고친다. 지금은 시각만 맞추고, 서버를 붙이면 여기서 데이터를 다시 받는다. */
+export function refresh() {
+  set({ now: Date.now() });
+}
+
 /** 플랫폼 전체: 업체 목록 */
 export function usePlatform(): Snapshot {
   return useSyncExternalStore(subscribe, () => snapshot, () => EMPTY);
