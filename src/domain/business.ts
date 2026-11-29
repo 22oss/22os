@@ -157,8 +157,9 @@ export type Business = {
 /**
  * price는 원 단위. 0이면 무료로 보여 준다.
  * except는 사람을 고르는 업종에서 이것을 하지 않는 사람(자리 id)이다. 비어 있으면 누구나 한다.
+ * popular는 사업주가 직접 켠 "인기" 표시이고, sold는 지금까지 팔린 수량이다. 인기 순위는 sold로 정한다(summary.ts의 menuRanks).
  */
-export type MenuItem = { id: string; name: string; price: number; note?: string; except?: string[] };
+export type MenuItem = { id: string; name: string; price: number; note?: string; except?: string[]; popular?: boolean; sold?: number };
 
 /** 그 사람이 이것을 하는가. 따로 빼 두지 않았으면 누구나 한다. */
 export const canDo = (item: MenuItem, slotId: string) => !item.except?.includes(slotId);

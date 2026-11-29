@@ -184,6 +184,11 @@ export function removeMenuItem(businessId: string, itemId: string) {
   set({ notice: notify("내렸습니다.", false) });
 }
 
+/** 사업주가 메뉴에 "인기" 표시를 켜고 끈다 (관리자 화면) */
+export function togglePopular(businessId: string, itemId: string) {
+  patchBusiness(businessId, (b) => ({ ...b, menu: b.menu.map((m) => (m.id === itemId ? { ...m, popular: m.popular ? undefined : true } : m)) }));
+}
+
 /** 사람을 고르는 업종: 그 사람이 그 시술을 하는지 켜고 끈다 (관리자 화면) */
 export function toggleService(businessId: string, itemId: string, slotId: string) {
   patchBusiness(businessId, (b) => ({

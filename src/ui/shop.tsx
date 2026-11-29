@@ -32,6 +32,16 @@ export function BannerImage({ banner, eager = false, hint = "" }: { banner: Pick
   return <img src={banner.src} alt={`${banner.alt}${hint}`} loading={eager ? "eager" : "lazy"} className={`absolute inset-0 size-full ${fit}`} />;
 }
 
+/** 메뉴 이름 옆의 인기 표시. 판매량 3위 안이면 순위를, 아니면 사업주가 켠 "인기"를 보여 준다. */
+export function PopularBadge({ rank, popular }: { rank?: number; popular?: boolean }) {
+  if (!rank && !popular) return null;
+  return (
+    <span className={`ml-1.5 inline-block rounded-full px-2 py-0.5 align-middle text-[11px] font-bold ${rank === 1 ? "bg-brand text-white" : "bg-brand-soft text-brand"}`}>
+      {rank ? `인기 ${rank}위` : "인기"}
+    </span>
+  );
+}
+
 /** 메뉴가 길 때만 나오는 찾기 칸 */
 export function MenuSearch({ count, label, value, onChange }: { count: number; label: string; value: string; onChange: (value: string) => void }) {
   if (count <= 5) return null;

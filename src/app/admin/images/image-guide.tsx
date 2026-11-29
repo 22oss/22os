@@ -53,13 +53,13 @@ const GUIDE: { name: string; where: string; size: string; ratio: string; file: s
 ];
 
 /** 앱에 들어가는 이미지를 만들 때 보는 크기 기준 */
-export function ImageGuide() {
+export function ImageGuide({ from }: { from: string | null }) {
   const { session } = usePlatform();
   if (!canEnterAdmin(session)) return <NoAccess signedIn={session !== null} />;
 
   return (
     <div className="flex flex-col gap-4">
-      <BackLink />
+      {from ? <BackLink href={`/admin/${from}`}>가게 화면으로 돌아가기</BackLink> : <BackLink />}
       <section className={`${cls.card} flex flex-col gap-1`}>
         <h1 className="text-lg font-bold">이미지 사이즈 가이드</h1>
         <p className="text-sm text-muted">

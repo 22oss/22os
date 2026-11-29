@@ -120,6 +120,20 @@ function quickOps(slots: [name: string, capacity: number, note?: string][]): Ops
 
 type SampleEntry = { business: Business; ops: Ops; reviews: Review[] };
 
+// 예시 판매량(메뉴에 올린 순서대로)과, 사업주가 직접 "인기"로 표시해 둔 메뉴. 실제 숫자가 아니다.
+const SOLD: Record<string, number[]> = {
+  parrot: [140, 88, 52, 117],
+  "22bunsik": [182, 96, 61, 38],
+  atelier22: [74, 41, 29],
+  ongi: [120, 64, 57],
+  hwaro: [210, 45, 80],
+  gyeol: [95, 33, 48],
+  maeul: [26, 9],
+  playzone: [160, 72, 54],
+  workroom: [44, 61, 18],
+};
+const POPULAR: Record<string, string[]> = { parrot: ["m4"], hwaro: ["m3"] };
+
 /** 플랫폼에 올라와 있는 예시 업체들 */
 export function samplePlatform(now: number): SampleEntry[] {
   const DAY = 24 * 60 * MIN;
@@ -131,7 +145,7 @@ export function samplePlatform(now: number): SampleEntry[] {
     text,
     createdAt: now - daysAgo * DAY,
   });
-  return [
+  const entries: SampleEntry[] = [
     {
       business: { id: "parrot", name: "앵무새 카페", kind: "cafe", area: "연남", intro: "앵무새와 함께 쉬어 가는 카페. 먹이 주기 체험은 예약할 때 골라 두세요", tags: ["카페", "앵무새", "체험"], hours: { open: 11, close: 20 }, image: { src: "/images/parrot-cafe.jpg", credit: "www.magnific.com" }, menu: [{ id: "m1", name: "아메리카노", price: 4500 }, { id: "m2", name: "카페라테", price: 5000 }, { id: "m3", name: "당근 케이크", price: 6500 }, { id: "m4", name: "앵무새 먹이 주기 체험", price: 3000, note: "해바라기씨 한 컵" }] },
       ops: quickOps([["창가 1", 2], ["창가 2", 2], ["큰 테이블", 4], ["새장 옆", 4, "앵무새가 가까이 옵니다"]]),
@@ -206,6 +220,13 @@ export function samplePlatform(now: number): SampleEntry[] {
       ],
     },
   ];
+  return entries.map((e) => ({
+    ...e,
+    business: {
+      ...e.business,
+      menu: e.business.menu.map((m, i) => ({ ...m, sold: SOLD[e.business.id]?.[i], popular: POPULAR[e.business.id]?.includes(m.id) || undefined })),
+    },
+  }));
 }
 
 /** 사업주에게 보이는 예시 공지 */
