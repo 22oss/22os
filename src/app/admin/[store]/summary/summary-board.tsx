@@ -1,6 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import { ratingOf } from "@/domain/business";
+import type { ReviewInsight } from "@/domain/insight";
 import { summarize } from "@/domain/summary";
 import * as cls from "@/ui/classes";
 import { monthDay, weekday, won } from "@/ui/format";
@@ -13,6 +15,88 @@ function Tile({ label, value, sub, alert = false }: { label: string; value: stri
       <dd className={`text-2xl font-extrabold tabular-nums tracking-tight ${alert ? "text-red-700" : ""}`}>{value}</dd>
       {sub && <dd className="text-xs text-muted">{sub}</dd>}
     </div>
+  );
+}
+
+const INSIGHT_ERROR: Record<string, string> = {
+  not_configured: "AI 분석을 쓰려면 서버에 Claude API 키를 넣어야 합니다.",
+  no_reviews: "분석할 리뷰가 아직 없습니다.",
+  busy: "요청이 몰려 있습니다. 잠시 뒤에 다시 눌러 주세요.",
+  declined: "이 리뷰들은 분석하지 못했습니다.",
+};
+
+type InsightState = { status: "idle" | "loading" } | { status: "done"; insight: ReviewInsight; count: number } | { status: "error"; text: string };
+
+/** 저장된 리뷰를 AI가 읽고 요약과 개선점을 정리한다. 사장님이 누를 때만 부른다. */
+function Insight({ businessId }: { businessId: string }) {
+  const [state, setState] = useState<InsightState>({ status: "idle" });
+
+  const run = async () => {
+    setState({ status: "loading" });
+    try {
+      const res = await fetch("/api/reviews/insight", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ businessId }) });
+      const data: { insight?: ReviewInsight; count?: number; error?: string } = await res.json();
+      if (res.ok && data.insight) setState({ status: "done", insight: data.insight, count: data.count ?? 0 });
+      else setState({ status: "error", text: INSIGHT_ERROR[data.error ?? ""] ?? "분석하지 못했습니다. 잠시 뒤에 다시 시도해 주세요." });
+    } catch {
+      setState({ status: "error", text: "분석하지 못했습니다. 연결을 확인하고 다시 시도해 주세요." });
+    }
+  };
+
+  return (
+    <section aria-labelledby="sum-insight" className={`${cls.card} flex flex-col gap-3`}>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 id="sum-insight" className="text-lg font-bold">
+            리뷰 분석
+          </h2>
+          <p className="text-sm text-muted">저장된 리뷰를 AI가 읽고, 손님이 좋게 본 점과 고칠 점을 정리합니다.</p>
+        </div>
+        <button type="button" className={`${cls.primary} shrink-0 disabled:bg-gray-300`} disabled={state.status === "loading"} onClick={run}>
+          {state.status === "loading" ? "분석하는 중" : state.status === "done" ? "다시 분석하기" : "리뷰 분석하기"}
+        </button>
+      </div>
+
+      <div role="status" className="flex flex-col gap-3">
+        {state.status === "loading" && <p className="rounded-xl bg-canvas p-4 text-center text-sm text-muted">리뷰를 읽고 있습니다. 30초쯤 걸릴 수 있습니다.</p>}
+        {state.status === "error" && <p className="rounded-xl bg-red-50 p-4 text-sm font-semibold text-red-700">{state.text}</p>}
+        {state.status === "done" && (
+          <>
+            <p className="leading-relaxed">{state.insight.summary}</p>
+            <div className="grid gap-3 tablet:grid-cols-2">
+              <div className="rounded-xl bg-brand-soft p-4">
+                <h3 className="text-sm font-bold text-brand">손님이 좋게 본 점</h3>
+                {state.insight.strengths.length === 0 ? (
+                  <p className="mt-2 text-sm text-muted">리뷰에서 뚜렷하게 보이는 것이 없습니다.</p>
+                ) : (
+                  <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
+                    {state.insight.strengths.map((x) => (
+                      <li key={x}>{x}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+              <div className="rounded-xl bg-canvas p-4">
+                <h3 className="text-sm font-bold">고칠 점</h3>
+                {state.insight.improvements.length === 0 ? (
+                  <p className="mt-2 text-sm text-muted">리뷰에 아쉬워한 점이 없습니다.</p>
+                ) : (
+                  <ul className="mt-2 space-y-2 text-sm">
+                    {state.insight.improvements.map((x) => (
+                      <li key={x.issue}>
+                        <p className="font-semibold">{x.issue}</p>
+                        <p className="text-muted">{x.action}</p>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
+            <p className="text-xs text-muted">저장된 리뷰 {state.count}개를 읽고 AI가 쓴 내용입니다. 틀릴 수 있으니 리뷰 원문과 함께 보세요.</p>
+          </>
+        )}
+      </div>
+    </section>
   );
 }
 
@@ -140,6 +224,8 @@ export function SummaryBoard() {
           />
         </dl>
       </div>
+
+      <Insight businessId={business.id} />
     </div>
   );
 }
