@@ -5,7 +5,8 @@ import { ratingOf } from "@/domain/business";
 import type { ReviewInsight } from "@/domain/insight";
 import { summarize } from "@/domain/summary";
 import * as cls from "@/ui/classes";
-import { monthDay, weekday, won } from "@/ui/format";
+import Link from "next/link";
+import { fromNow, monthDay, weekday, won } from "@/ui/format";
 import { useOps, usePlatform } from "@/ui/store";
 
 function Tile({ label, value, sub, alert = false }: { label: string; value: string; sub?: string; alert?: boolean }) {
@@ -25,7 +26,7 @@ const INSIGHT_ERROR: Record<string, string> = {
   declined: "이 리뷰들은 분석하지 못했습니다.",
 };
 
-type InsightState = { status: "idle" | "loading" } | { status: "done"; insight: ReviewInsight; count: number } | { status: "error"; text: string };
+type InsightState = { status: "idle" | "loading" } | { status: "done"; insight: ReviewInsight; count: number; light: boolean } | { status: "error"; text: string };
 
 /** 저장된 리뷰를 AI가 읽고 요약과 개선점을 정리한다. 사장님이 누를 때만 부른다. */
 function Insight({ businessId }: { businessId: string }) {
@@ -35,8 +36,8 @@ function Insight({ businessId }: { businessId: string }) {
     setState({ status: "loading" });
     try {
       const res = await fetch("/api/reviews/insight", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ businessId }) });
-      const data: { insight?: ReviewInsight; count?: number; error?: string } = await res.json();
-      if (res.ok && data.insight) setState({ status: "done", insight: data.insight, count: data.count ?? 0 });
+      const data: { insight?: ReviewInsight; count?: number; light?: boolean; error?: string } = await res.json();
+      if (res.ok && data.insight) setState({ status: "done", insight: data.insight, count: data.count ?? 0, light: data.light === true });
       else setState({ status: "error", text: INSIGHT_ERROR[data.error ?? ""] ?? "분석하지 못했습니다. 잠시 뒤에 다시 시도해 주세요." });
     } catch {
       setState({ status: "error", text: "분석하지 못했습니다. 연결을 확인하고 다시 시도해 주세요." });
@@ -92,7 +93,10 @@ function Insight({ businessId }: { businessId: string }) {
                 )}
               </div>
             </div>
-            <p className="text-xs text-muted">저장된 리뷰 {state.count}개를 읽고 AI가 쓴 내용입니다. 틀릴 수 있으니 리뷰 원문과 함께 보세요.</p>
+            <p className="text-xs text-muted">
+              저장된 리뷰 {state.count}개를 읽고 AI가 쓴 내용입니다. 틀릴 수 있으니 리뷰 원문과 함께 보세요.
+              {state.light && " 오늘의 정밀 분석 횟수를 다 써서 간단한 모델이 정리했습니다."}
+            </p>
           </>
         )}
       </div>
@@ -139,6 +143,32 @@ export function SummaryBoard() {
           <Tile label={`이용 불가 ${labels.slot}`} value={`${s.slots.blocked}`} />
         </dl>
       </section>
+
+      {s.late.length > 0 && (
+        <section aria-labelledby="sum-late" className={`${cls.card} flex flex-col gap-3 border-red-200`}>
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="sum-late" className="text-lg font-bold text-red-700">
+              지연된 {labels.request} {s.late.length}건
+            </h2>
+            <Link href={`/admin/${business.id}/requests`} className="text-sm font-semibold text-muted underline underline-offset-4">
+              {labels.request} 목록에서 처리하기
+            </Link>
+          </div>
+          <ul className="divide-y divide-line">
+            {s.late.map((r) => (
+              <li key={r.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2 text-sm">
+                <span className="min-w-0 break-words">
+                  {r.slot && <b className="mr-2">{r.slot}</b>}
+                  {r.text}
+                </span>
+                <span className="shrink-0 font-semibold tabular-nums text-red-700">
+                  {r.started ? "시작한 지" : "접수한 지"} {fromNow(now, r.since)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section aria-labelledby="sum-week" className={`${cls.card} flex flex-col gap-3`}>
         <div className="flex flex-wrap items-baseline justify-between gap-2">

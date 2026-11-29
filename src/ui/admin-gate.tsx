@@ -4,15 +4,19 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ROLE_LABEL } from "@/domain/roles";
 import * as cls from "./classes";
+import { Icon } from "./icons";
 import { signOut, usePlatform } from "./store";
 
 /** 관리자 화면 헤더의 로그인 상태 */
 export function AdminSession() {
-  const { session } = usePlatform();
+  const { session, announcements } = usePlatform();
   const router = useRouter();
   if (!session) return null;
   return (
-    <div className="flex items-center gap-3 text-sm">
+    <div className="flex flex-wrap items-center gap-3 text-sm">
+      <Link href="/admin/notices" className="font-semibold underline underline-offset-4">
+        공지사항{announcements.length > 0 && <span className="ml-1 tabular-nums text-brand">{announcements.length}</span>}
+      </Link>
       <span className="font-semibold">
         <span className="mr-1.5 rounded-md bg-brand-soft px-1.5 py-0.5 text-xs font-bold text-brand">{ROLE_LABEL[session.role]}</span>
         {session.name}
@@ -28,6 +32,16 @@ export function AdminSession() {
         로그아웃
       </button>
     </div>
+  );
+}
+
+/** 상위 화면으로 돌아가는 버튼. 관리자 화면의 하위 페이지 맨 위에 둔다. */
+export function BackLink({ href = "/admin", children = "업체 목록으로 돌아가기" }: { href?: string; children?: React.ReactNode }) {
+  return (
+    <Link href={href} className="inline-flex min-h-11 items-center gap-1 self-start rounded-xl border border-line bg-white pl-2 pr-4 text-sm font-semibold hover:bg-canvas">
+      <Icon name="chevron" className="size-5 rotate-180" />
+      {children}
+    </Link>
   );
 }
 

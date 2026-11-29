@@ -1,19 +1,163 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ratingOf } from "@/domain/business";
+import type { TopBanner } from "@/domain/banner";
+import { baseKind, ratingOf } from "@/domain/business";
 import { Bubble } from "@/ui/bubble";
 import { Icon, KIND_ICON } from "@/ui/icons";
-import { CardGrid, Loading, Perks, TONE } from "@/ui/shop";
+import { BannerImage, CardGrid, Loading, Perks, TONE } from "@/ui/shop";
 import { usePlatform } from "@/ui/store";
 
 // 검색창 아래의 빠른 답. 예시 업체에서 결과가 나오는 말만 둔다.
 const QUICK = ["성수", "한식", "미용실", "미팅룸"];
 
+/**
+ * 첫 화면 맨 위의 배너. 휴대폰과 태블릿에서는 한 장씩 보이고 5초마다 다음 장으로 늘 넘어간다. 밀거나 점을 눌러 넘길 수도 있다.
+ * PC에서는 세 장까지 나란히 보인다. 눌렀을 때 일어나는 일(연결 페이지로 가기, 안내 창 열기)은 총관리자가 배너 관리에서 정한다.
+ */
+function TopBanners({ banners }: { banners: TopBanner[] }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const track = useRef<HTMLDivElement>(null);
+  const [at, setAt] = useState(0);
+  // 손님이 직접 넘기면 값을 바꿔서, 그때부터 다시 5초를 세게 한다
+  const [touched, setTouched] = useState(0);
+  // 안내 창에 보여 줄 배너
+  const [opened, setOpened] = useState<TopBanner | null>(null);
+  const detail = opened?.action.type === "detail" ? opened.action : null;
+  const credits = [...new Set(banners.map((b) => b.credit).filter(Boolean))];
+
+  const go = (i: number) => {
+    const el = track.current;
+    // 움직임을 줄여 달라고 한 손님에게는 미끄러지지 않고 바로 바꾼다
+    if (el) el.scrollTo({ left: i * el.clientWidth, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  };
+
+  useEffect(() => {
+    // 움직임을 줄여 달라고 한 손님에게는 자동으로 넘기지 않는다
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = setInterval(() => {
+      const el = track.current;
+      // 안내 창이 열려 있거나, 다른 탭을 보고 있거나, 배너에 마우스나 초점이 올라가 있을 때는 넘기지 않는다
+      if (!el || dialog.current?.open || document.hidden || el.matches(":hover, :focus-within")) return;
+      el.scrollTo({ left: ((Math.round(el.scrollLeft / el.clientWidth) + 1) % banners.length) * el.clientWidth, behavior: "smooth" });
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [touched, banners.length]);
+
+  return (
+    <figure className="flex flex-col gap-2">
+      <div
+        ref={track}
+        role="group"
+        aria-roledescription="슬라이드"
+        aria-label="배너"
+        onPointerDown={() => setTouched((n) => n + 1)}
+        onScroll={(e) => setAt(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
+        className="flex snap-x snap-mandatory gap-3 overflow-x-auto rounded-3xl [scrollbar-width:none]"
+      >
+        {banners.map((banner, i) => {
+          const frame = "relative block aspect-[16/9] w-full shrink-0 snap-center overflow-hidden rounded-3xl desktop:w-[calc((100%-1.5rem)/3)]";
+          const style = { backgroundColor: banner.bg };
+          const action = banner.action;
+          if (action.type === "link")
+            return action.href.startsWith("/") ? (
+              <Link key={banner.id} href={action.href} className={frame} style={style}>
+                <BannerImage banner={banner} eager={i === 0} />
+              </Link>
+            ) : (
+              <a key={banner.id} href={action.href} target="_blank" rel="noopener noreferrer" className={frame} style={style}>
+                <BannerImage banner={banner} eager={i === 0} hint=" (새 창에서 열림)" />
+              </a>
+            );
+          if (action.type === "detail")
+            return (
+              <button
+                key={banner.id}
+                type="button"
+                aria-haspopup="dialog"
+                onClick={() => {
+                  setOpened(banner);
+                  dialog.current?.showModal();
+                }}
+                className={frame}
+                style={style}
+              >
+                <BannerImage banner={banner} eager={i === 0} hint=" 눌러서 자세히 보기" />
+              </button>
+            );
+          return (
+            <div key={banner.id} className={frame} style={style}>
+              <BannerImage banner={banner} eager={i === 0} />
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="flex items-center justify-between gap-3 px-1 text-[11px] text-muted">
+        {banners.length > 1 && (
+          <span className="flex items-center gap-1 desktop:hidden">
+            {banners.map((banner, i) => (
+              <button
+                key={banner.id}
+                type="button"
+                aria-label={`배너 ${i + 1} 보기`}
+                aria-current={i === at}
+                onClick={() => {
+                  setTouched((n) => n + 1);
+                  go(i);
+                }}
+                className="grid size-6 place-items-center"
+              >
+                <span className={`block h-1.5 rounded-full transition-all ${i === at ? "w-4 bg-brand" : "w-1.5 bg-gray-300"}`} />
+              </button>
+            ))}
+          </span>
+        )}
+        {credits.length > 0 && <figcaption className="ml-auto">이미지 출처: {credits.join(", ")}</figcaption>}
+      </div>
+
+      <dialog
+        ref={dialog}
+        aria-labelledby="banner-detail-title"
+        // 바깥(어두운 부분)을 누르면 닫는다
+        onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
+        className="m-auto w-[min(34rem,calc(100%-2rem))] rounded-3xl bg-white p-0 text-ink backdrop:bg-black/50"
+      >
+        {detail && (
+          <div className="flex flex-col gap-4 p-5">
+            <h2 id="banner-detail-title" className="text-xl font-extrabold leading-snug tracking-tight">
+              {detail.title}
+            </h2>
+            <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{detail.body}</p>
+            <div className="flex gap-2">
+              <button type="button" className="min-h-12 flex-1 rounded-xl border border-line bg-white px-4 text-sm font-semibold" onClick={() => dialog.current?.close()}>
+                닫기
+              </button>
+              {detail.button &&
+                (detail.button.href.startsWith("/") ? (
+                  <Link href={detail.button.href} className="inline-flex min-h-12 flex-[2] items-center justify-center rounded-xl bg-brand px-4 text-sm font-semibold text-white">
+                    {detail.button.label}
+                  </Link>
+                ) : (
+                  <a href={detail.button.href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 flex-[2] items-center justify-center rounded-xl bg-brand px-4 text-sm font-semibold text-white">
+                    {detail.button.label}
+                  </a>
+                ))}
+            </div>
+          </div>
+        )}
+      </dialog>
+    </figure>
+  );
+}
+
 /** 손님용 첫 화면: 22OS가 묻고 손님이 답하는 검색, 홍보 배너, 카테고리, 평점 높은 곳 */
 export function Home() {
-  const { entries, banners, categories } = usePlatform();
+  const { entries, banners, categories, topBanners } = usePlatform();
+  // 총관리자가 숨긴 배너는 뺀다
+  const shown = topBanners.filter((b) => !b.hidden);
   const router = useRouter();
 
   const top = [...(entries ?? [])]
@@ -64,6 +208,8 @@ export function Home() {
         </div>
       </section>
 
+      {shown.length > 0 && <TopBanners banners={shown} />}
+
       {banners.length > 0 && entries && (
         <section aria-label="추천하는 곳">
           <ul className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 [scrollbar-width:none] tablet:-mx-6 tablet:px-6 desktop:mx-0 desktop:px-0">
@@ -74,7 +220,7 @@ export function Home() {
                 <li key={banner.businessId} className="w-[82%] shrink-0 snap-start tablet:w-[46%] desktop:w-auto desktop:flex-1">
                   <Link
                     href={`/store/${entry.business.id}`}
-                    className={`flex h-full min-h-40 flex-col justify-between gap-6 rounded-3xl p-6 ${TONE[entry.business.kind]}`}
+                    className={`flex h-full min-h-40 flex-col justify-between gap-6 rounded-3xl p-6 ${TONE[baseKind(entry.business.kind)]}`}
                   >
                     <span>
                       <strong className="block text-xl font-extrabold leading-snug tracking-tight">{banner.title}</strong>
@@ -107,7 +253,7 @@ export function Home() {
               <li key={c.id}>
                 <Link href={`/category/${c.id}`} className="group flex flex-col items-center gap-2 py-1">
                   <span className="grid size-16 place-items-center rounded-full bg-canvas text-ink transition-colors group-hover:bg-brand-soft group-hover:text-brand">
-                    <Icon name={KIND_ICON[c.kinds[0]]} className="size-7" />
+                    <Icon name={KIND_ICON[baseKind(c.kinds[0])]} className="size-7" />
                   </span>
                   <span className="text-sm font-semibold">{c.name}</span>
                 </Link>

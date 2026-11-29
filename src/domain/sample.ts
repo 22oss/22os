@@ -1,5 +1,6 @@
 // 프로토타입(22os.html)의 업종 예시를 옮긴 데모 데이터. 실제 업체의 데이터가 아니다.
 // 음식점 배치는 docs/floorplan-demo.svg와 같은 예시 배치다.
+import type { TopBanner } from "./banner.ts";
 import type { Banner, Business, Review } from "./business.ts";
 import { applyCommand, type Ops } from "./ops.ts";
 
@@ -119,6 +120,20 @@ function quickOps(slots: [name: string, capacity: number, note?: string][]): Ops
 
 type SampleEntry = { business: Business; ops: Ops; reviews: Review[] };
 
+// 예시 판매량(메뉴에 올린 순서대로)과, 사업주가 직접 "인기"로 표시해 둔 메뉴. 실제 숫자가 아니다.
+const SOLD: Record<string, number[]> = {
+  parrot: [140, 88, 52, 117],
+  "22bunsik": [182, 96, 61, 38],
+  atelier22: [74, 41, 29],
+  ongi: [120, 64, 57],
+  hwaro: [210, 45, 80],
+  gyeol: [95, 33, 48],
+  maeul: [26, 9],
+  playzone: [160, 72, 54],
+  workroom: [44, 61, 18],
+};
+const POPULAR: Record<string, string[]> = { parrot: ["m4"], hwaro: ["m3"] };
+
 /** 플랫폼에 올라와 있는 예시 업체들 */
 export function samplePlatform(now: number): SampleEntry[] {
   const DAY = 24 * 60 * MIN;
@@ -130,9 +145,9 @@ export function samplePlatform(now: number): SampleEntry[] {
     text,
     createdAt: now - daysAgo * DAY,
   });
-  return [
+  const entries: SampleEntry[] = [
     {
-      business: { id: "parrot", name: "앵무새 카페", kind: "cafe", area: "연남", intro: "앵무새와 함께 쉬어 가는 카페. 먹이 주기 체험은 예약할 때 골라 두세요", tags: ["카페", "앵무새", "체험"], hours: { open: 11, close: 20 }, menu: [{ id: "m1", name: "아메리카노", price: 4500 }, { id: "m2", name: "카페라테", price: 5000 }, { id: "m3", name: "당근 케이크", price: 6500 }, { id: "m4", name: "앵무새 먹이 주기 체험", price: 3000, note: "해바라기씨 한 컵" }] },
+      business: { id: "parrot", name: "앵무새 카페", kind: "cafe", area: "연남", intro: "앵무새와 함께 쉬어 가는 카페. 먹이 주기 체험은 예약할 때 골라 두세요", tags: ["카페", "앵무새", "체험"], hours: { open: 11, close: 20 }, image: { src: "/images/parrot-cafe.jpg", credit: "www.magnific.com" }, menu: [{ id: "m1", name: "아메리카노", price: 4500 }, { id: "m2", name: "카페라테", price: 5000 }, { id: "m3", name: "당근 케이크", price: 6500 }, { id: "m4", name: "앵무새 먹이 주기 체험", price: 3000, note: "해바라기씨 한 컵" }] },
       ops: quickOps([["창가 1", 2], ["창가 2", 2], ["큰 테이블", 4], ["새장 옆", 4, "앵무새가 가까이 옵니다"]]),
       reviews: [
         rv("서준", 5, "예약해 둔 새장 옆 자리에 앉았더니 앵무새가 어깨에 올라왔어요.", 1),
@@ -205,7 +220,70 @@ export function samplePlatform(now: number): SampleEntry[] {
       ],
     },
   ];
+  return entries.map((e) => ({
+    ...e,
+    business: {
+      ...e.business,
+      menu: e.business.menu.map((m, i) => ({ ...m, sold: SOLD[e.business.id]?.[i], popular: POPULAR[e.business.id]?.includes(m.id) || undefined })),
+    },
+  }));
 }
+
+/** 사업주에게 보이는 예시 공지 */
+export const sampleAnnouncements = (now: number) => [
+  {
+    id: "n1",
+    title: "이미지 사이즈 가이드가 생겼습니다",
+    body: "가게 표지 사진과 배너를 준비하실 때 업체 목록의 \"이미지 사이즈 가이드\"를 참고해 주세요. 표지 사진은 가로로 긴 1600 × 900 px, 주인공은 세로 가운데에 두는 것이 좋습니다.",
+    createdAt: now - 3_600_000,
+  },
+];
+
+// 이벤트 배너 두 장이 함께 여는 안내 창. 배너 이미지 안의 글은 휴대폰에서 작아 읽기 어려워 같은 내용을 글로 적어 둔다.
+const EVENT_DETAIL = {
+  type: "detail" as const,
+  title: "22OS가 쏜다! 우리 동네 가족매장 특별 콜라보",
+  body: [
+    "미용실 × 정육·식당 × 앵무새 카페",
+    "",
+    "가게를 방문해 체험하고 인증하면",
+    "· 앵무새 카페 입장료 무료 (체험 필수)",
+    "· 달콤한 앵무새 간식 증정",
+    "· 22OS가 준비한 특별 간식",
+    "",
+    "참여 방법",
+    "1. 방문 전에 가게 앞 배너 사진을 찍습니다.",
+    "2. 매장 체험 뒤 직원에게 보여 줍니다. (사장님 확인 필수)",
+    "3. 방문 후기와 인증을 남기면 피드백 상금을 드립니다.",
+    "",
+    "준비된 수량(50개)이 소진되면 조기 마감될 수 있습니다. 체험 인증과 사장님 확인이 끝나야 적용됩니다.",
+  ].join("\n"),
+  button: { label: "앵무새 카페 예약하기", href: "/store/parrot" },
+};
+
+/** 첫 화면 맨 위에 거는 배너의 처음 값. 총관리자가 배너 관리에서 바꾼다. */
+export const sampleTopBanners: TopBanner[] = [
+  {
+    id: "festival",
+    name: "가족매장 콜라보 (축제 그림)",
+    src: "/images/event-festival.jpg",
+    alt: "22OS가 쏜다! 우리 동네 가족매장 특별 콜라보. 가게 방문 체험 후 인증만 하면 100% 선물 증정. 찍고, 즐기고, 상금까지.",
+    bg: "#e3f1f6",
+    fit: "contain",
+    credit: "Gemini AI 생성",
+    action: EVENT_DETAIL,
+  },
+  {
+    id: "collab",
+    name: "가족매장 콜라보 (혜택 안내)",
+    src: "/images/event-collab.jpg",
+    alt: "22OS가 쏜다! 우리 동네 가족매장 특별 콜라보: 미용실, 정육·식당, 앵무새 카페. 혜택과 참여 방법 안내.",
+    bg: "#f7efdc",
+    fit: "contain",
+    credit: "Gemini AI 생성",
+    action: EVENT_DETAIL,
+  },
+];
 
 /** 첫 화면에 거는 예시 배너 */
 export const sampleBanners: Banner[] = [

@@ -72,3 +72,28 @@ test("카테고리: 업종 하나는 카테고리 하나에만 들고, 업종이
   // 같은 이름으로 다시 저장하는 것은 된다
   assert.equal(typeof renameCategory(list, "fnb", "F&B"), "object");
 });
+
+test("소분류 추가: 바탕이 되는 업종의 예약 방식과 용어를 물려받고, 그 카테고리에 들어간다", () => {
+  const { addKind, baseKind, DEFAULT_CATEGORIES, KINDS } = rules;
+  try {
+    const list = addKind(DEFAULT_CATEGORIES, "bakery", " 베이커리 ", "cafe", "fnb") as rules.Category[];
+    assert.deepEqual(list.find((c) => c.id === "fnb")!.kinds, ["restaurant", "cafe", "bakery"]);
+    assert.equal(KINDS.bakery.name, "베이커리");
+    assert.equal(KINDS.bakery.booking, KINDS.cafe.booking);
+    assert.equal(KINDS.bakery.labels, KINDS.cafe.labels);
+    assert.equal(baseKind("bakery"), "cafe");
+    assert.equal(baseKind("cafe"), "cafe");
+    // 더한 업종을 바탕으로 또 더해도 처음의 업종을 가리킨다
+    addKind(list, "bagel", "베이글", "bakery", "fnb");
+    assert.equal(baseKind("bagel"), "cafe");
+    assert.equal(typeof addKind(list, "x", "베이커리", "cafe", "fnb"), "string");
+    assert.equal(typeof addKind(list, "x", " ", "cafe", "fnb"), "string");
+    assert.equal(typeof addKind(list, "x", "떡집", "없는 업종", "fnb"), "string");
+    assert.equal(typeof addKind(list, "x", "떡집", "cafe", "없는 카테고리"), "string");
+    assert.equal(KINDS.x, undefined);
+  } finally {
+    // 다른 테스트가 처음의 업종 표를 보도록 되돌린다
+    delete KINDS.bakery;
+    delete KINDS.bagel;
+  }
+});

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { accountName, canEnterAdmin, canManage, canManagePlatform, type Session } from "./roles.ts";
+import { accountName, canEnterAdmin, canManage, canManagePlatform, checkAnnouncement, type Session } from "./roles.ts";
 
 const admin: Session = { role: "super", name: "운영자", businessIds: [] };
 const owner: Session = { role: "owner", name: "사장님", businessIds: ["ongi"] };
@@ -32,4 +32,10 @@ test("계정 이름: 로그인 방법이 준 이름을 쓰고, 없으면 이메�
   assert.equal(accountName({ nickname: "하늘" }, "sky@example.com"), "하늘");
   assert.equal(accountName({ name: "  " }, "sky@example.com"), "sky");
   assert.equal(accountName({ name: 42 }), "손님");
+});
+
+test("공지: 제목과 내용이 모두 있어야 올릴 수 있다", () => {
+  assert.equal(checkAnnouncement("휴무 안내", "12월 1일은 쉽니다."), null);
+  assert.equal(typeof checkAnnouncement(" ", "내용"), "string");
+  assert.equal(typeof checkAnnouncement("제목", "  "), "string");
 });

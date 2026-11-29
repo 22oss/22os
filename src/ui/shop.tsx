@@ -1,8 +1,10 @@
 "use client";
 
 // 손님 화면이 함께 쓰는 조각: 가게 표지, 별점, 저장 버튼, 가게 카드
+import Image from "next/image";
 import Link from "next/link";
-import { KINDS, ratingOf, type Business, type BusinessKind, type Review } from "@/domain/business";
+import type { TopBanner } from "@/domain/banner";
+import { baseKind, KINDS, ratingOf, type Business, type BusinessKind, type Review } from "@/domain/business";
 import * as cls from "./classes";
 import { Icon, KIND_ICON } from "./icons";
 import { toggleSaved, usePlatform, type Entry } from "./store";
@@ -19,6 +21,27 @@ export const TONE: Record<BusinessKind, string> = {
 };
 
 /** 사진을 받기 전까지 쓰는 표지: 업종 색 바탕에 가게 이름의 첫 두 글자를 크게 놓는다 */
+/**
+ * 배너의 이미지. 바깥 칸(relative, 비율이 정해진 칸)을 채운다.
+ * 앱 안의 이미지는 화면 크기에 맞춰 줄여서 보내고, 바깥 주소의 이미지는 그대로 가져온다.
+ */
+export function BannerImage({ banner, eager = false, hint = "" }: { banner: Pick<TopBanner, "src" | "alt" | "fit">; eager?: boolean; hint?: string }) {
+  const fit = banner.fit === "cover" ? "object-cover" : "object-contain";
+  if (banner.src.startsWith("/")) return <Image src={banner.src} alt={`${banner.alt}${hint}`} fill sizes="(min-width: 68.75rem) 22rem, 100vw" preload={eager} className={fit} />;
+  // eslint-disable-next-line @next/next/no-img-element -- 총관리자가 적은 바깥 주소는 미리 허용해 둔 곳이 아니라서 next/image로 줄일 수 없다
+  return <img src={banner.src} alt={`${banner.alt}${hint}`} loading={eager ? "eager" : "lazy"} className={`absolute inset-0 size-full ${fit}`} />;
+}
+
+/** 메뉴 이름 옆의 인기 표시. 판매량 3위 안이면 순위를, 아니면 사업주가 켠 "인기"를 보여 준다. */
+export function PopularBadge({ rank, popular }: { rank?: number; popular?: boolean }) {
+  if (!rank && !popular) return null;
+  return (
+    <span className={`ml-1.5 inline-block rounded-full px-2 py-0.5 align-middle text-[11px] font-bold ${rank === 1 ? "bg-brand text-white" : "bg-brand-soft text-brand"}`}>
+      {rank ? `인기 ${rank}위` : "인기"}
+    </span>
+  );
+}
+
 /** 메뉴가 길 때만 나오는 찾기 칸 */
 export function MenuSearch({ count, label, value, onChange }: { count: number; label: string; value: string; onChange: (value: string) => void }) {
   if (count <= 5) return null;
@@ -27,12 +50,21 @@ export function MenuSearch({ count, label, value, onChange }: { count: number; l
 
 export function Cover({ business, className = "" }: { business: Business; className?: string }) {
   const initials = [...business.name.replace(/\s/g, "")].slice(0, 2).join("");
+  if (business.image)
+    return (
+      <div className={`relative overflow-hidden ${TONE[baseKind(business.kind)]} ${className}`}>
+        <Image src={business.image.src} alt={`${business.name} 사진`} fill sizes="(min-width: 68.75rem) 34rem, 100vw" className="object-cover" />
+        {business.image.credit && (
+          <span className="absolute bottom-2 left-2 rounded-full bg-black/55 px-2 py-0.5 text-[11px] font-medium text-white">사진 출처 {business.image.credit}</span>
+        )}
+      </div>
+    );
   return (
-    <div className={`relative overflow-hidden ${TONE[business.kind]} ${className}`} aria-hidden="true">
+    <div className={`relative overflow-hidden ${TONE[baseKind(business.kind)]} ${className}`} aria-hidden="true">
       <span className="absolute bottom-4 left-5 text-[3.5rem] font-extrabold leading-none tracking-[-0.06em]">
         {initials}
       </span>
-      <Icon name={KIND_ICON[business.kind]} className="absolute bottom-3 right-3 size-6 opacity-60" />
+      <Icon name={KIND_ICON[baseKind(business.kind)]} className="absolute bottom-3 right-3 size-6 opacity-60" />
     </div>
   );
 }
