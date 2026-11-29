@@ -1,11 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { KINDS } from "@/domain/business";
 import { canManagePlatform } from "@/domain/roles";
-import { NoAccess } from "@/ui/admin-gate";
+import { BackLink, NoAccess } from "@/ui/admin-gate";
 import * as cls from "@/ui/classes";
-import { addCategory, moveKind, removeCategory, renameCategory, usePlatform } from "@/ui/store";
+import { addCategory, addKind, moveKind, removeCategory, renameCategory, usePlatform } from "@/ui/store";
 
 /** 총관리자가 손님 화면의 카테고리를 관리한다: 이름을 정하고, 업종을 어느 카테고리에 넣을지 고른다. */
 export function CategoryBoard() {
@@ -14,13 +13,11 @@ export function CategoryBoard() {
 
   return (
     <div className="flex flex-col gap-4">
+      <BackLink />
       <section className={`${cls.card} flex flex-col gap-1`}>
-        <Link href="/admin" className="self-start text-sm font-semibold text-muted underline underline-offset-4">
-          업체 목록으로
-        </Link>
         <h1 className="text-lg font-bold">업종 카테고리</h1>
         <p className="text-sm text-muted">
-          손님이 첫 화면과 둘러보기에서 고르는 카테고리입니다. 업종 하나는 카테고리 하나에만 들어갑니다. 업종이 없는 카테고리는 손님 화면에 나오지 않습니다.
+손님이 첫 화면과 둘러보기에서 고르는 카테고리(대분류)와 그 안의 업종(소분류)입니다. 업종 하나는 카테고리 하나에만 들어갑니다. 업종이 없는 카테고리는 손님 화면에 나오지 않습니다.
         </p>
       </section>
 
@@ -70,6 +67,36 @@ export function CategoryBoard() {
                 ))}
               </ul>
             )}
+            {/* 소분류 추가: 예약 방식과 용어는 바탕이 되는 업종에서 물려받는다 */}
+            <form
+              className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-2 border-t border-line pt-3"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const form = e.currentTarget;
+                const f = new FormData(form);
+                if (addKind(c.id, String(f.get("name") ?? ""), String(f.get("base") ?? ""))) form.reset();
+              }}
+            >
+              <label className="flex min-w-0 flex-col gap-1 text-sm">
+                <span className="text-muted">소분류(업종) 추가</span>
+                <input name="name" required maxLength={12} placeholder="예: 베이커리" className={cls.field} />
+              </label>
+              <label className="flex min-w-0 flex-col gap-1 text-sm">
+                <span className="text-muted">예약 방식을 따올 업종</span>
+                <select name="base" defaultValue={c.kinds[0] ?? "other"} className={cls.field}>
+                  {Object.entries(KINDS)
+                    .filter(([, k]) => !k.base)
+                    .map(([id, k]) => (
+                      <option key={id} value={id}>
+                        {k.name} ({k.booking === "person" ? "사람을 고름" : "자리를 고름"})
+                      </option>
+                    ))}
+                </select>
+              </label>
+              <button type="submit" className={cls.plain}>
+                추가
+              </button>
+            </form>
           </li>
         ))}
       </ul>
@@ -83,7 +110,7 @@ export function CategoryBoard() {
         }}
       >
         <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm">
-          <span className="text-muted">새 카테고리 이름</span>
+          <span className="text-muted">새 카테고리(대분류) 이름</span>
           <input name="name" required maxLength={12} placeholder="예: 반려동물" className={cls.field} />
         </label>
         <button type="submit" className={cls.primary}>

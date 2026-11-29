@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { canEnterAdmin, canManage, canManagePlatform, type Session } from "./roles.ts";
+import { canEnterAdmin, canManage, canManagePlatform, type Session, checkAnnouncement } from "./roles.ts";
 
 const admin: Session = { role: "super", name: "운영자", businessIds: [] };
 const owner: Session = { role: "owner", name: "사장님", businessIds: ["ongi"] };
@@ -24,4 +24,10 @@ test("총관리자는 모든 업체와 플랫폼을, 사업주는 자기 업체�
   }
   // 일반회원이 업체 ID를 갖고 있다고 해도 권한이 생기지 않는다
   assert.equal(canManage({ ...member, businessIds: ["ongi"] }, "ongi"), false);
+});
+
+test("공지: 제목과 내용이 모두 있어야 올릴 수 있다", () => {
+  assert.equal(checkAnnouncement("휴무 안내", "12월 1일은 쉽니다."), null);
+  assert.equal(typeof checkAnnouncement(" ", "내용"), "string");
+  assert.equal(typeof checkAnnouncement("제목", "  "), "string");
 });

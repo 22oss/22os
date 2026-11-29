@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ratingOf } from "@/domain/business";
+import { baseKind, ratingOf, type TopBanner } from "@/domain/business";
 import { Bubble } from "@/ui/bubble";
 import { Icon, KIND_ICON } from "@/ui/icons";
 import { CardGrid, Loading, Perks, TONE } from "@/ui/shop";
@@ -13,14 +13,9 @@ import { usePlatform } from "@/ui/store";
 // 검색창 아래의 빠른 답. 예시 업체에서 결과가 나오는 말만 둔다.
 const QUICK = ["성수", "한식", "미용실", "미팅룸"];
 
-// shortcut: 첫 화면 맨 위에 거는 이벤트 배너는 여기에 고정해 둔다. 운영자가 배너를 관리하는 화면이 생기면 DB로 옮긴다.
-// 이미지 안의 글은 휴대폰에서 작아서 읽기 어렵고 화면 낭독기도 읽지 못한다. 그래서 같은 내용을 글로도 적어 두고, 배너를 누르면 보여 준다.
+// 이벤트 배너를 눌렀을 때 여는 안내 창의 내용. 배너 이미지 안의 글은 휴대폰에서 작아서 읽기 어렵고 화면 낭독기도 읽지 못해서 같은 내용을 글로 적어 둔다.
+// shortcut: 이벤트가 하나뿐이라 여기에 고정해 둔다. 이벤트를 운영자가 등록하게 되면 배너와 함께 DB로 옮긴다.
 const EVENT = {
-  // 같은 이벤트의 배너 두 장. tone은 이미지 둘레에 남는 자리를 채우는 색이다.
-  slides: [
-    { src: "/images/event-festival.jpg", tone: "bg-[#e3f1f6]", alt: "22OS가 쏜다! 우리 동네 가족매장 특별 콜라보. 가게 방문 체험 후 인증만 하면 100% 선물 증정. 찍고, 즐기고, 상금까지." },
-    { src: "/images/event-collab.jpg", tone: "bg-[#f7efdc]", alt: "22OS가 쏜다! 우리 동네 가족매장 특별 콜라보: 미용실, 정육·식당, 앵무새 카페. 혜택과 참여 방법 안내." },
-  ],
   credit: "Gemini AI 생성",
   title: "22OS가 쏜다! 우리 동네 가족매장 특별 콜라보",
   stores: "미용실 × 정육·식당 × 앵무새 카페",
@@ -30,14 +25,15 @@ const EVENT = {
 };
 
 /**
- * 이벤트 배너. 휴대폰과 태블릿에서는 한 장씩 보이고 5초마다 다음 장으로 넘어간다(밀어서 넘길 수도 있다).
- * PC에서는 두 장이 나란히 보여 넘길 것이 없다. 누르면 같은 내용을 읽기 쉬운 글로 보여 준다.
+ * 첫 화면 맨 위의 배너. 휴대폰과 태블릿에서는 한 장씩 보이고 5초마다 다음 장으로 늘 넘어간다. 밀거나 점을 눌러 넘길 수도 있다.
+ * PC에서는 세 장까지 나란히 보인다. 배너를 누르면 총관리자가 정한 주소로 가고, 주소가 없는 이벤트 배너는 안내 창을 연다.
  */
-function EventBanner() {
+function TopBanners({ banners }: { banners: TopBanner[] }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const track = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState(0);
-  const [auto, setAuto] = useState(true);
+  // 손님이 직접 넘기면 값을 바꿔서, 그때부터 다시 5초를 세게 한다
+  const [touched, setTouched] = useState(0);
 
   const go = (i: number) => {
     const el = track.current;
@@ -46,15 +42,16 @@ function EventBanner() {
   };
 
   useEffect(() => {
-    if (!auto || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    // 움직임을 줄여 달라고 한 손님에게는 자동으로 넘기지 않는다
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const timer = setInterval(() => {
       const el = track.current;
-      // 자세히 보는 창이 열려 있거나 다른 탭을 보고 있을 때는 넘기지 않는다
-      if (!el || dialog.current?.open || document.hidden) return;
-      el.scrollTo({ left: ((Math.round(el.scrollLeft / el.clientWidth) + 1) % EVENT.slides.length) * el.clientWidth, behavior: "smooth" });
+      // 자세히 보는 창이 열려 있거나, 다른 탭을 보고 있거나, 배너에 마우스나 초점이 올라가 있을 때는 넘기지 않는다
+      if (!el || dialog.current?.open || document.hidden || el.matches(":hover, :focus-within")) return;
+      el.scrollTo({ left: ((Math.round(el.scrollLeft / el.clientWidth) + 1) % banners.length) * el.clientWidth, behavior: "smooth" });
     }, 5000);
     return () => clearInterval(timer);
-  }, [auto]);
+  }, [touched, banners.length]);
 
   return (
     <figure className="flex flex-col gap-2">
@@ -63,34 +60,49 @@ function EventBanner() {
         role="group"
         aria-roledescription="슬라이드"
         aria-label="이벤트 배너"
-        // 손님이 직접 넘기기 시작하면 자동으로 넘기는 것을 멈춘다
-        onPointerDown={() => setAuto(false)}
+        onPointerDown={() => setTouched((n) => n + 1)}
         onScroll={(e) => setAt(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
         className="flex snap-x snap-mandatory gap-3 overflow-x-auto rounded-3xl [scrollbar-width:none]"
       >
-        {EVENT.slides.map((slide, i) => (
-          <button
-            key={slide.src}
-            type="button"
-            aria-haspopup="dialog"
-            onClick={() => dialog.current?.showModal()}
-            className={`relative aspect-[16/9] w-full shrink-0 snap-center overflow-hidden rounded-3xl desktop:w-[calc(50%-0.375rem)] ${slide.tone}`}
-          >
-            <Image src={slide.src} alt={`${slide.alt} 눌러서 자세히 보기`} fill sizes="(min-width: 68.75rem) 34rem, 100vw" preload={i === 0} className="object-contain" />
-          </button>
-        ))}
+        {banners.map((banner, i) => {
+          const frame = `relative block aspect-[16/9] w-full shrink-0 snap-center overflow-hidden rounded-3xl desktop:w-[calc((100%-1.5rem)/3)] ${banner.tone}`;
+          const image = (hint: string) => (
+            <Image src={banner.src} alt={`${banner.alt}${hint}`} fill sizes="(min-width: 68.75rem) 22rem, 100vw" preload={i === 0} className="object-contain" />
+          );
+          if (banner.link)
+            return banner.link.startsWith("/") ? (
+              <Link key={banner.id} href={banner.link} className={frame}>
+                {image("")}
+              </Link>
+            ) : (
+              <a key={banner.id} href={banner.link} target="_blank" rel="noopener noreferrer" className={frame}>
+                {image(" (새 창에서 열림)")}
+              </a>
+            );
+          if (banner.detail)
+            return (
+              <button key={banner.id} type="button" aria-haspopup="dialog" onClick={() => dialog.current?.showModal()} className={frame}>
+                {image(" 눌러서 자세히 보기")}
+              </button>
+            );
+          return (
+            <div key={banner.id} className={frame}>
+              {image("")}
+            </div>
+          );
+        })}
       </div>
 
       <div className="flex items-center justify-between gap-3 px-1 text-[11px] text-muted">
         <span className="flex items-center gap-1 desktop:hidden">
-          {EVENT.slides.map((slide, i) => (
+          {banners.map((banner, i) => (
             <button
-              key={slide.src}
+              key={banner.id}
               type="button"
               aria-label={`배너 ${i + 1} 보기`}
               aria-current={i === at}
               onClick={() => {
-                setAuto(false);
+                setTouched((n) => n + 1);
                 go(i);
               }}
               className="grid size-6 place-items-center"
@@ -98,11 +110,8 @@ function EventBanner() {
               <span className={`block h-1.5 rounded-full transition-all ${i === at ? "w-4 bg-brand" : "w-1.5 bg-gray-300"}`} />
             </button>
           ))}
-          <button type="button" aria-pressed={!auto} onClick={() => setAuto(!auto)} className="ml-1 min-h-6 px-1 font-semibold underline underline-offset-2">
-            {auto ? "자동 넘김 멈추기" : "자동 넘김 켜기"}
-          </button>
         </span>
-        <figcaption className="ml-auto">누르면 자세한 내용이 나옵니다 · 이미지 출처: {EVENT.credit}</figcaption>
+        <figcaption className="ml-auto">이벤트 이미지 출처: {EVENT.credit}</figcaption>
       </div>
 
       <dialog
@@ -152,7 +161,7 @@ function EventBanner() {
 
 /** 손님용 첫 화면: 22OS가 묻고 손님이 답하는 검색, 홍보 배너, 카테고리, 평점 높은 곳 */
 export function Home() {
-  const { entries, banners, categories } = usePlatform();
+  const { entries, banners, categories, topBanners } = usePlatform();
   const router = useRouter();
 
   const top = [...(entries ?? [])]
@@ -203,7 +212,7 @@ export function Home() {
         </div>
       </section>
 
-      <EventBanner />
+      {topBanners.length > 0 && <TopBanners banners={topBanners} />}
 
       {banners.length > 0 && entries && (
         <section aria-label="추천하는 곳">
@@ -215,7 +224,7 @@ export function Home() {
                 <li key={banner.businessId} className="w-[82%] shrink-0 snap-start tablet:w-[46%] desktop:w-auto desktop:flex-1">
                   <Link
                     href={`/store/${entry.business.id}`}
-                    className={`flex h-full min-h-40 flex-col justify-between gap-6 rounded-3xl p-6 ${TONE[entry.business.kind]}`}
+                    className={`flex h-full min-h-40 flex-col justify-between gap-6 rounded-3xl p-6 ${TONE[baseKind(entry.business.kind)]}`}
                   >
                     <span>
                       <strong className="block text-xl font-extrabold leading-snug tracking-tight">{banner.title}</strong>
@@ -248,7 +257,7 @@ export function Home() {
               <li key={c.id}>
                 <Link href={`/category/${c.id}`} className="group flex flex-col items-center gap-2 py-1">
                   <span className="grid size-16 place-items-center rounded-full bg-canvas text-ink transition-colors group-hover:bg-brand-soft group-hover:text-brand">
-                    <Icon name={KIND_ICON[c.kinds[0]]} className="size-7" />
+                    <Icon name={KIND_ICON[baseKind(c.kinds[0])]} className="size-7" />
                   </span>
                   <span className="text-sm font-semibold">{c.name}</span>
                 </Link>

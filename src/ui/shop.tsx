@@ -3,7 +3,7 @@
 // 손님 화면이 함께 쓰는 조각: 가게 표지, 별점, 저장 버튼, 가게 카드
 import Image from "next/image";
 import Link from "next/link";
-import { KINDS, ratingOf, type Business, type BusinessKind, type Review } from "@/domain/business";
+import { baseKind, KINDS, ratingOf, type Business, type BusinessKind, type Review } from "@/domain/business";
 import * as cls from "./classes";
 import { Icon, KIND_ICON } from "./icons";
 import { toggleSaved, usePlatform, type Entry } from "./store";
@@ -30,7 +30,7 @@ export function Cover({ business, className = "" }: { business: Business; classN
   const initials = [...business.name.replace(/\s/g, "")].slice(0, 2).join("");
   if (business.image)
     return (
-      <div className={`relative overflow-hidden ${TONE[business.kind]} ${className}`}>
+      <div className={`relative overflow-hidden ${TONE[baseKind(business.kind)]} ${className}`}>
         <Image src={business.image.src} alt={`${business.name} 사진`} fill sizes="(min-width: 68.75rem) 34rem, 100vw" className="object-cover" />
         {business.image.credit && (
           <span className="absolute bottom-2 left-2 rounded-full bg-black/55 px-2 py-0.5 text-[11px] font-medium text-white">사진 출처 {business.image.credit}</span>
@@ -38,11 +38,11 @@ export function Cover({ business, className = "" }: { business: Business; classN
       </div>
     );
   return (
-    <div className={`relative overflow-hidden ${TONE[business.kind]} ${className}`} aria-hidden="true">
+    <div className={`relative overflow-hidden ${TONE[baseKind(business.kind)]} ${className}`} aria-hidden="true">
       <span className="absolute bottom-4 left-5 text-[3.5rem] font-extrabold leading-none tracking-[-0.06em]">
         {initials}
       </span>
-      <Icon name={KIND_ICON[business.kind]} className="absolute bottom-3 right-3 size-6 opacity-60" />
+      <Icon name={KIND_ICON[baseKind(business.kind)]} className="absolute bottom-3 right-3 size-6 opacity-60" />
     </div>
   );
 }
