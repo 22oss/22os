@@ -2,12 +2,15 @@
 
 import * as cls from "@/ui/classes";
 import { won } from "@/ui/format";
-import { addMenuItem, removeMenuItem, useOps } from "@/ui/store";
+import { canDo, KINDS } from "@/domain/business";
+import { addMenuItem, removeMenuItem, toggleService, useOps } from "@/ui/store";
 
 /** 업체가 메뉴를 미리 올려 둔다. 올린 메뉴는 손님의 가게 페이지와 예약 화면에 나온다. */
 export function MenuBoard() {
-  const { business, labels } = useOps();
+  const { business, ops, labels } = useOps();
   if (!business) return null;
+  // 사람을 고르는 업종에서는 사람마다 하는 것이 다를 수 있다
+  const people = KINDS[business.kind].booking === "person" ? (ops?.slots ?? []) : [];
 
   return (
     <div className="flex flex-col gap-4">
@@ -52,6 +55,7 @@ export function MenuBoard() {
               <div className="min-w-0">
                 <p className="font-semibold">{m.name}</p>
                 {m.note && <p className="text-sm text-muted">{m.note}</p>}
+                {people.length > 0 && !people.some((s) => canDo(m, s.id)) && <p className="text-sm font-semibold text-red-700">하는 사람이 없어 손님이 고를 수 없습니다.</p>}
               </div>
               <div className="flex shrink-0 items-center gap-3">
                 <span className="font-semibold tabular-nums">{won(m.price)}</span>
@@ -62,6 +66,42 @@ export function MenuBoard() {
             </li>
           ))}
         </ul>
+      )}
+
+      {people.length > 0 && business.menu.length > 0 && (
+        <section aria-labelledby="by-person" className={`${cls.card} flex flex-col gap-4`}>
+          <div>
+            <h2 id="by-person" className="text-lg font-bold">
+              {labels.slot}별 {labels.menu}
+            </h2>
+            <p className="text-sm text-muted">
+              사람마다 하는 것을 눌러 켜고 끕니다. 손님은 고른 사람이 하는 것만 예약할 수 있습니다. 새로 올린 것은 모두가 하는 것으로 시작합니다.
+            </p>
+          </div>
+          <ul className="flex flex-col gap-4">
+            {people.map((s) => (
+              <li key={s.id} className="flex flex-col gap-2">
+                <p className="font-semibold">{s.name}</p>
+                <div role="group" aria-label={`${s.name}이(가) 하는 ${labels.menu}`} className="flex flex-wrap gap-2">
+                  {business.menu.map((m) => {
+                    const on = canDo(m, s.id);
+                    return (
+                      <button
+                        key={m.id}
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() => toggleService(business.id, m.id, s.id)}
+                        className={`min-h-11 rounded-full border px-4 text-sm font-semibold ${on ? "border-brand bg-brand text-white" : "border-line bg-white text-muted line-through"}`}
+                      >
+                        {m.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </div>
   );

@@ -54,10 +54,10 @@ function salonOps(now: number): Ops {
       ],
     },
     slots: [
-      { id: "c1", name: "지수 디자이너", note: "컷, 펌", capacity: 1, status: "occupied", since: now - 35 * MIN, layout: { x: 110, y: 110, w: 240, h: 150 } },
-      { id: "c2", name: "민아 디자이너", note: "염색, 두피 클리닉", capacity: 1, status: "blocked", since: now - 120 * MIN, blockedReason: "오늘 휴무", layout: { x: 420, y: 110, w: 240, h: 150 } },
-      { id: "c3", name: "하린 네일리스트", note: "젤네일, 아트", capacity: 1, status: "held", since: now - 60 * MIN, layout: { x: 560, y: 400, w: 240, h: 150 } },
-      { id: "c4", name: "서아 디자이너", note: "컷, 다운펌", capacity: 1, status: "cleaning", since: now - 8 * MIN, layout: { x: 1140, y: 320, w: 240, h: 150 } },
+      { id: "c1", name: "지수 원장", note: "컷, 두피 클리닉", capacity: 1, status: "occupied", since: now - 35 * MIN, layout: { x: 110, y: 110, w: 240, h: 150 } },
+      { id: "c2", name: "민아 디자이너", note: "두피 클리닉", capacity: 1, status: "blocked", since: now - 120 * MIN, blockedReason: "오늘 휴무", layout: { x: 420, y: 110, w: 240, h: 150 } },
+      { id: "c3", name: "하린 네일리스트", note: "젤네일", capacity: 1, status: "held", since: now - 60 * MIN, layout: { x: 560, y: 400, w: 240, h: 150 } },
+      { id: "c4", name: "서아 실장", note: "컷", capacity: 1, status: "cleaning", since: now - 8 * MIN, layout: { x: 1140, y: 320, w: 240, h: 150 } },
     ],
     visits: [
       { id: "a1", source: "reservation", name: "한소희", partySize: 1, note: "컷 + 클리닉 · 저자극 앰플 사용", caution: "두피 민감성", scheduledAt: now - 40 * MIN, status: "seated", slotId: "c1", arrivedAt: now - 38 * MIN, seatedAt: now - 35 * MIN },
@@ -141,7 +141,7 @@ export function samplePlatform(now: number): SampleEntry[] {
       ],
     },
     {
-      business: { id: "atelier22", name: "아뜰리에 22", kind: "beauty", area: "망원", intro: "두피 상태부터 보는 헤어·네일 살롱", tags: ["헤어", "네일", "두피 클리닉"], hours: { open: 10, close: 20 }, menu: [{ id: "m1", name: "컷", price: 25000 }, { id: "m2", name: "두피 클리닉", price: 40000, note: "저자극 앰플" }, { id: "m3", name: "젤네일", price: 50000 }] },
+      business: { id: "atelier22", name: "아뜰리에 22", kind: "beauty", area: "망원", intro: "두피 상태부터 보는 헤어·네일 살롱", tags: ["헤어", "네일", "두피 클리닉"], hours: { open: 10, close: 20 }, menu: [{ id: "m1", name: "컷", price: 25000, except: ["c2", "c3"] }, { id: "m2", name: "두피 클리닉", price: 40000, note: "저자극 앰플", except: ["c3", "c4"] }, { id: "m3", name: "젤네일", price: 50000, except: ["c1", "c2", "c4"] }] },
       ops: salonOps(now),
       reviews: [
         rv("소희", 5, "두피가 예민한 편인데 저자극 제품으로 바꿔 주셨어요.", 2),
@@ -166,8 +166,8 @@ export function samplePlatform(now: number): SampleEntry[] {
       ],
     },
     {
-      business: { id: "gyeol", name: "헤어살롱 결", kind: "beauty", area: "성수", intro: "상담을 길게 하는 컷과 펌", tags: ["헤어", "펌", "염색"], hours: { open: 10, close: 20 }, menu: [{ id: "m1", name: "컷", price: 30000 }, { id: "m2", name: "펌", price: 120000 }, { id: "m3", name: "염색", price: 90000 }] },
-      ops: quickOps([["유나 디자이너", 1, "컷, 펌"], ["도현 디자이너", 1, "염색"], ["소윤 디자이너", 1, "클리닉, 드라이"]]),
+      business: { id: "gyeol", name: "헤어살롱 결", kind: "beauty", area: "성수", intro: "상담을 길게 하는 컷과 펌", tags: ["헤어", "펌", "염색"], hours: { open: 10, close: 20 }, menu: [{ id: "m1", name: "컷", price: 30000 }, { id: "m2", name: "펌", price: 120000, except: ["s2", "s3"] }, { id: "m3", name: "염색", price: 90000, except: ["s3"] }] },
+      ops: quickOps([["유나 원장", 1, "컷, 펌, 염색"], ["도현 실장", 1, "컷, 염색"], ["소윤 디자이너", 1, "컷"]]),
       reviews: [
         rv("예린", 5, "원하는 길이를 사진 없이도 정확히 맞춰 주셨어요.", 5),
         rv("준호", 5, "예약 시간에 딱 시작합니다. 기다린 적이 없어요.", 14),
@@ -175,7 +175,7 @@ export function samplePlatform(now: number): SampleEntry[] {
       ],
     },
     {
-      business: { id: "maeul", name: "마을공인중개사", kind: "realestate", area: "마포", intro: "전월세 상담과 임장 동행을 예약으로", tags: ["전세", "월세", "임장"], hours: { open: 10, close: 18 }, menu: [{ id: "m1", name: "전월세 상담", price: 0 }, { id: "m2", name: "임장 동행", price: 0, note: "매물 세 곳까지" }] },
+      business: { id: "maeul", name: "마을공인중개사", kind: "realestate", area: "마포", intro: "전월세 상담과 임장 동행을 예약으로", tags: ["전세", "월세", "임장"], hours: { open: 10, close: 18 }, menu: [{ id: "m1", name: "전월세 상담", price: 0 }, { id: "m2", name: "임장 동행", price: 0, note: "매물 세 곳까지", except: ["s1"] }] },
       ops: quickOps([["김 소장", 1, "전월세"], ["이 실장", 1, "매매, 임장 동행"]]),
       reviews: [rv("현우", 4, "보고 싶은 조건을 미리 적어 가니 매물 세 곳을 바로 볼 수 있었습니다.", 7)],
     },
