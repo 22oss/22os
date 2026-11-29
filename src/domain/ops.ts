@@ -26,6 +26,8 @@ export type Visit = {
   slotId: string | null;
   /** 손님이 예약하면서 고른 자리. 도착 전에는 자리를 홀드하지 않고 이 값만 기억해 둔다. */
   wantSlotId?: string;
+  /** wantSlotId가 손님이 고른 것이 아니라, "상관없음"으로 예약할 때 맡을 수 있는 사람으로 정해 둔 것이다 */
+  wantAuto?: boolean;
   /** 손님이 예약하면서 미리 고른 메뉴. 메뉴가 바뀌어도 남도록 이름을 그대로 적어 둔다. */
   order?: OrderLine[];
   /** 손님이 예약하면서 고른 기분. 가게가 응대에 참고한다. */
@@ -105,6 +107,7 @@ export type Command =
       note?: string;
       caution?: string;
       wantSlotId?: string;
+      wantAuto?: boolean;
       order?: OrderLine[];
       mood?: string;
     }
@@ -340,6 +343,7 @@ function run(d: Ops, cmd: Command, now: number): string | null {
         status: walkIn ? "arrived" : "expected",
         slotId: null,
         wantSlotId: cmd.wantSlotId,
+        wantAuto: cmd.wantSlotId && cmd.wantAuto ? true : undefined,
         order: cmd.order?.length ? cmd.order : undefined,
         mood: cmd.mood?.trim().slice(0, 20) || undefined,
         arrivedAt: walkIn ? now : undefined,
