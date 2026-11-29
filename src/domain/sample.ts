@@ -1,6 +1,7 @@
 // 프로토타입(22os.html)의 업종 예시를 옮긴 데모 데이터. 실제 업체의 데이터가 아니다.
 // 음식점 배치는 docs/floorplan-demo.svg와 같은 예시 배치다.
-import type { Banner, Business, Review, TopBanner } from "./business.ts";
+import type { TopBanner } from "./banner.ts";
+import type { Banner, Business, Review } from "./business.ts";
 import { applyCommand, type Ops } from "./ops.ts";
 
 const MIN = 60_000;
@@ -238,10 +239,50 @@ export const sampleAnnouncements = (now: number) => [
   },
 ];
 
-/** 첫 화면 맨 위에 거는 배너. 이벤트 배너 두 장이고, 누르면 안내 창이 열린다. */
+// 이벤트 배너 두 장이 함께 여는 안내 창. 배너 이미지 안의 글은 휴대폰에서 작아 읽기 어려워 같은 내용을 글로 적어 둔다.
+const EVENT_DETAIL = {
+  type: "detail" as const,
+  title: "22OS가 쏜다! 우리 동네 가족매장 특별 콜라보",
+  body: [
+    "미용실 × 정육·식당 × 앵무새 카페",
+    "",
+    "가게를 방문해 체험하고 인증하면",
+    "· 앵무새 카페 입장료 무료 (체험 필수)",
+    "· 달콤한 앵무새 간식 증정",
+    "· 22OS가 준비한 특별 간식",
+    "",
+    "참여 방법",
+    "1. 방문 전에 가게 앞 배너 사진을 찍습니다.",
+    "2. 매장 체험 뒤 직원에게 보여 줍니다. (사장님 확인 필수)",
+    "3. 방문 후기와 인증을 남기면 피드백 상금을 드립니다.",
+    "",
+    "준비된 수량(50개)이 소진되면 조기 마감될 수 있습니다. 체험 인증과 사장님 확인이 끝나야 적용됩니다.",
+  ].join("\n"),
+  button: { label: "앵무새 카페 예약하기", href: "/store/parrot" },
+};
+
+/** 첫 화면 맨 위에 거는 배너의 처음 값. 총관리자가 배너 관리에서 바꾼다. */
 export const sampleTopBanners: TopBanner[] = [
-  { id: "festival", src: "/images/event-festival.jpg", tone: "bg-[#e3f1f6]", detail: true, alt: "22OS가 쏜다! 우리 동네 가족매장 특별 콜라보. 가게 방문 체험 후 인증만 하면 100% 선물 증정. 찍고, 즐기고, 상금까지." },
-  { id: "collab", src: "/images/event-collab.jpg", tone: "bg-[#f7efdc]", detail: true, alt: "22OS가 쏜다! 우리 동네 가족매장 특별 콜라보: 미용실, 정육·식당, 앵무새 카페. 혜택과 참여 방법 안내." },
+  {
+    id: "festival",
+    name: "가족매장 콜라보 (축제 그림)",
+    src: "/images/event-festival.jpg",
+    alt: "22OS가 쏜다! 우리 동네 가족매장 특별 콜라보. 가게 방문 체험 후 인증만 하면 100% 선물 증정. 찍고, 즐기고, 상금까지.",
+    bg: "#e3f1f6",
+    fit: "contain",
+    credit: "Gemini AI 생성",
+    action: EVENT_DETAIL,
+  },
+  {
+    id: "collab",
+    name: "가족매장 콜라보 (혜택 안내)",
+    src: "/images/event-collab.jpg",
+    alt: "22OS가 쏜다! 우리 동네 가족매장 특별 콜라보: 미용실, 정육·식당, 앵무새 카페. 혜택과 참여 방법 안내.",
+    bg: "#f7efdc",
+    fit: "contain",
+    credit: "Gemini AI 생성",
+    action: EVENT_DETAIL,
+  },
 ];
 
 /** 첫 화면에 거는 예시 배너 */

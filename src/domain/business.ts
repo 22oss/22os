@@ -194,20 +194,6 @@ export function sortReviews(reviews: Review[], by: ReviewSort): Review[] {
   });
 }
 
-/**
- * 첫 화면 맨 위에 거는 배너. 누르면 link로 간다. link가 없고 detail이면 이벤트 안내 창을 열고, 둘 다 없으면 눌러도 아무 일이 없다.
- * tone은 이미지 둘레에 남는 자리를 채우는 색이다.
- */
-export type TopBanner = { id: string; src: string; alt: string; tone: string; link?: string; detail?: boolean };
-
-/** 배너를 눌렀을 때 갈 주소로 쓸 수 있는가. 비워 두거나, 앱 안의 경로(/로 시작)나 https 주소여야 한다. */
-export function checkLink(link: string): string | null {
-  const v = link.trim();
-  if (!v || (v.startsWith("/") && !v.startsWith("//") && !/\s/.test(v))) return null;
-  if (v.startsWith("https://") && URL.canParse(v)) return null;
-  return "주소는 /로 시작하는 앱 안의 경로나 https:// 로 시작하는 주소로 적어 주세요.";
-}
-
 /** 첫 화면에 거는 홍보 배너. 지금은 예시이고, 나중에 플랫폼 운영자가 관리한다. */
 export type Banner = { businessId: string; title: string; text: string };
 

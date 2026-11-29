@@ -3,6 +3,7 @@
 // 손님 화면이 함께 쓰는 조각: 가게 표지, 별점, 저장 버튼, 가게 카드
 import Image from "next/image";
 import Link from "next/link";
+import type { TopBanner } from "@/domain/banner";
 import { baseKind, KINDS, ratingOf, type Business, type BusinessKind, type Review } from "@/domain/business";
 import * as cls from "./classes";
 import { Icon, KIND_ICON } from "./icons";
@@ -20,6 +21,17 @@ export const TONE: Record<BusinessKind, string> = {
 };
 
 /** 사진을 받기 전까지 쓰는 표지: 업종 색 바탕에 가게 이름의 첫 두 글자를 크게 놓는다 */
+/**
+ * 배너의 이미지. 바깥 칸(relative, 비율이 정해진 칸)을 채운다.
+ * 앱 안의 이미지는 화면 크기에 맞춰 줄여서 보내고, 바깥 주소의 이미지는 그대로 가져온다.
+ */
+export function BannerImage({ banner, eager = false, hint = "" }: { banner: Pick<TopBanner, "src" | "alt" | "fit">; eager?: boolean; hint?: string }) {
+  const fit = banner.fit === "cover" ? "object-cover" : "object-contain";
+  if (banner.src.startsWith("/")) return <Image src={banner.src} alt={`${banner.alt}${hint}`} fill sizes="(min-width: 68.75rem) 22rem, 100vw" preload={eager} className={fit} />;
+  // eslint-disable-next-line @next/next/no-img-element -- 총관리자가 적은 바깥 주소는 미리 허용해 둔 곳이 아니라서 next/image로 줄일 수 없다
+  return <img src={banner.src} alt={`${banner.alt}${hint}`} loading={eager ? "eager" : "lazy"} className={`absolute inset-0 size-full ${fit}`} />;
+}
+
 /** 메뉴 이름 옆의 인기 표시. 판매량 3위 안이면 순위를, 아니면 사업주가 켠 "인기"를 보여 준다. */
 export function PopularBadge({ rank, popular }: { rank?: number; popular?: boolean }) {
   if (!rank && !popular) return null;
