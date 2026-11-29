@@ -21,7 +21,7 @@ export function Cover({ business, className = "" }: { business: Business; classN
   const initials = [...business.name.replace(/\s/g, "")].slice(0, 2).join("");
   return (
     <div className={`relative overflow-hidden ${TONE[business.kind]} ${className}`} aria-hidden="true">
-      <span className="absolute -bottom-[0.02em] left-4 text-[4.25rem] font-extrabold leading-none tracking-[-0.06em]">
+      <span className="absolute bottom-4 left-5 text-[3.5rem] font-extrabold leading-none tracking-[-0.06em]">
         {initials}
       </span>
       <Icon name={KIND_ICON[business.kind]} className="absolute bottom-3 right-3 size-6 opacity-60" />
@@ -81,6 +81,28 @@ export function Tags({ business }: { business: Business }) {
   );
 }
 
+/** 예약하면서 자리를 직접 고를 수 있는 곳인가. 사람을 고르는 업종과 자리를 아직 올리지 않은 곳은 아니다. */
+export const picksSeat = (e: Entry) => KINDS[e.business.kind].booking === "floor" && e.ops.slots.length > 0;
+
+/** 22OS 예약으로 할 수 있는 일: 자리(또는 담당자) 지정, 요청사항 미리 전달 */
+export function Perks({ entry, className = "text-brand" }: { entry: Entry; className?: string }) {
+  const kind = KINDS[entry.business.kind];
+  const pick = picksSeat(entry) ? "자리 지정" : kind.booking === "person" && entry.ops.slots.length > 0 ? `${kind.labels.slot} 지정` : null;
+  return (
+    <ul className={`flex flex-wrap gap-x-3 gap-y-1 text-xs font-semibold ${className}`}>
+      {[pick, "요청사항 미리 전달"].map(
+        (perk) =>
+          perk && (
+            <li key={perk} className="inline-flex items-center gap-1">
+              <Icon name="check" className="size-3.5" />
+              {perk}
+            </li>
+          ),
+      )}
+    </ul>
+  );
+}
+
 export function BusinessCard({ entry }: { entry: Entry }) {
   const b = entry.business;
   return (
@@ -96,6 +118,7 @@ export function BusinessCard({ entry }: { entry: Entry }) {
             <span>{KINDS[b.kind].name}</span>
             {b.area && <span>{b.area}</span>}
           </p>
+          <Perks entry={entry} />
           {b.intro && <p className="text-sm text-ink/80">{b.intro}</p>}
           <Tags business={b} />
         </div>
