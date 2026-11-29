@@ -71,6 +71,42 @@ function salonOps(now: number): Ops {
   };
 }
 
+/** PC방 예시 배치: 마주 보는 두 줄의 개인석, 커플석, 팀룸. 좌석마다 모니터가 놓인 쪽이 있다. */
+function pcOps(now: number): Ops {
+  const row = (letter: string, y: number, desk: "top" | "bottom") =>
+    Array.from({ length: 6 }, (_, i) => ({
+      id: `${letter.toLowerCase()}${i + 1}`,
+      name: `${letter}${i + 1}`,
+      capacity: 1,
+      status: "available" as const,
+      layout: { x: 100 + i * 132, y, w: 120, h: 130, desk },
+    }));
+  const b = row("B", 240, "top");
+  return {
+    floor: {
+      w: 1480,
+      h: 800,
+      fixtures: [
+        { kind: "entrance", label: "입구", x: 0, y: 610, w: 10, h: 130 },
+        { kind: "box", label: "카운터 · 먹거리", x: 100, y: 660, w: 320, h: 80 },
+        { kind: "zone", label: "흡연실", x: 1100, y: 0, w: 380, h: 800 },
+      ],
+    },
+    slots: [
+      // A줄과 B줄은 모니터를 사이에 두고 마주 본다
+      ...row("A", 70, "bottom"),
+      ...b.slice(0, 5),
+      { ...b[5], status: "blocked", since: now - 50 * MIN, blockedReason: "모니터 수리 중" },
+      { id: "c1", name: "커플 1", capacity: 2, status: "available", note: "2인 소파석", layout: { x: 100, y: 450, w: 250, h: 130, desk: "top" } },
+      { id: "c2", name: "커플 2", capacity: 2, status: "available", note: "2인 소파석", layout: { x: 380, y: 450, w: 250, h: 130, desk: "top" } },
+      { id: "t1", name: "팀룸 1", capacity: 5, status: "available", note: "다섯 명이 나란히", layout: { x: 690, y: 430, w: 350, h: 140, desk: "top" } },
+      { id: "t2", name: "팀룸 2", capacity: 5, status: "available", note: "다섯 명이 나란히", layout: { x: 690, y: 630, w: 350, h: 140, desk: "top" } },
+    ],
+    visits: [],
+    requests: [],
+  };
+}
+
 /** 배치를 따로 그리지 않은 예시 업체: 자리만 순서대로 놓는다 */
 function quickOps(slots: [name: string, capacity: number, note?: string][]): Ops {
   let ops = emptyOps();
@@ -144,10 +180,10 @@ export function samplePlatform(now: number): SampleEntry[] {
       reviews: [rv("현우", 4, "보고 싶은 조건을 미리 적어 가니 매물 세 곳을 바로 볼 수 있었습니다.", 7)],
     },
     {
-      business: { id: "playzone", name: "플레이존 PC 홍대점", kind: "pcbang", area: "홍대", intro: "단체석과 커플석을 미리 잡아 두는 PC방", tags: ["단체석", "커플석", "먹거리"], hours: { open: 9, close: 23 }, menu: [{ id: "m1", name: "3시간 이용", price: 4500 }, { id: "m2", name: "라면", price: 4000 }, { id: "m3", name: "볶음밥", price: 6500 }] },
-      ops: quickOps([["A열", 5], ["B열", 5], ["커플 1", 2], ["커플 2", 2]]),
+      business: { id: "playzone", name: "플레이존 PC 홍대점", kind: "pcbang", area: "홍대", intro: "개인석, 커플석, 다섯 명 팀룸을 미리 잡아 두는 PC방", tags: ["팀룸", "커플석", "먹거리"], hours: { open: 9, close: 23 }, menu: [{ id: "m1", name: "3시간 이용", price: 4500 }, { id: "m2", name: "라면", price: 4000 }, { id: "m3", name: "볶음밥", price: 6500 }] },
+      ops: pcOps(now),
       reviews: [
-        rv("시우", 4, "다섯 명이 나란히 앉으려면 예약이 편해요.", 3),
+        rv("시우", 4, "다섯 명이 나란히 앉으려면 팀룸 예약이 편해요.", 3),
         rv("나은", 3, "주말 저녁에는 조금 시끄럽습니다.", 12),
       ],
     },

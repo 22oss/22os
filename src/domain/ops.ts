@@ -49,8 +49,11 @@ export type Slot = {
   blockedReason?: string;
   /** 손님에게 보이는 짧은 설명. 사람을 고르는 업종에서는 전문 분야를 적는다. */
   note?: string;
-  /** 배치도에서의 위치와 크기 (Floor 좌표계) */
-  layout: { x: number; y: number; w: number; h: number };
+  /**
+   * 배치도에서의 위치와 크기 (Floor 좌표계).
+   * desk를 주면 테이블이 아니라 모니터가 놓인 좌석으로 그린다(PC방 등). 값은 모니터가 놓이는 쪽이고, 의자는 반대쪽에 그린다.
+   */
+  layout: { x: number; y: number; w: number; h: number; desk?: "top" | "bottom" };
 };
 
 export type Request = {
