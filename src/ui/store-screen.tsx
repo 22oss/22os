@@ -64,6 +64,10 @@ function Frame({ tab, children }: { tab: TabKey; children: React.ReactNode }) {
           <Link href={`/store/${business.id}`} className="underline underline-offset-4">
             손님 화면에서 보기
           </Link>
+          {/* 가게 사진과 배너를 준비하는 사업주가 여기서 바로 본다 */}
+          <Link href={`/admin/images?from=${business.id}`} className="underline underline-offset-4">
+            이미지 가이드
+          </Link>
           {canManagePlatform(session) && (
             <Link href="/admin" className="underline underline-offset-4">
               업체 목록
