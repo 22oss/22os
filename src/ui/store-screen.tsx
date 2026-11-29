@@ -25,7 +25,7 @@ function Frame({ tab, children }: { tab: TabKey; children: React.ReactNode }) {
         <p className="text-sm text-muted">
           지금은 예시 데이터라, 새로 추가한 업체는 페이지를 새로 고치면 사라집니다.
         </p>
-        <Link href="/" className={`${cls.primary} inline-flex items-center`}>
+        <Link href="/admin" className={`${cls.primary} inline-flex items-center`}>
           업체 목록으로
         </Link>
       </div>
@@ -39,7 +39,7 @@ function Frame({ tab, children }: { tab: TabKey; children: React.ReactNode }) {
             {KINDS[business.kind].name}
           </span>
         </div>
-        <Link href="/" className="text-sm font-semibold text-muted underline underline-offset-4">
+        <Link href="/admin" className="text-sm font-semibold text-muted underline underline-offset-4">
           업체 목록
         </Link>
       </div>

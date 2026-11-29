@@ -1,6 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import Link from "next/link";
-import { LogoIcon, LogoWord } from "@/ui/logo";
 import { Toast } from "@/ui/toast";
 import "./globals.css";
 
@@ -15,22 +13,12 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
+// 손님 화면은 (app)/layout.tsx, 관리자 화면은 admin/layout.tsx가 각자의 틀을 입힌다
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ko" className="h-full antialiased">
       <body className="min-h-full font-sans">
-        <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-4 px-4 py-4 tablet:px-6">
-          <header>
-            <Link href="/" className="inline-flex items-center gap-3">
-              <LogoIcon className="size-10 shrink-0" />
-              <span className="min-w-0">
-                <LogoWord className="block h-5 w-auto" />
-                <span className="mt-1 block text-xs text-muted">예약·소통 플랫폼 · 예시 데이터로 동작합니다</span>
-              </span>
-            </Link>
-          </header>
-          {children}
-        </div>
+        {children}
         <Toast />
       </body>
     </html>

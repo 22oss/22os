@@ -7,7 +7,7 @@ export type TabKey = "visitors" | "slots" | "requests" | "summary";
 
 export function Tabs({ active }: { active: TabKey }) {
   const { ops, business, labels } = useOps();
-  const base = `/${business?.id ?? ""}`;
+  const base = `/admin/${business?.id ?? ""}`;
   const tabs: { key: TabKey; href: string; label: string; badge: string | null }[] = [
     {
       key: "visitors",

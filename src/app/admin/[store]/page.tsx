@@ -1,13 +1,13 @@
 import { Suspense } from "react";
 import { StoreScreen } from "@/ui/store-screen";
-import { SlotBoard } from "./slot-board";
+import { Visitors } from "./visitors";
 
-export default function Page({ params }: PageProps<"/[store]/slots">) {
+export default function Page({ params }: PageProps<"/admin/[store]">) {
   return (
     <Suspense>
       {params.then(({ store }) => (
-        <StoreScreen storeId={store} tab="slots">
-          <SlotBoard />
+        <StoreScreen storeId={store} tab="visitors">
+          <Visitors />
         </StoreScreen>
       ))}
     </Suspense>
