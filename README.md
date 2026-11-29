@@ -70,6 +70,8 @@ npm run build
 
 Supabase 연결 값 두 개는 저장소의 [.env](.env)에 들어 있어 따로 설정할 것이 없다. 둘 다 브라우저에 그대로 내려가는 공개용 값이다. 다른 프로젝트에 붙여 보려면 `.env.local`에 같은 이름으로 적으면 그 값이 먼저 쓰이고, 두 값을 비워 두면 예시 데이터로 동작한다. secret 키와 DB 비밀번호는 이 저장소 어디에도 넣지 않는다.
 
+사장님 요약의 리뷰 분석은 Claude API를 쓴다. 키는 비밀 값이라 저장소에 넣지 않고 서버의 환경 변수 `ANTHROPIC_API_KEY`로 준다(배포본은 Vercel 대시보드, 로컬은 `.env.local`). 키가 없으면 분석 버튼이 "키를 넣어야 합니다"라고 알려 주고 나머지는 그대로 동작한다.
+
 DB의 표와 접근 규칙은 `supabase/migrations/`의 SQL이 정한다. 바꿀 때는 `npx supabase migration new <이름>`으로 파일을 더하고, 프로젝트 멤버가 `npx supabase db push --remote`로 적용한다.
 
 Next.js 16(App Router), React 19, Tailwind CSS 4, TypeScript, Supabase(Postgres). Next.js가 익숙한 버전과 다를 수 있으니 코드를 쓰기 전에 `node_modules/next/dist/docs/`의 문서를 본다([AGENTS.md](AGENTS.md)).
