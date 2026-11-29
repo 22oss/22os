@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { canDo, findMenu, sortReviews, whoCan, type MenuItem } from "./business.ts";
+import * as rules from "./business.ts";
 
 const cut: MenuItem = { id: "cut", name: "컷", price: 30000 };
 const perm: MenuItem = { id: "perm", name: "펌", price: 120000, except: ["staff"] };
@@ -41,4 +42,33 @@ test("리뷰 정렬: 최신, 오래된 순, 별점 높은 순, 낮은 순. 별�
   assert.equal(ids("high"), "cab");
   assert.equal(ids("low"), "bca");
   assert.equal(reviews[0].id, "a");
+});
+
+test("카테고리: 업종 하나는 카테고리 하나에만 들고, 업종이 든 카테고리는 지우지 못한다", () => {
+  const { addCategory, moveKind, removeCategory, renameCategory, DEFAULT_CATEGORIES, KINDS } = rules;
+  // 처음에는 모든 업종이 꼭 한 카테고리에 들어 있고, 음식점과 카페는 F&B로 묶여 있다
+  const all = DEFAULT_CATEGORIES.flatMap((c) => c.kinds);
+  assert.deepEqual([...all].sort(), Object.keys(KINDS).sort());
+  assert.deepEqual(DEFAULT_CATEGORIES.find((c) => c.id === "fnb")!.kinds, ["restaurant", "cafe"]);
+
+  let list = addCategory(DEFAULT_CATEGORIES, "pet", " 반려동물 ") as rules.Category[];
+  assert.equal(list.at(-1)!.name, "반려동물");
+  assert.equal(typeof addCategory(list, "x", "반려동물"), "string");
+  assert.equal(typeof addCategory(list, "x", "  "), "string");
+
+  list = moveKind(list, "cafe", "pet") as rules.Category[];
+  assert.deepEqual(list.find((c) => c.id === "fnb")!.kinds, ["restaurant"]);
+  assert.deepEqual(list.find((c) => c.id === "pet")!.kinds, ["cafe"]);
+  assert.equal(list.flatMap((c) => c.kinds).length, all.length);
+  assert.equal(typeof moveKind(list, "cafe", "없는 곳"), "string");
+
+  assert.equal(typeof removeCategory(list, "pet"), "string");
+  list = moveKind(list, "cafe", "fnb") as rules.Category[];
+  list = removeCategory(list, "pet") as rules.Category[];
+  assert.ok(!list.some((c) => c.id === "pet"));
+
+  assert.equal(typeof renameCategory(list, "fnb", "미용실"), "string");
+  assert.equal((renameCategory(list, "fnb", "먹거리") as rules.Category[])[0].name, "먹거리");
+  // 같은 이름으로 다시 저장하는 것은 된다
+  assert.equal(typeof renameCategory(list, "fnb", "F&B"), "object");
 });

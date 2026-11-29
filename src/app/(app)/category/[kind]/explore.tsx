@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { bookingTimes, KINDS, ratingOf, type Business, type BusinessKind } from "@/domain/business";
+import { bookingTimes, KINDS, ratingOf, type Business } from "@/domain/business";
 import { openSlots } from "@/domain/ops";
 import { Icon } from "@/ui/icons";
 import { CardGrid, Loading, picksSeat } from "@/ui/shop";
@@ -27,17 +27,18 @@ const openToday = (e: Entry, now: number) =>
 
 /** 카테고리를 고르고, 검색어와 조건으로 좁혀 가며 가게를 찾는다 */
 export function Explore({ kind: raw, initialQuery }: { kind: string; initialQuery: string }) {
-  const { entries, now } = usePlatform();
+  const { entries, now, categories } = usePlatform();
   const [query, setQuery] = useState(initialQuery);
   const [sort, setSort] = useState<"rating" | "reviews">("rating");
   const [today, setToday] = useState(false);
   const [seat, setSeat] = useState(false);
   const [area, setArea] = useState("");
 
-  const kind = raw in KINDS ? (raw as BusinessKind) : null;
+  // 주소의 카테고리 id로 찾는다. 예전 주소(/category/restaurant)는 그 업종이 든 카테고리로 잇는다.
+  const kind = categories.find((c) => c.id === raw) ?? categories.find((c) => (c.kinds as string[]).includes(raw)) ?? null;
   if (!entries) return <Loading />;
 
-  const inKind = entries.filter((e) => !kind || e.business.kind === kind);
+  const inKind = entries.filter((e) => !kind || kind.kinds.includes(e.business.kind));
   const areas = [...new Set(inKind.map((e) => e.business.area).filter(Boolean))].sort();
   const shown = inKind
     .filter(
@@ -54,17 +55,19 @@ export function Explore({ kind: raw, initialQuery }: { kind: string; initialQuer
 
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-2xl font-extrabold tracking-tight">{kind ? KINDS[kind].name : "둘러보기"}</h1>
+      <h1 className="text-2xl font-extrabold tracking-tight">{kind ? kind.name : "둘러보기"}</h1>
 
       <nav aria-label="카테고리" className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] tablet:mx-0 tablet:flex-wrap tablet:px-0">
         <Link href="/category/all" aria-current={kind ? undefined : "page"} className={`${chip} ${kind ? chipOff : chipOn}`}>
           전체
         </Link>
-        {(Object.keys(KINDS) as BusinessKind[]).map((k) => (
-          <Link key={k} href={`/category/${k}`} aria-current={k === kind ? "page" : undefined} className={`${chip} ${k === kind ? chipOn : chipOff}`}>
-            {KINDS[k].name}
-          </Link>
-        ))}
+        {categories
+          .filter((c) => c.kinds.length > 0)
+          .map((c) => (
+            <Link key={c.id} href={`/category/${c.id}`} aria-current={c === kind ? "page" : undefined} className={`${chip} ${c === kind ? chipOn : chipOff}`}>
+              {c.name}
+            </Link>
+          ))}
       </nav>
 
       <label className="flex items-center gap-2 rounded-2xl border border-line bg-white px-4 focus-within:border-brand">

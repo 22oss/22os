@@ -5,7 +5,8 @@
 // 화면에서 바꾼 것은 아직 브라우저 메모리에만 있어서 새로고침하면 사라진다.
 import { createContext, useCallback, useContext, useSyncExternalStore } from "react";
 import { BANNER_QUERY, BUSINESS_QUERY, toBanners, toEntries } from "@/domain/catalog";
-import { canDo, checkMenuItem, checkReview, KINDS, type Banner, type Business, type BusinessKind, type Labels, type Review } from "@/domain/business";
+import * as rules from "@/domain/business";
+import { canDo, checkMenuItem, checkReview, DEFAULT_CATEGORIES, KINDS, type Banner, type Business, type BusinessKind, type Category, type Labels, type Review } from "@/domain/business";
 import type { Session } from "@/domain/roles";
 import { applyCommand, openSlotIds, openSlots, type Command, type Ops, type OrderLine } from "@/domain/ops";
 import { emptyOps, sampleBanners, samplePlatform } from "@/domain/sample";
@@ -17,6 +18,8 @@ type Snapshot = {
   now: number;
   notice: Notice | null;
   banners: Banner[];
+  /** 손님이 가게를 찾을 때 고르는 카테고리. 총관리자가 바꾼다. */
+  categories: Category[];
   /** 이 손님이 저장한 업체 ID. 로그인이 생기면 계정에 묶는다. */
   saved: string[];
   /** 이 손님이 넣은 예약. 내용은 그 업체의 방문(visit)에 있다. */
@@ -25,7 +28,7 @@ type Snapshot = {
   session: Session | null;
 };
 
-const EMPTY: Snapshot = { entries: null, now: 0, notice: null, banners: [], saved: [], bookings: [], session: null };
+const EMPTY: Snapshot = { entries: null, now: 0, notice: null, banners: [], categories: DEFAULT_CATEGORIES, saved: [], bookings: [], session: null };
 let snapshot = EMPTY;
 const listeners = new Set<() => void>();
 let clock: ReturnType<typeof setInterval> | undefined;
@@ -105,6 +108,20 @@ export function addBusiness(name: string, kind: BusinessKind, area = "", intro =
   });
   return id;
 }
+
+// 카테고리 관리 (총관리자). 규칙이 거절하면 그 이유를 알림으로 보여 준다.
+function changeCategories(result: Category[] | string, done: string): boolean {
+  if (typeof result === "string") {
+    set({ notice: notify(result, true) });
+    return false;
+  }
+  set({ categories: result, notice: notify(done, false) });
+  return true;
+}
+export const addCategory = (name: string) => changeCategories(rules.addCategory(snapshot.categories, `c-${crypto.randomUUID().slice(0, 8)}`, name), `${name.trim()} 카테고리를 만들었습니다.`);
+export const renameCategory = (id: string, name: string) => changeCategories(rules.renameCategory(snapshot.categories, id, name), "카테고리 이름을 바꿨습니다.");
+export const removeCategory = (id: string) => changeCategories(rules.removeCategory(snapshot.categories, id), "카테고리를 지웠습니다.");
+export const moveKind = (kind: BusinessKind, toId: string) => changeCategories(rules.moveKind(snapshot.categories, kind, toId), `${KINDS[kind].name} 업종을 옮겼습니다.`);
 
 function patchBusiness(id: string, change: (b: Business) => Business) {
   set({ entries: snapshot.entries?.map((e) => (e.business.id === id ? { ...e, business: change(e.business) } : e)) ?? null });

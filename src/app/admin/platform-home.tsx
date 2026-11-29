@@ -22,6 +22,11 @@ export function PlatformHome() {
         <p className="text-sm text-muted">
           22OS에 올라와 있는 업체입니다. 업체마다 같은 운영 화면을 쓰고, 업종에 따라 용어만 바뀝니다. 여기서 추가한 업체는 손님 화면에도 바로 나옵니다.
         </p>
+        {canManagePlatform(session) && (
+          <Link href="/admin/categories" className={`${cls.plain} mt-2 inline-flex items-center self-start`}>
+            업종 카테고리 관리
+          </Link>
+        )}
       </section>
 
       {!entries ? (

@@ -16,6 +16,12 @@ const PATHS = {
       <path d="M8 3v4M16 3v4M3 10h18" />
     </>
   ),
+  cup: (
+    <>
+      <path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z" />
+      <path d="M16 10.5h1.5a2.5 2.5 0 0 1 0 5H16M8.5 3v2.5M12.5 3v2.5" />
+    </>
+  ),
   star: <path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" />,
   pin: (
     <>
@@ -93,6 +99,7 @@ export function Icon({ name, className }: { name: IconName; className?: string }
 
 export const KIND_ICON: Record<BusinessKind, IconName> = {
   restaurant: "utensils",
+  cafe: "cup",
   beauty: "scissors",
   realestate: "home",
   pcbang: "monitor",
