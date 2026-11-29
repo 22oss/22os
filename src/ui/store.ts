@@ -9,7 +9,7 @@ import * as bannerRules from "@/domain/banner";
 import type { BannerDraft, TopBanner } from "@/domain/banner";
 import * as rules from "@/domain/business";
 import { canDo, checkMenuItem, checkReview, DEFAULT_CATEGORIES, KINDS, type Banner, type Business, type BusinessKind, type Category, type Labels, type Review } from "@/domain/business";
-import { checkAnnouncement, type Announcement, type Session } from "@/domain/roles";
+import { accountName, checkAnnouncement, type Account, type Announcement, type Session } from "@/domain/roles";
 import { applyCommand, openSlotIds, openSlots, type Command, type Ops, type OrderLine } from "@/domain/ops";
 import { emptyOps, sampleAnnouncements, sampleBanners, samplePlatform, sampleTopBanners } from "@/domain/sample";
 
@@ -32,9 +32,16 @@ type Snapshot = {
   bookings: { businessId: string; visitId: string }[];
   /** 관리자 화면에 로그인한 사람. 지금은 예시 계정이고, 계정 로그인이 붙으면 실제 계정으로 바뀐다. */
   session: Session | null;
+  /** 소셜 로그인으로 들어온 손님. 아직 예약과 저장한 곳을 계정에 묶지는 않는다. */
+  account: Account | null;
+  /** 지금 쓸 수 있는 로그인 방법. Supabase 대시보드에서 켜 둔 것만 들어온다. */
+  logins: Login[];
 };
 
-const EMPTY: Snapshot = { entries: null, now: 0, notice: null, banners: [], announcements: [], topBanners: sampleTopBanners, categories: DEFAULT_CATEGORIES, saved: [], bookings: [], session: null };
+export const LOGINS = { kakao: "카카오", google: "구글" } as const;
+export type Login = keyof typeof LOGINS;
+
+const EMPTY: Snapshot = { entries: null, now: 0, notice: null, banners: [], announcements: [], topBanners: sampleTopBanners, categories: DEFAULT_CATEGORIES, saved: [], bookings: [], session: null, account: null, logins: [] };
 let snapshot = EMPTY;
 const listeners = new Set<() => void>();
 let clock: ReturnType<typeof setInterval> | undefined;
@@ -65,6 +72,36 @@ async function load(api: string, apikey: string) {
   }
 }
 
+// 로그인은 Supabase Auth가 맡는다. 라이브러리가 커서 첫 화면을 그린 뒤에 따로 불러온다.
+let auth: import("@supabase/supabase-js").SupabaseClient["auth"] | null = null;
+
+async function watchAccount(api: string, apikey: string) {
+  try {
+    const { createClient } = await import("@supabase/supabase-js");
+    auth = createClient(api, apikey).auth;
+    // 로그인하고 돌아왔을 때, 다시 열었을 때, 로그아웃했을 때 모두 여기로 온다
+    auth.onAuthStateChange((_event, s) => {
+      set({ account: s ? { id: s.user.id, name: accountName(s.user.user_metadata, s.user.email) } : null });
+    });
+    const res = await fetch(`${api}/auth/v1/settings`, { headers: { apikey } });
+    const on: Record<string, unknown> = res.ok ? ((await res.json()).external ?? {}) : {};
+    set({ logins: (Object.keys(LOGINS) as Login[]).filter((k) => on[k] === true) });
+  } catch {
+    // 로그인을 쓸 수 없어도 나머지는 그대로 동작한다
+  }
+}
+
+/** 손님이 소셜 로그인을 시작한다. 로그인 화면으로 넘어갔다가 마이 탭으로 돌아온다. */
+export async function logIn(how: Login) {
+  const result = await auth?.signInWithOAuth({ provider: how, options: { redirectTo: `${window.location.origin}/my` } });
+  if (!result || result.error) set({ notice: notify("로그인을 시작하지 못했습니다. 잠시 뒤에 다시 시도해 주세요.", true) });
+}
+
+export async function logOut() {
+  const result = await auth?.signOut();
+  set({ notice: result && !result.error ? notify("로그아웃했습니다.", false) : notify("로그아웃하지 못했습니다. 다시 시도해 주세요.", true) });
+}
+
 function subscribe(listener: () => void) {
   listeners.add(listener);
   // 첫 구독은 브라우저에서만 일어난다
@@ -72,6 +109,7 @@ function subscribe(listener: () => void) {
     if (API && KEY) {
       loading = true;
       void load(API, KEY);
+      void watchAccount(API, KEY);
     } else {
       // 환경 변수를 넣지 않은 빌드는 예시 데이터로 동작한다
       const now = Date.now();
