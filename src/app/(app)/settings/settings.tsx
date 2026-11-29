@@ -3,22 +3,10 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Icon, type IconName } from "@/ui/icons";
+import { Icon } from "@/ui/icons";
 import pkg from "../../../../package.json";
 
 const row = "flex min-h-14 w-full items-center gap-3 px-4 text-left";
-
-function Go({ href, icon, label }: { href: string; icon: IconName; label: string }) {
-  return (
-    <li>
-      <Link href={href} className={`${row} hover:bg-canvas`}>
-        <Icon name={icon} className="size-5 text-muted" />
-        <span className="flex-1 font-medium">{label}</span>
-        <Icon name="chevron" className="size-5 text-gray-400" />
-      </Link>
-    </li>
-  );
-}
 
 export function Settings() {
   const router = useRouter();
@@ -38,17 +26,12 @@ export function Settings() {
 
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col gap-4">
-      <h1 className="text-2xl font-extrabold tracking-tight">설정</h1>
-
-      <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white">
-        <li className={row}>
-          <Icon name="user" className="size-5 text-muted" />
-          <span className="flex-1 font-medium">로그인</span>
-          <span className="text-sm text-muted">준비 중</span>
-        </li>
-        <Go href="/my" icon="calendar" label="내 예약" />
-        <Go href="/saved" icon="heart" label="저장한 곳" />
-      </ul>
+      <div className="flex items-center gap-1">
+        <Link href="/my" aria-label="마이로 돌아가기" className="-ml-3 grid size-11 place-items-center rounded-full text-muted hover:bg-white hover:text-ink">
+          <Icon name="chevron" className="size-6 rotate-180" />
+        </Link>
+        <h1 className="text-2xl font-extrabold tracking-tight">설정</h1>
+      </div>
 
       <div className="overflow-hidden rounded-2xl border border-line bg-white">
         <button type="button" aria-expanded={info} onClick={onInfo} className={`${row} hover:bg-canvas`}>
