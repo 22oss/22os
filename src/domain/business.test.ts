@@ -73,12 +73,6 @@ test("카테고리: 업종 하나는 카테고리 하나에만 들고, 업종이
   assert.equal(typeof renameCategory(list, "fnb", "F&B"), "object");
 });
 
-test("배너 주소: 비우거나, 앱 안의 경로나 https 주소만 받는다", () => {
-  const { checkLink } = rules;
-  for (const ok of ["", "  ", "/store/parrot", "/category/fnb?q=카페", "https://example.com/event"]) assert.equal(checkLink(ok), null, ok);
-  for (const bad of ["store/parrot", "//evil.example", "http://example.com", "javascript:alert(1)", "/a b", "https://"]) assert.equal(typeof checkLink(bad), "string", bad);
-});
-
 test("소분류 추가: 바탕이 되는 업종의 예약 방식과 용어를 물려받고, 그 카테고리에 들어간다", () => {
   const { addKind, baseKind, DEFAULT_CATEGORIES, KINDS } = rules;
   try {

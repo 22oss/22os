@@ -5,8 +5,10 @@
 // 화면에서 바꾼 것은 아직 브라우저 메모리에만 있어서 새로고침하면 사라진다.
 import { createContext, useCallback, useContext, useSyncExternalStore } from "react";
 import { BANNER_QUERY, BUSINESS_QUERY, toBanners, toEntries } from "@/domain/catalog";
+import * as bannerRules from "@/domain/banner";
+import type { BannerDraft, TopBanner } from "@/domain/banner";
 import * as rules from "@/domain/business";
-import { canDo, checkLink, checkMenuItem, checkReview, DEFAULT_CATEGORIES, KINDS, type Banner, type Business, type BusinessKind, type Category, type Labels, type Review, type TopBanner } from "@/domain/business";
+import { canDo, checkMenuItem, checkReview, DEFAULT_CATEGORIES, KINDS, type Banner, type Business, type BusinessKind, type Category, type Labels, type Review } from "@/domain/business";
 import { checkAnnouncement, type Announcement, type Session } from "@/domain/roles";
 import { applyCommand, openSlotIds, openSlots, type Command, type Ops, type OrderLine } from "@/domain/ops";
 import { emptyOps, sampleAnnouncements, sampleBanners, samplePlatform, sampleTopBanners } from "@/domain/sample";
@@ -20,7 +22,7 @@ type Snapshot = {
   banners: Banner[];
   /** 총관리자가 사업주들에게 알리는 공지. 최근 것이 앞에 온다. */
   announcements: Announcement[];
-  /** 첫 화면 맨 위의 배너. 총관리자가 눌렀을 때 갈 주소를 정한다. */
+  /** 첫 화면 맨 위의 배너. 총관리자가 배너 관리에서 바꾼다. 숨긴 것도 들어 있다. */
   topBanners: TopBanner[];
   /** 손님이 가게를 찾을 때 고르는 카테고리. 총관리자가 바꾼다. */
   categories: Category[];
@@ -144,20 +146,19 @@ export function removeAnnouncement(id: string) {
   set({ announcements: snapshot.announcements.filter((a) => a.id !== id), notice: notify("공지를 내렸습니다.", false) });
 }
 
-/** 첫 화면 배너를 눌렀을 때 갈 주소를 정한다. 비우면 주소를 지운다. (총관리자) */
-export function setBannerLink(id: string, link: string): boolean {
-  const error = checkLink(link);
-  if (error) {
-    set({ notice: notify(error, true) });
+// 배너 관리 (총관리자). 첫 화면 맨 위의 배너를 더하고, 고치고, 옮기고, 숨기고, 지운다.
+export function saveBanner(id: string | null, draft: BannerDraft): boolean {
+  const result = bannerRules.saveBanner(snapshot.topBanners, id, draft, `b-${crypto.randomUUID().slice(0, 8)}`);
+  if (typeof result === "string") {
+    set({ notice: notify(result, true) });
     return false;
   }
-  const v = link.trim();
-  set({
-    topBanners: snapshot.topBanners.map((b) => (b.id === id ? { ...b, link: v || undefined } : b)),
-    notice: notify(v ? "배너를 누르면 그 주소로 가게 했습니다." : "배너의 주소를 지웠습니다.", false),
-  });
+  set({ topBanners: result, notice: notify(id ? "배너를 고쳤습니다." : "배너를 더했습니다.", false) });
   return true;
 }
+export const removeBanner = (id: string) => set({ topBanners: bannerRules.removeBanner(snapshot.topBanners, id), notice: notify("배너를 지웠습니다.", false) });
+export const moveBanner = (id: string, by: -1 | 1) => set({ topBanners: bannerRules.moveBanner(snapshot.topBanners, id, by) });
+export const toggleBanner = (id: string) => set({ topBanners: bannerRules.toggleBanner(snapshot.topBanners, id) });
 
 export const moveKind = (kind: BusinessKind, toId: string) => changeCategories(rules.moveKind(snapshot.categories, kind, toId), `${KINDS[kind].name} 업종을 옮겼습니다.`);
 
