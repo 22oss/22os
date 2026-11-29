@@ -4,8 +4,8 @@
 // 지금은 브라우저 메모리의 예시 데이터이고, Supabase를 붙이면 이 파일만
 // 서버 API 호출과 실시간 구독으로 바꾼다.
 import { createContext, useCallback, useContext, useSyncExternalStore } from "react";
-import { checkReview, KINDS, type Banner, type Business, type BusinessKind, type Labels, type Review } from "@/domain/business";
-import { applyCommand, openSlotIds, openSlots, type Command, type Ops } from "@/domain/ops";
+import { checkMenuItem, checkReview, KINDS, type Banner, type Business, type BusinessKind, type Labels, type Review } from "@/domain/business";
+import { applyCommand, openSlotIds, openSlots, type Command, type Ops, type OrderLine } from "@/domain/ops";
 import { emptyOps, sampleBanners, samplePlatform } from "@/domain/sample";
 
 export type Entry = { business: Business; ops: Ops; reviews: Review[] };
@@ -68,12 +68,34 @@ export function addBusiness(name: string, kind: BusinessKind, area = "", intro =
     return null;
   }
   const id = `b-${crypto.randomUUID().slice(0, 8)}`;
-  const business: Business = { id, name: name.trim(), kind, area: area.trim(), intro: intro.trim(), tags: [], hours: { open: 11, close: 21 } };
+  const business: Business = { id, name: name.trim(), kind, area: area.trim(), intro: intro.trim(), tags: [], hours: { open: 11, close: 21 }, menu: [] };
   set({
     entries: [...snapshot.entries, { business, ops: emptyOps(), reviews: [] }],
     notice: notify(`${business.name}을(를) 추가했습니다. 먼저 ${KINDS[kind].labels.slot}을(를) 등록하세요.`, false),
   });
   return id;
+}
+
+function patchBusiness(id: string, change: (b: Business) => Business) {
+  set({ entries: snapshot.entries?.map((e) => (e.business.id === id ? { ...e, business: change(e.business) } : e)) ?? null });
+}
+
+/** 업체가 메뉴를 미리 올려 둔다 (관리자 화면) */
+export function addMenuItem(businessId: string, name: string, price: number, note: string): boolean {
+  const error = checkMenuItem(name, price);
+  if (error) {
+    set({ notice: notify(error, true) });
+    return false;
+  }
+  const item = { id: crypto.randomUUID(), name: name.trim(), price, note: note.trim() || undefined };
+  patchBusiness(businessId, (b) => ({ ...b, menu: [...b.menu, item] }));
+  set({ notice: notify(`${item.name}을(를) 올렸습니다.`, false) });
+  return true;
+}
+
+export function removeMenuItem(businessId: string, itemId: string) {
+  patchBusiness(businessId, (b) => ({ ...b, menu: b.menu.filter((m) => m.id !== itemId) }));
+  set({ notice: notify("내렸습니다.", false) });
 }
 
 /** 손님이 업체를 저장하거나 저장을 푼다 */
@@ -129,7 +151,7 @@ export function useDispatch(): (cmd: Command, done: string) => boolean {
 /** 손님이 예약을 넣는다. 그 업체의 방문 목록에 방문 예정으로 들어간다. */
 export function book(
   businessId: string,
-  visit: { name: string; partySize: number; scheduledAt: number; phone?: string; note?: string; caution?: string; wantSlotId?: string },
+  visit: { name: string; partySize: number; scheduledAt: number; phone?: string; note?: string; caution?: string; wantSlotId?: string; order?: OrderLine[] },
 ): boolean {
   const entry = snapshot.entries?.find((e) => e.business.id === businessId);
   if (!entry) return false;

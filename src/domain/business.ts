@@ -10,6 +10,10 @@ export type Labels = {
   request: string;
   requestExample: string;
   cautionExample: string;
+  /** 업체가 미리 올려 두고 손님이 예약할 때 고르는 것 */
+  menu: string;
+  /** 손님이 가게에 전하는 말의 예 */
+  noteExample: string;
 };
 
 /** turnMin: 예약 한 건이 자리를 차지한다고 보는 시간(분). 설정 화면이 생기면 업체별로 바꾼다. */
@@ -17,32 +21,32 @@ export const KINDS: Record<BusinessKind, { name: string; turnMin: number; labels
   restaurant: {
     name: "음식점",
     turnMin: 90,
-    labels: { slot: "테이블", request: "주문", requestExample: "닭갈비 2, 볶음밥 1", cautionExample: "갑각류 알레르기" },
+    labels: { slot: "테이블", request: "주문", requestExample: "닭갈비 2, 볶음밥 1", cautionExample: "갑각류 알레르기", menu: "메뉴", noteExample: "오이는 빼 주세요" },
   },
   beauty: {
     name: "미용실",
     turnMin: 60,
-    labels: { slot: "시술석", request: "시술·케어", requestExample: "컷 + 두피 클리닉", cautionExample: "두피 민감성" },
+    labels: { slot: "시술석", request: "시술·케어", requestExample: "컷 + 두피 클리닉", cautionExample: "두피 민감성", menu: "시술", noteExample: "앞머리는 자르지 말아 주세요" },
   },
   realestate: {
     name: "부동산",
     turnMin: 60,
-    labels: { slot: "상담석", request: "상담·임장", requestExample: "전세 매물 3건 브리핑", cautionExample: "특약 사전 안내 필요" },
+    labels: { slot: "상담석", request: "상담·임장", requestExample: "전세 매물 3건 브리핑", cautionExample: "특약 사전 안내 필요", menu: "상담", noteExample: "주차되는 곳 위주로 보고 싶어요" },
   },
   pcbang: {
     name: "PC방",
     turnMin: 120,
-    labels: { slot: "좌석", request: "먹거리·좌석 요청", requestExample: "짜파구리 세트 1", cautionExample: "22시 청소년 퇴장 확인" },
+    labels: { slot: "좌석", request: "먹거리·좌석 요청", requestExample: "짜파구리 세트 1", cautionExample: "22시 청소년 퇴장 확인", menu: "요금·먹거리", noteExample: "창가 쪽 자리면 좋겠어요" },
   },
   coworking: {
     name: "코워킹",
     turnMin: 120,
-    labels: { slot: "좌석·미팅룸", request: "공간 요청", requestExample: "미팅룸 HDMI 케이블", cautionExample: "다음 팀 예약 있음" },
+    labels: { slot: "좌석·미팅룸", request: "공간 요청", requestExample: "미팅룸 HDMI 케이블", cautionExample: "다음 팀 예약 있음", menu: "이용권", noteExample: "빔프로젝터가 필요해요" },
   },
   other: {
     name: "기타",
     turnMin: 60,
-    labels: { slot: "자리", request: "요청", requestExample: "요청 내용", cautionExample: "주의할 점" },
+    labels: { slot: "자리", request: "요청", requestExample: "요청 내용", cautionExample: "주의할 점", menu: "메뉴", noteExample: "조용한 자리면 좋겠어요" },
   },
 };
 
@@ -56,7 +60,18 @@ export type Business = {
   tags: string[];
   /** 예약을 받는 시각(시). open부터 close 전까지 30분 단위로 받는다. */
   hours: { open: number; close: number };
+  /** 업체가 미리 올려 둔 메뉴. 손님이 예약하면서 고른다. */
+  menu: MenuItem[];
 };
+
+/** price는 원 단위. 0이면 무료로 보여 준다. */
+export type MenuItem = { id: string; name: string; price: number; note?: string };
+
+export function checkMenuItem(name: string, price: number): string | null {
+  if (!name.trim()) return "이름을 입력하세요.";
+  if (!Number.isInteger(price) || price < 0) return "가격은 0원 이상의 숫자로 입력하세요.";
+  return null;
+}
 
 export type Review = { id: string; name: string; rating: number; text: string; createdAt: number };
 

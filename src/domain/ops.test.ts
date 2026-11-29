@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { applyCommand, DELAY_MIN, isDelayed, occupant, openRequests, openSlotIds, openSlots, type Command, type Ops } from "./ops.ts";
-import { bookingTimes, checkReview, dayStart, ratingOf } from "./business.ts";
+import { bookingTimes, checkMenuItem, checkReview, dayStart, ratingOf } from "./business.ts";
 import { emptyOps, sampleBanners, sampleOps, samplePlatform } from "./sample.ts";
 
 const NOW = 1_000_000_000_000;
@@ -274,12 +274,51 @@ test("손님이 고를 수 있는 자리: 다른 손님이 고른 자리와, 내
   assert.equal(slotOf(ops, "a").status, "held");
 });
 
+test("미리 고른 메뉴는 자리에 앉는 순간 그 자리의 요청으로 올라가고, 전한 말과 주의사항이 함께 간다", () => {
+  let ops = ok(sampleOps(NOW), {
+    type: "add_visit",
+    id: "b1",
+    source: "reservation",
+    name: "하늘",
+    partySize: 2,
+    scheduledAt: NOW + 60_000,
+    note: "오이는 빼 주세요",
+    caution: "땅콩 알레르기",
+    order: [{ name: "닭갈비", qty: 2 }, { name: "볶음밥", qty: 1 }],
+  });
+  assert.equal(ops.requests.some((r) => r.visitId === "b1"), false);
+  // 도착만 확인했을 때는 아직 자리가 없으므로 올리지 않는다
+  ops = ok(ops, { type: "confirm_arrival", visitId: "b1" });
+  assert.equal(ops.requests.some((r) => r.visitId === "b1"), false);
+  ops = ok(ops, { type: "assign_slot", visitId: "b1", slotId: "s2" });
+  const r = ops.requests.find((x) => x.visitId === "b1")!;
+  assert.equal(r.text, "닭갈비 2, 볶음밥 1 (오이는 빼 주세요)");
+  assert.equal(r.slotId, "s2");
+  assert.deepEqual(r.check, { text: "땅콩 알레르기" });
+  assert.equal(r.status, "received");
+
+  // 자리를 미리 홀드해 둔 손님은 방문 확인과 동시에 올라간다
+  let held = ok(sampleOps(NOW), { type: "add_visit", id: "b2", source: "reservation", name: "도윤", partySize: 2, scheduledAt: NOW, order: [{ name: "막국수", qty: 2 }] });
+  held = ok(held, { type: "assign_slot", visitId: "b2", slotId: "s5" });
+  assert.equal(held.requests.some((x) => x.visitId === "b2"), false);
+  held = ok(held, { type: "confirm_arrival", visitId: "b2" });
+  assert.equal(held.requests.find((x) => x.visitId === "b2")!.text, "막국수 2");
+
+  rejected(ops, { type: "add_visit", id: "b3", source: "reservation", name: "지안", partySize: 2, scheduledAt: NOW, order: [{ name: "닭갈비", qty: 0 }] });
+  assert.equal(checkMenuItem("닭갈비", 13000), null);
+  assert.equal(checkMenuItem("상담", 0), null);
+  assert.ok(checkMenuItem(" ", 1000));
+  assert.ok(checkMenuItem("닭갈비", -1));
+  assert.ok(checkMenuItem("닭갈비", 99.5));
+});
+
 test("예시 업체들의 데이터는 서로 일관된다", () => {
   const entries = samplePlatform(NOW);
   assert.equal(new Set(entries.map((e) => e.business.id)).size, entries.length);
   for (const b of sampleBanners) assert.ok(entries.some((e) => e.business.id === b.businessId), b.title);
   for (const { business, ops, reviews } of entries) {
     assert.ok(ops.slots.length > 0, business.id);
+    assert.ok(business.menu.length > 0, `${business.id}: 메뉴`);
     for (const r of reviews) assert.ok(Number.isInteger(r.rating) && r.rating >= 1 && r.rating <= 5, `${business.id}: 별점`);
     for (const v of ops.visits) {
       if (v.slotId) assert.ok(ops.slots.some((s) => s.id === v.slotId), `${business.id}: ${v.name}의 자리`);

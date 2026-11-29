@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { orderText } from "@/domain/ops";
 import type { VisitStatus } from "@/domain/transitions";
 import * as cls from "@/ui/classes";
 import { hhmm, monthDay, weekday } from "@/ui/format";
@@ -63,7 +64,8 @@ export function MyBookings() {
                 </p>
                 {slot && v.status !== "left" && <p className="text-sm">준비된 자리: {slot.name}</p>}
                 {want && open && <p className="text-sm">고른 자리: {want.name}</p>}
-                {v.note && <p className="break-words text-sm text-muted">{v.note}</p>}
+                {v.order && <p className="break-words text-sm">미리 고른 것: {orderText(v.order)}</p>}
+                {v.note && <p className="break-words text-sm text-muted">전한 말: {v.note}</p>}
                 {v.caution && <p className="break-words text-sm font-semibold text-red-700">확인 요청: {v.caution}</p>}
                 {open &&
                   (canceling === v.id ? (

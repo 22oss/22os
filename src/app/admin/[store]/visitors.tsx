@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { SLOT_LABEL, VISIT_LABEL, type Ops, type Slot, type Visit } from "@/domain/ops";
+import { orderText, SLOT_LABEL, VISIT_LABEL, type Ops, type Slot, type Visit } from "@/domain/ops";
 import type { VisitStatus } from "@/domain/transitions";
 import * as cls from "@/ui/classes";
 import { dayKey, fromNow, hhmm } from "@/ui/format";
@@ -152,6 +152,11 @@ function VisitCard({ ops, now, visit: v, onAssign }: { ops: Ops; now: number; vi
             </span>
           )}
         </div>
+        {v.order && (
+          <p className="break-words text-sm font-medium">
+            미리 고른 {labels.menu}: {orderText(v.order)}
+          </p>
+        )}
         {v.note && <p className="break-words text-sm text-muted">{v.note}</p>}
         {v.caution && (
           <p className="self-start rounded-lg border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700">

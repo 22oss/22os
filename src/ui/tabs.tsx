@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useOps } from "./store";
 
-export type TabKey = "visitors" | "slots" | "requests" | "summary";
+export type TabKey = "visitors" | "slots" | "requests" | "menu" | "summary";
 
 export function Tabs({ active }: { active: TabKey }) {
   const { ops, business, labels } = useOps();
@@ -27,12 +27,13 @@ export function Tabs({ active }: { active: TabKey }) {
       label: `할 일·${labels.request}`,
       badge: ops ? String(ops.requests.filter((r) => r.status === "received" || r.status === "in_progress").length) : null,
     },
+    { key: "menu", href: `${base}/menu`, label: labels.menu, badge: business ? String(business.menu.length) : null },
     { key: "summary", href: `${base}/summary`, label: "사장님 요약", badge: null },
   ];
   return (
     <nav
       aria-label="화면 전환"
-      className="grid grid-cols-2 gap-1.5 rounded-2xl border border-line bg-white p-1.5 tablet:grid-cols-4"
+      className="grid grid-cols-2 gap-1.5 rounded-2xl border border-line bg-white p-1.5 tablet:grid-cols-5"
     >
       {tabs.map((t) => {
         const on = t.key === active;
