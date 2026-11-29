@@ -1,0 +1,27 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { canEnterAdmin, canManage, canManagePlatform, type Session } from "./roles.ts";
+
+const admin: Session = { role: "super", name: "운영자", businessIds: [] };
+const owner: Session = { role: "owner", name: "사장님", businessIds: ["ongi"] };
+const member: Session = { role: "member", name: "손님", businessIds: [] };
+
+test("총관리자는 모든 업체와 플랫폼을, 사업주는 자기 업체만, 일반회원은 아무것도 관리하지 못한다", () => {
+  assert.equal(canEnterAdmin(admin), true);
+  assert.equal(canManagePlatform(admin), true);
+  assert.equal(canManage(admin, "ongi"), true);
+  assert.equal(canManage(admin, "22bunsik"), true);
+
+  assert.equal(canEnterAdmin(owner), true);
+  assert.equal(canManagePlatform(owner), false);
+  assert.equal(canManage(owner, "ongi"), true);
+  assert.equal(canManage(owner, "22bunsik"), false);
+
+  for (const nobody of [member, null]) {
+    assert.equal(canEnterAdmin(nobody), false);
+    assert.equal(canManagePlatform(nobody), false);
+    assert.equal(canManage(nobody, "ongi"), false);
+  }
+  // 일반회원이 업체 ID를 갖고 있다고 해도 권한이 생기지 않는다
+  assert.equal(canManage({ ...member, businessIds: ["ongi"] }, "ongi"), false);
+});

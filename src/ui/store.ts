@@ -5,6 +5,7 @@
 // 서버 API 호출과 실시간 구독으로 바꾼다.
 import { createContext, useCallback, useContext, useSyncExternalStore } from "react";
 import { checkMenuItem, checkReview, KINDS, type Banner, type Business, type BusinessKind, type Labels, type Review } from "@/domain/business";
+import type { Session } from "@/domain/roles";
 import { applyCommand, openSlotIds, openSlots, type Command, type Ops, type OrderLine } from "@/domain/ops";
 import { emptyOps, sampleBanners, samplePlatform } from "@/domain/sample";
 
@@ -19,9 +20,11 @@ type Snapshot = {
   saved: string[];
   /** 이 손님이 넣은 예약. 내용은 그 업체의 방문(visit)에 있다. */
   bookings: { businessId: string; visitId: string }[];
+  /** 관리자 화면에 로그인한 사람. 지금은 예시 계정이고, 계정 로그인이 붙으면 실제 계정으로 바뀐다. */
+  session: Session | null;
 };
 
-const EMPTY: Snapshot = { entries: null, now: 0, notice: null, banners: [], saved: [], bookings: [] };
+const EMPTY: Snapshot = { entries: null, now: 0, notice: null, banners: [], saved: [], bookings: [], session: null };
 let snapshot = EMPTY;
 const listeners = new Set<() => void>();
 let clock: ReturnType<typeof setInterval> | undefined;
@@ -96,6 +99,14 @@ export function addMenuItem(businessId: string, name: string, price: number, not
 export function removeMenuItem(businessId: string, itemId: string) {
   patchBusiness(businessId, (b) => ({ ...b, menu: b.menu.filter((m) => m.id !== itemId) }));
   set({ notice: notify("내렸습니다.", false) });
+}
+
+export function signIn(session: Session) {
+  set({ session });
+}
+
+export function signOut() {
+  set({ session: null, notice: notify("로그아웃했습니다.", false) });
 }
 
 /** 손님이 업체를 저장하거나 저장을 푼다 */

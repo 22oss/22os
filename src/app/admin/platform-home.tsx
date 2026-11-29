@@ -3,13 +3,17 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { KINDS, type BusinessKind } from "@/domain/business";
+import { canEnterAdmin, canManage, canManagePlatform } from "@/domain/roles";
+import { NoAccess } from "@/ui/admin-gate";
 import * as cls from "@/ui/classes";
 import { addBusiness, usePlatform } from "@/ui/store";
 
 /** 플랫폼 첫 화면: 22OS에 올라와 있는 업체들과 업체 추가 */
 export function PlatformHome() {
-  const { entries } = usePlatform();
+  const { entries: all, session } = usePlatform();
   const router = useRouter();
+  if (!canEnterAdmin(session)) return <NoAccess signedIn={session !== null} />;
+  const entries = all?.filter((e) => canManage(session, e.business.id)) ?? null;
 
   return (
     <div className="flex flex-col gap-4">
@@ -59,43 +63,45 @@ export function PlatformHome() {
         </ul>
       )}
 
-      <form
-        className={`${cls.card} grid gap-3 tablet:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto] tablet:items-end`}
-        onSubmit={(e) => {
-          e.preventDefault();
-          const f = new FormData(e.currentTarget);
-          const text = (k: string) => String(f.get(k) ?? "");
-          const id = addBusiness(text("name"), text("kind") as BusinessKind, text("area"), text("intro"));
-          if (id) router.push(`/admin/${id}/slots`);
-        }}
-      >
-        <h2 className="text-sm font-bold tablet:col-span-3">업체 추가</h2>
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="text-muted">업체 이름</span>
-          <input name="name" required maxLength={40} placeholder="예: 22헤어 망원점" className={cls.field} />
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="text-muted">업종</span>
-          <select name="kind" defaultValue="restaurant" className={cls.field}>
-            {Object.entries(KINDS).map(([key, k]) => (
-              <option key={key} value={key}>
-                {k.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button type="submit" className={cls.primary}>
-          추가
-        </button>
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="text-muted">손님에게 보이는 한 줄 소개 (선택)</span>
-          <input name="intro" maxLength={60} placeholder="예: 상담을 길게 하는 컷과 펌" className={cls.field} />
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="text-muted">지역 (선택)</span>
-          <input name="area" maxLength={12} placeholder="예: 망원" className={cls.field} />
-        </label>
-      </form>
+      {canManagePlatform(session) && (
+        <form
+          className={`${cls.card} grid gap-3 tablet:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto] tablet:items-end`}
+          onSubmit={(e) => {
+            e.preventDefault();
+            const f = new FormData(e.currentTarget);
+            const text = (k: string) => String(f.get(k) ?? "");
+            const id = addBusiness(text("name"), text("kind") as BusinessKind, text("area"), text("intro"));
+            if (id) router.push(`/admin/${id}/slots`);
+          }}
+        >
+          <h2 className="text-sm font-bold tablet:col-span-3">업체 추가</h2>
+          <label className="flex flex-col gap-1 text-sm">
+            <span className="text-muted">업체 이름</span>
+            <input name="name" required maxLength={40} placeholder="예: 22헤어 망원점" className={cls.field} />
+          </label>
+          <label className="flex flex-col gap-1 text-sm">
+            <span className="text-muted">업종</span>
+            <select name="kind" defaultValue="restaurant" className={cls.field}>
+              {Object.entries(KINDS).map(([key, k]) => (
+                <option key={key} value={key}>
+                  {k.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button type="submit" className={cls.primary}>
+            추가
+          </button>
+          <label className="flex flex-col gap-1 text-sm">
+            <span className="text-muted">손님에게 보이는 한 줄 소개 (선택)</span>
+            <input name="intro" maxLength={60} placeholder="예: 상담을 길게 하는 컷과 펌" className={cls.field} />
+          </label>
+          <label className="flex flex-col gap-1 text-sm">
+            <span className="text-muted">지역 (선택)</span>
+            <input name="area" maxLength={12} placeholder="예: 망원" className={cls.field} />
+          </label>
+        </form>
+      )}
     </div>
   );
 }
