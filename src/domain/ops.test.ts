@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { applyCommand, DELAY_MIN, isDelayed, bookingClosed, occupant, openRequests, openSlotIds, openSlots, type Command, type Ops } from "./ops.ts";
-import { bookingTimes, checkMenuItem, checkReview, dayStart, ratingOf } from "./business.ts";
+import { bookingTimes, checkMenuItem, checkReview, dayStart, KINDS, ratingOf } from "./business.ts";
 import { emptyOps, sampleBanners, sampleOps, samplePlatform } from "./sample.ts";
 import { summarize } from "./summary.ts";
 
@@ -371,6 +371,21 @@ test("붐빌 때 오늘의 앱 예약을 막고 다시 열 수 있다. 내일 �
 
   ops = ok(ops, { type: "open_booking" });
   assert.ok(openSlots(ops, later, 2, 90, NOW) > 0);
+});
+
+test("미용실은 디자이너를 골라 예약한다: 고른 디자이너의 그 시간만 막히고 다른 디자이너는 열려 있다", () => {
+  const T = NOW + 24 * 3_600_000;
+  const salon = samplePlatform(NOW).find((e) => e.business.id === "gyeol")!;
+  assert.equal(KINDS[salon.business.kind].booking, "person");
+  assert.equal(KINDS.restaurant.booking, "floor");
+  const [yuna, dohyeon] = salon.ops.slots;
+  assert.ok(salon.ops.slots.every((s) => s.capacity === 1 && s.note));
+
+  const ops = ok(salon.ops, { type: "add_visit", id: "b1", source: "reservation", name: "하늘", partySize: 1, scheduledAt: T, wantSlotId: yuna.id, order: [{ name: "컷", qty: 1, price: 30000 }] });
+  assert.equal(openSlotIds(ops, T, 1, 60, NOW).includes(yuna.id), false);
+  assert.equal(openSlotIds(ops, T, 1, 60, NOW).includes(dohyeon.id), true);
+  // 한 시간 뒤에는 같은 디자이너를 다시 고를 수 있다
+  assert.equal(openSlotIds(ops, T + 3_600_000, 1, 60, NOW).includes(yuna.id), true);
 });
 
 test("예시 업체들의 데이터는 서로 일관된다", () => {

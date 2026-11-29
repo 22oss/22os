@@ -54,10 +54,10 @@ function salonOps(now: number): Ops {
       ],
     },
     slots: [
-      { id: "c1", name: "경대-1", capacity: 1, status: "occupied", since: now - 35 * MIN, layout: { x: 110, y: 110, w: 240, h: 150 } },
-      { id: "c2", name: "경대-2", capacity: 1, status: "blocked", since: now - 120 * MIN, blockedReason: "1인 운영 시간 (동시 예약 마감)", layout: { x: 420, y: 110, w: 240, h: 150 } },
-      { id: "c3", name: "네일-1", capacity: 1, status: "held", since: now - 60 * MIN, layout: { x: 560, y: 400, w: 240, h: 150 } },
-      { id: "c4", name: "샴푸-1", capacity: 1, status: "cleaning", since: now - 8 * MIN, layout: { x: 1140, y: 320, w: 240, h: 150 } },
+      { id: "c1", name: "지수 디자이너", note: "컷, 펌", capacity: 1, status: "occupied", since: now - 35 * MIN, layout: { x: 110, y: 110, w: 240, h: 150 } },
+      { id: "c2", name: "민아 디자이너", note: "염색, 두피 클리닉", capacity: 1, status: "blocked", since: now - 120 * MIN, blockedReason: "오늘 휴무", layout: { x: 420, y: 110, w: 240, h: 150 } },
+      { id: "c3", name: "하린 네일리스트", note: "젤네일, 아트", capacity: 1, status: "held", since: now - 60 * MIN, layout: { x: 560, y: 400, w: 240, h: 150 } },
+      { id: "c4", name: "서아 디자이너", note: "컷, 다운펌", capacity: 1, status: "cleaning", since: now - 8 * MIN, layout: { x: 1140, y: 320, w: 240, h: 150 } },
     ],
     visits: [
       { id: "a1", source: "reservation", name: "한소희", partySize: 1, note: "컷 + 클리닉 · 저자극 앰플 사용", caution: "두피 민감성", scheduledAt: now - 40 * MIN, status: "seated", slotId: "c1", arrivedAt: now - 38 * MIN, seatedAt: now - 35 * MIN },
@@ -72,10 +72,10 @@ function salonOps(now: number): Ops {
 }
 
 /** 배치를 따로 그리지 않은 예시 업체: 자리만 순서대로 놓는다 */
-function quickOps(slots: [name: string, capacity: number][]): Ops {
+function quickOps(slots: [name: string, capacity: number, note?: string][]): Ops {
   let ops = emptyOps();
-  slots.forEach(([name, capacity], i) => {
-    const result = applyCommand(ops, { type: "add_slot", id: `s${i + 1}`, name, capacity }, 0);
+  slots.forEach(([name, capacity, note], i) => {
+    const result = applyCommand(ops, { type: "add_slot", id: `s${i + 1}`, name, capacity, note }, 0);
     if (result.ok) ops = result.ops;
   });
   return ops;
@@ -105,7 +105,7 @@ export function samplePlatform(now: number): SampleEntry[] {
       ],
     },
     {
-      business: { id: "atelier22", name: "아뜰리에 22", kind: "beauty", area: "망원", intro: "두피 상태부터 보는 1인 헤어·네일 살롱", tags: ["헤어", "네일", "1인샵"], hours: { open: 10, close: 20 }, menu: [{ id: "m1", name: "컷", price: 25000 }, { id: "m2", name: "두피 클리닉", price: 40000, note: "저자극 앰플" }, { id: "m3", name: "젤네일", price: 50000 }] },
+      business: { id: "atelier22", name: "아뜰리에 22", kind: "beauty", area: "망원", intro: "두피 상태부터 보는 헤어·네일 살롱", tags: ["헤어", "네일", "두피 클리닉"], hours: { open: 10, close: 20 }, menu: [{ id: "m1", name: "컷", price: 25000 }, { id: "m2", name: "두피 클리닉", price: 40000, note: "저자극 앰플" }, { id: "m3", name: "젤네일", price: 50000 }] },
       ops: salonOps(now),
       reviews: [
         rv("소희", 5, "두피가 예민한 편인데 저자극 제품으로 바꿔 주셨어요.", 2),
@@ -131,7 +131,7 @@ export function samplePlatform(now: number): SampleEntry[] {
     },
     {
       business: { id: "gyeol", name: "헤어살롱 결", kind: "beauty", area: "성수", intro: "상담을 길게 하는 컷과 펌", tags: ["헤어", "펌", "염색"], hours: { open: 10, close: 20 }, menu: [{ id: "m1", name: "컷", price: 30000 }, { id: "m2", name: "펌", price: 120000 }, { id: "m3", name: "염색", price: 90000 }] },
-      ops: quickOps([["1번 경대", 1], ["2번 경대", 1], ["샴푸실", 1]]),
+      ops: quickOps([["유나 디자이너", 1, "컷, 펌"], ["도현 디자이너", 1, "염색"], ["소윤 디자이너", 1, "클리닉, 드라이"]]),
       reviews: [
         rv("예린", 5, "원하는 길이를 사진 없이도 정확히 맞춰 주셨어요.", 5),
         rv("준호", 5, "예약 시간에 딱 시작합니다. 기다린 적이 없어요.", 14),
