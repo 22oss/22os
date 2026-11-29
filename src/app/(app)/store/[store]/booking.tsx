@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { bookingTimes, dayStart, KINDS } from "@/domain/business";
-import { openSlotIds, openSlots, type Ops } from "@/domain/ops";
+import { bookingClosed, openSlotIds, openSlots, type Ops } from "@/domain/ops";
 import { Bubble } from "@/ui/bubble";
 import * as cls from "@/ui/classes";
 import { FloorPlan } from "@/ui/floor-plan";
@@ -92,7 +92,11 @@ export function Booking({ entry, className = "" }: { entry: Entry; className?: s
         </div>
       </div>
 
-      {!fits ? (
+      {bookingClosed(entry.ops, date) ? (
+        <p className="rounded-xl bg-canvas p-4 text-center text-sm text-muted">
+          {monthDay(date)}은 가게가 붐벼 앱 예약을 잠시 받지 않습니다. 다른 날짜를 골라 주세요.
+        </p>
+      ) : !fits ? (
         <p className="rounded-xl bg-canvas p-4 text-center text-sm text-muted">
           {party}명이 함께 앉을 수 있는 {labels.slot}이(가) 없습니다. 인원을 나누거나 가게에 문의해 주세요.
         </p>
