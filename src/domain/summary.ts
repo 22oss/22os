@@ -32,6 +32,17 @@ export function summarize(ops: Ops, now: number) {
   }
   const orderLines = [...lines.values()].sort((a, b) => b.qty - a.qty);
   const open = ops.requests.filter((r) => r.status === "received" || r.status === "in_progress");
+  // 지연된 요청. 오래 기다린 것부터. since는 지금 단계에 들어선 시각이다(접수됨이면 접수, 진행 중이면 시작).
+  const late = open
+    .filter((r) => isDelayed(r, now))
+    .map((r) => ({
+      id: r.id,
+      text: r.text,
+      slot: ops.slots.find((s) => s.id === r.slotId)?.name ?? null,
+      started: r.status === "in_progress",
+      since: r.status === "in_progress" ? (r.startedAt ?? r.createdAt) : r.createdAt,
+    }))
+    .sort((a, b) => a.since - b.since);
 
   return {
     today: {
@@ -57,6 +68,7 @@ export function summarize(ops: Ops, now: number) {
       deferred: open.filter((r) => r.deferred).length,
       delayed: open.filter((r) => isDelayed(r, now)).length,
     },
+    late,
     orders: { lines: orderLines, total: orderLines.reduce((sum, l) => sum + l.amount, 0) },
   };
 }
