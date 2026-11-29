@@ -3,8 +3,10 @@
 import Link from "next/link";
 import { KINDS } from "@/domain/business";
 import { bookingClosed } from "@/domain/ops";
+import { canManage, canManagePlatform } from "@/domain/roles";
+import { NoAccess } from "./admin-gate";
 import * as cls from "./classes";
-import { BusinessId, useDispatch, useOps } from "./store";
+import { BusinessId, useDispatch, useOps, usePlatform } from "./store";
 import { Tabs, type TabKey } from "./tabs";
 
 /** 업체 하나의 화면 틀: 업체 이름, 화면 탭, 그 아래 내용. 모든 업종이 같은 틀을 쓴다. */
@@ -19,8 +21,10 @@ export function StoreScreen({ storeId, tab, children }: { storeId: string; tab: 
 function Frame({ tab, children }: { tab: TabKey; children: React.ReactNode }) {
   const { business, ops, now, ready } = useOps();
   const dispatch = useDispatch();
+  const { session } = usePlatform();
   const closed = ops ? bookingClosed(ops, now) : false;
   if (!ready) return <p className={`${cls.card} p-8 text-center text-sm text-muted`}>불러오는 중입니다.</p>;
+  if (business && !canManage(session, business.id)) return <NoAccess signedIn={session !== null} />;
   if (!business)
     return (
       <div className={`${cls.card} flex flex-col items-center gap-3 p-8 text-center`}>
@@ -60,9 +64,11 @@ function Frame({ tab, children }: { tab: TabKey; children: React.ReactNode }) {
           <Link href={`/store/${business.id}`} className="underline underline-offset-4">
             손님 화면에서 보기
           </Link>
-          <Link href="/admin" className="underline underline-offset-4">
-            업체 목록
-          </Link>
+          {canManagePlatform(session) && (
+            <Link href="/admin" className="underline underline-offset-4">
+              업체 목록
+            </Link>
+          )}
         </div>
       </div>
       <Tabs active={tab} />

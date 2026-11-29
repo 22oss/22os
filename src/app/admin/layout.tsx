@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AdminSession } from "@/ui/admin-gate";
 import { LogoIcon, LogoWord } from "@/ui/logo";
 
 /** 관리자 화면의 틀: 업체를 운영하는 직원·관리자와 플랫폼 운영자가 쓴다 */
@@ -17,9 +18,12 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
             <span className="mt-1 block text-xs text-muted">업체 운영 화면입니다. 예시 데이터로 동작합니다.</span>
           </span>
         </Link>
-        <Link href="/" className="text-sm font-semibold text-muted underline underline-offset-4">
-          손님 화면 보기
-        </Link>
+        <div className="flex flex-wrap items-center gap-4">
+          <AdminSession />
+          <Link href="/" className="text-sm font-semibold text-muted underline underline-offset-4">
+            손님 화면 보기
+          </Link>
+        </div>
       </header>
       {children}
     </div>
