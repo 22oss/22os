@@ -4,6 +4,7 @@ import { LogoIcon, LogoWord } from "@/ui/logo";
 /** 관리자 화면의 틀: 업체를 운영하는 직원·관리자와 플랫폼 운영자가 쓴다 */
 export default function AdminLayout({ children }: LayoutProps<"/admin">) {
   return (
+    <div className="min-h-dvh bg-canvas">
     <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-4 px-4 py-4 tablet:px-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <Link href="/admin" className="inline-flex items-center gap-3">
@@ -21,6 +22,7 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
         </Link>
       </header>
       {children}
+    </div>
     </div>
   );
 }

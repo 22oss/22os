@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { bookingTimes, dayStart, KINDS } from "@/domain/business";
 import { openSlotIds, openSlots, type Ops } from "@/domain/ops";
+import { Bubble } from "@/ui/bubble";
 import * as cls from "@/ui/classes";
 import { FloorPlan } from "@/ui/floor-plan";
 import { hhmm, monthDay, weekday, won } from "@/ui/format";
@@ -49,7 +50,7 @@ export function Booking({ entry, className = "" }: { entry: Entry; className?: s
   const step = (id: string, by: number) => setQty({ ...qty, [id]: Math.min(20, Math.max(0, (qty[id] ?? 0) + by)) });
 
   return (
-    <section id="book" aria-labelledby="book-title" className={`flex flex-col gap-4 rounded-3xl border border-line bg-white p-5 ${className}`}>
+    <section id="book" aria-labelledby="book-title" className={`flex flex-col gap-4 rounded-3xl border border-line bg-white p-5 shadow-[0_12px_32px_-20px_rgb(0_0_0/0.18)] ${className}`}>
       <h2 id="book-title" className="text-lg font-bold">
         예약
       </h2>
@@ -177,9 +178,11 @@ export function Booking({ entry, className = "" }: { entry: Entry; className?: s
       )}
 
       {booked ? (
-        <div className="flex flex-col gap-3 rounded-2xl bg-brand-soft p-4">
-          <p className="font-semibold text-brand">예약했습니다.</p>
-          <p className="text-sm">가게에서 자리를 준비합니다. 일정이 바뀌면 내 예약에서 취소할 수 있습니다.</p>
+        <div className="flex flex-col gap-3" role="status">
+          <p className="text-xs font-semibold text-muted">{b.name}</p>
+          <Bubble from="them" tone="bg-brand-soft" className="say">
+            <strong className="text-brand">예약했습니다.</strong> 자리를 준비해 둘게요. 일정이 바뀌면 내 예약에서 취소할 수 있어요.
+          </Bubble>
           <Link href="/bookings" className={`${cls.primary} inline-flex items-center justify-center`}>
             내 예약 보기
           </Link>
