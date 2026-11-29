@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -16,7 +16,11 @@ const QUICK = ["성수", "한식", "미용실", "미팅룸"];
 // shortcut: 첫 화면 맨 위에 거는 이벤트 배너는 여기에 고정해 둔다. 운영자가 배너를 관리하는 화면이 생기면 DB로 옮긴다.
 // 이미지 안의 글은 휴대폰에서 작아서 읽기 어렵고 화면 낭독기도 읽지 못한다. 그래서 같은 내용을 글로도 적어 두고, 배너를 누르면 보여 준다.
 const EVENT = {
-  src: "/images/event-collab.jpg",
+  // 같은 이벤트의 배너 두 장. tone은 이미지 둘레에 남는 자리를 채우는 색이다.
+  slides: [
+    { src: "/images/event-festival.jpg", tone: "bg-[#e3f1f6]", alt: "22OS가 쏜다! 우리 동네 가족매장 특별 콜라보. 가게 방문 체험 후 인증만 하면 100% 선물 증정. 찍고, 즐기고, 상금까지." },
+    { src: "/images/event-collab.jpg", tone: "bg-[#f7efdc]", alt: "22OS가 쏜다! 우리 동네 가족매장 특별 콜라보: 미용실, 정육·식당, 앵무새 카페. 혜택과 참여 방법 안내." },
+  ],
   credit: "Gemini AI 생성",
   title: "22OS가 쏜다! 우리 동네 가족매장 특별 콜라보",
   stores: "미용실 × 정육·식당 × 앵무새 카페",
@@ -25,18 +29,81 @@ const EVENT = {
   note: "준비된 수량(50개)이 소진되면 조기 마감될 수 있습니다. 체험 인증과 사장님 확인이 끝나야 적용됩니다.",
 };
 
-/** 이벤트 배너. 누르면 이미지와 같은 내용을 읽기 쉬운 글로 보여 준다. */
+/**
+ * 이벤트 배너. 휴대폰과 태블릿에서는 한 장씩 보이고 5초마다 다음 장으로 넘어간다(밀어서 넘길 수도 있다).
+ * PC에서는 두 장이 나란히 보여 넘길 것이 없다. 누르면 같은 내용을 읽기 쉬운 글로 보여 준다.
+ */
 function EventBanner() {
   const dialog = useRef<HTMLDialogElement>(null);
+  const track = useRef<HTMLDivElement>(null);
+  const [at, setAt] = useState(0);
+  const [auto, setAuto] = useState(true);
+
+  const go = (i: number) => {
+    const el = track.current;
+    // 움직임을 줄여 달라고 한 손님에게는 미끄러지지 않고 바로 바꾼다
+    if (el) el.scrollTo({ left: i * el.clientWidth, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  };
+
+  useEffect(() => {
+    if (!auto || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = setInterval(() => {
+      const el = track.current;
+      // 자세히 보는 창이 열려 있거나 다른 탭을 보고 있을 때는 넘기지 않는다
+      if (!el || dialog.current?.open || document.hidden) return;
+      el.scrollTo({ left: ((Math.round(el.scrollLeft / el.clientWidth) + 1) % EVENT.slides.length) * el.clientWidth, behavior: "smooth" });
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [auto]);
+
   return (
-    <figure className="flex flex-col gap-1.5">
-      <button type="button" aria-haspopup="dialog" onClick={() => dialog.current?.showModal()} className="block overflow-hidden rounded-3xl">
-        <Image src={EVENT.src} alt={`${EVENT.title}. 눌러서 자세히 보기`} width={1584} height={672} sizes="(min-width: 68.75rem) 67.5rem, 100vw" preload className="h-auto w-full" />
-      </button>
-      <figcaption className="flex items-center justify-between gap-3 px-1 text-[11px] text-muted">
-        <span>누르면 자세한 내용이 나옵니다</span>
-        <span>이미지 출처: {EVENT.credit}</span>
-      </figcaption>
+    <figure className="flex flex-col gap-2">
+      <div
+        ref={track}
+        role="group"
+        aria-roledescription="슬라이드"
+        aria-label="이벤트 배너"
+        // 손님이 직접 넘기기 시작하면 자동으로 넘기는 것을 멈춘다
+        onPointerDown={() => setAuto(false)}
+        onScroll={(e) => setAt(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
+        className="flex snap-x snap-mandatory gap-3 overflow-x-auto rounded-3xl [scrollbar-width:none]"
+      >
+        {EVENT.slides.map((slide, i) => (
+          <button
+            key={slide.src}
+            type="button"
+            aria-haspopup="dialog"
+            onClick={() => dialog.current?.showModal()}
+            className={`relative aspect-[16/9] w-full shrink-0 snap-center overflow-hidden rounded-3xl desktop:w-[calc(50%-0.375rem)] ${slide.tone}`}
+          >
+            <Image src={slide.src} alt={`${slide.alt} 눌러서 자세히 보기`} fill sizes="(min-width: 68.75rem) 34rem, 100vw" preload={i === 0} className="object-contain" />
+          </button>
+        ))}
+      </div>
+
+      <div className="flex items-center justify-between gap-3 px-1 text-[11px] text-muted">
+        <span className="flex items-center gap-1 desktop:hidden">
+          {EVENT.slides.map((slide, i) => (
+            <button
+              key={slide.src}
+              type="button"
+              aria-label={`배너 ${i + 1} 보기`}
+              aria-current={i === at}
+              onClick={() => {
+                setAuto(false);
+                go(i);
+              }}
+              className="grid size-6 place-items-center"
+            >
+              <span className={`block h-1.5 rounded-full transition-all ${i === at ? "w-4 bg-brand" : "w-1.5 bg-gray-300"}`} />
+            </button>
+          ))}
+          <button type="button" aria-pressed={!auto} onClick={() => setAuto(!auto)} className="ml-1 min-h-6 px-1 font-semibold underline underline-offset-2">
+            {auto ? "자동 넘김 멈추기" : "자동 넘김 켜기"}
+          </button>
+        </span>
+        <figcaption className="ml-auto">누르면 자세한 내용이 나옵니다 · 이미지 출처: {EVENT.credit}</figcaption>
+      </div>
 
       <dialog
         ref={dialog}
