@@ -217,9 +217,8 @@ export const sampleAnnouncements = (now: number) => [
   },
 ];
 
-/** 첫 화면 맨 위에 거는 배너. 로고 배너가 맨 앞이고, 이벤트 배너 두 장은 누르면 안내 창이 열린다. */
+/** 첫 화면 맨 위에 거는 배너. 이벤트 배너 두 장이고, 누르면 안내 창이 열린다. */
 export const sampleTopBanners: TopBanner[] = [
-  { id: "logo", src: "/images/logo-banner.jpg", tone: "bg-white", alt: "22OS 너와나" },
   { id: "festival", src: "/images/event-festival.jpg", tone: "bg-[#e3f1f6]", detail: true, alt: "22OS가 쏜다! 우리 동네 가족매장 특별 콜라보. 가게 방문 체험 후 인증만 하면 100% 선물 증정. 찍고, 즐기고, 상금까지." },
   { id: "collab", src: "/images/event-collab.jpg", tone: "bg-[#f7efdc]", detail: true, alt: "22OS가 쏜다! 우리 동네 가족매장 특별 콜라보: 미용실, 정육·식당, 앵무새 카페. 혜택과 참여 방법 안내." },
 ];
