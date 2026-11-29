@@ -6,11 +6,12 @@ import * as cls from "@/ui/classes";
 import { Icon } from "@/ui/icons";
 import { Cover, Loading, RatingLine, SaveButton, Tags } from "@/ui/shop";
 import { usePlatform } from "@/ui/store";
+import { Booking } from "./booking";
 import { Reviews } from "./reviews";
 
 const hour = (h: number) => `${String(Math.floor(h)).padStart(2, "0")}:${h % 1 ? "30" : "00"}`;
 
-/** 손님이 보는 가게 페이지: 소개와 리뷰 */
+/** 손님이 보는 가게 페이지: 소개, 예약, 리뷰. 휴대폰에서는 이 순서로 쌓이고 PC에서는 예약이 오른쪽에 붙어 있다. */
 export function StorePage({ id }: { id: string }) {
   const { entries } = usePlatform();
   if (!entries) return <Loading />;
@@ -27,7 +28,7 @@ export function StorePage({ id }: { id: string }) {
 
   const b = entry.business;
   return (
-    <div className="flex flex-col gap-6">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 desktop:grid-cols-[minmax(0,1fr)_380px] desktop:items-start">
       <section className="flex flex-col gap-4">
         <div className="relative">
           <Cover business={b} className="h-40 rounded-3xl tablet:h-52" />
@@ -56,6 +57,7 @@ export function StorePage({ id }: { id: string }) {
         </div>
       </section>
 
+      <Booking entry={entry} className="desktop:sticky desktop:top-4 desktop:col-start-2 desktop:row-span-2 desktop:row-start-1" />
       <Reviews entry={entry} />
     </div>
   );

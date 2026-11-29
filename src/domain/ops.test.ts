@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { applyCommand, DELAY_MIN, isDelayed, occupant, openRequests, type Command, type Ops } from "./ops.ts";
-import { bookingTimes, dayStart, ratingOf } from "./business.ts";
+import { bookingTimes, checkReview, dayStart, ratingOf } from "./business.ts";
 import { emptyOps, sampleBanners, sampleOps, samplePlatform } from "./sample.ts";
 
 const NOW = 1_000_000_000_000;
@@ -185,6 +185,25 @@ test("평점은 리뷰 별점의 평균이고, 리뷰가 없으면 0이다", () 
   const r = (rating: number) => ({ id: "x", name: "n", rating, text: "t", createdAt: NOW });
   assert.deepEqual(ratingOf([r(5), r(4), r(3)]), { avg: 4, count: 3 });
   assert.deepEqual(ratingOf([]), { avg: 0, count: 0 });
+});
+
+test("리뷰는 별점 1~5와 다섯 글자 이상의 글이 있어야 받는다", () => {
+  assert.equal(checkReview(5, "자리가 편했어요"), null);
+  assert.ok(checkReview(0, "자리가 편했어요"));
+  assert.ok(checkReview(6, "자리가 편했어요"));
+  assert.ok(checkReview(4.5, "자리가 편했어요"));
+  assert.ok(checkReview(4, "  좋아요  "));
+});
+
+test("손님이 앱에서 넣은 예약은 그 업체의 방문 목록에 방문 예정으로 들어간다", () => {
+  const entry = samplePlatform(NOW).find((e) => e.business.id === "ongi")!;
+  const at = bookingTimes(entry.business.hours, NOW + 24 * 3_600_000, NOW)[0];
+  let ops = ok(entry.ops, { type: "add_visit", id: "b1", source: "reservation", name: "하늘", partySize: 2, scheduledAt: at, caution: "땅콩 알레르기" });
+  assert.equal(visitOf(ops, "b1").status, "expected");
+  assert.equal(visitOf(ops, "b1").scheduledAt, at);
+  // 손님이 취소하면 관리자 화면에서도 취소로 보인다
+  ops = ok(ops, { type: "cancel_visit", visitId: "b1" });
+  assert.equal(visitOf(ops, "b1").status, "canceled");
 });
 
 test("예시 업체들의 데이터는 서로 일관된다", () => {

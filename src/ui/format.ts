@@ -31,3 +31,8 @@ const md = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "lo
 
 /** 11월 29일 */
 export const monthDay = (t: number) => md.format(t);
+
+const wd = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", weekday: "short" });
+
+/** 토 */
+export const weekday = (t: number) => wd.format(t);

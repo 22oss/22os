@@ -61,6 +61,13 @@ export function ratingOf(reviews: Review[]): { avg: number; count: number } {
   return { avg: count ? reviews.reduce((sum, r) => sum + r.rating, 0) / count : 0, count };
 }
 
+/** 리뷰를 받아도 되는지. 안 되면 손님에게 보여 줄 이유를 돌려준다. */
+export function checkReview(rating: number, text: string): string | null {
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) return "별점을 골라 주세요.";
+  if (text.trim().length < 5) return "리뷰를 다섯 글자 이상 적어 주세요.";
+  return null;
+}
+
 const HOUR = 3_600_000;
 const KST = 9 * HOUR;
 
