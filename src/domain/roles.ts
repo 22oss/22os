@@ -21,6 +21,29 @@ export function sessionOf(row: { role?: unknown; business_ids?: unknown } | null
   return { role: row.role, name, businessIds: row.role === "super" ? [] : ids, account: true };
 }
 
+/** 총관리자가 명단에서 보는 가입 계정 한 줄 */
+export type Member = { id: string; name: string; email: string; joinedAt: number; role: Role; businessIds: string[] };
+
+/** DB의 list_accounts가 준 줄들을 명단으로 바꾼다. 모양이 맞지 않는 줄은 버리고, 알 수 없는 권한은 손님으로 본다. */
+export function toMembers(rows: unknown): Member[] {
+  if (!Array.isArray(rows)) return [];
+  return rows.flatMap((row: Record<string, unknown> | null): Member[] => {
+    if (typeof row?.id !== "string") return [];
+    const role: Role = row.role === "super" || row.role === "owner" ? row.role : "member";
+    const ids = Array.isArray(row.business_ids) ? row.business_ids.filter((x): x is string => typeof x === "string") : [];
+    return [
+      {
+        id: row.id,
+        name: typeof row.name === "string" && row.name.trim() ? row.name.trim() : "이름 없음",
+        email: typeof row.email === "string" ? row.email : "",
+        joinedAt: typeof row.joined_at === "string" ? Date.parse(row.joined_at) || 0 : 0,
+        role,
+        businessIds: role === "owner" ? ids : [],
+      },
+    ];
+  });
+}
+
 /** 소셜 로그인으로 들어온 손님 계정 */
 export type Account = { id: string; name: string; /** 로그인한 방법 (google, kakao) */ via?: string };
 

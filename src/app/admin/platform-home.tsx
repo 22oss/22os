@@ -25,6 +25,12 @@ export function PlatformHome() {
         <div className="mt-2 flex flex-wrap gap-2">
           {canManagePlatform(session) && (
             <>
+              <Link href="/admin/members" className={`${cls.plain} inline-flex items-center`}>
+                가맹주·계정 관리
+              </Link>
+              <Link href="/admin/stats" className={`${cls.plain} inline-flex items-center`}>
+                전체 통계
+              </Link>
               <Link href="/admin/categories" className={`${cls.plain} inline-flex items-center`}>
                 업종 카테고리 관리
               </Link>
