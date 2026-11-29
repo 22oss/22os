@@ -5,11 +5,11 @@ import Link from "next/link";
 import { bookingTimes, KINDS, ratingOf, type Business, type BusinessKind } from "@/domain/business";
 import { openSlots } from "@/domain/ops";
 import { Icon } from "@/ui/icons";
-import { CardGrid, Loading } from "@/ui/shop";
+import { CardGrid, Loading, picksSeat } from "@/ui/shop";
 import { usePlatform, type Entry } from "@/ui/store";
 
 const chip = "inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold";
-const chipOn = "border-ink bg-ink text-white";
+const chipOn = "border-brand bg-brand text-white";
 const chipOff = "border-line bg-white text-ink";
 
 function matches(b: Business, query: string) {
@@ -31,6 +31,7 @@ export function Explore({ kind: raw, initialQuery }: { kind: string; initialQuer
   const [query, setQuery] = useState(initialQuery);
   const [sort, setSort] = useState<"rating" | "reviews">("rating");
   const [today, setToday] = useState(false);
+  const [seat, setSeat] = useState(false);
   const [area, setArea] = useState("");
 
   const kind = raw in KINDS ? (raw as BusinessKind) : null;
@@ -43,6 +44,7 @@ export function Explore({ kind: raw, initialQuery }: { kind: string; initialQuer
       (e) =>
         (!area || e.business.area === area) &&
         (!today || openToday(e, now)) &&
+        (!seat || picksSeat(e)) &&
         matches(e.business, query),
     )
     .sort((a, b) => {
@@ -93,6 +95,15 @@ export function Explore({ kind: raw, initialQuery }: { kind: string; initialQuer
           <Icon name="clock" className="size-4" />
           오늘 예약 가능
         </button>
+        <button
+          type="button"
+          aria-pressed={seat}
+          onClick={() => setSeat(!seat)}
+          className={`${chip} ${seat ? "border-brand bg-brand-soft text-brand" : chipOff}`}
+        >
+          <Icon name="grid" className="size-4" />
+          자리 지정 가능
+        </button>
         {areas.length > 1 && (
           <label className={`${chip} ${area ? "border-brand bg-brand-soft text-brand" : chipOff}`}>
             <Icon name="pin" className="size-4" />
@@ -124,6 +135,7 @@ export function Explore({ kind: raw, initialQuery }: { kind: string; initialQuer
             onClick={() => {
               setQuery("");
               setToday(false);
+              setSeat(false);
               setArea("");
             }}
           >

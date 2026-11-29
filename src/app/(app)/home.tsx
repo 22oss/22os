@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { KINDS, ratingOf, type BusinessKind } from "@/domain/business";
 import { Bubble } from "@/ui/bubble";
 import { Icon, KIND_ICON } from "@/ui/icons";
-import { CardGrid, Loading, TONE } from "@/ui/shop";
+import { CardGrid, Loading, Perks, TONE } from "@/ui/shop";
 import { usePlatform } from "@/ui/store";
 
 // 검색창 아래의 빠른 답. 예시 업체에서 결과가 나오는 말만 둔다.
@@ -42,7 +42,7 @@ export function Home() {
               name="q"
               type="search"
               aria-label="가게 찾기"
-              placeholder="가게 이름, 지역, 메뉴로 답해 보세요"
+              placeholder="가게 이름, 지역, 메뉴로 찾아 보세요"
               className="min-h-12 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-gray-400"
             />
             <button type="submit" aria-label="찾기" className="grid size-12 shrink-0 place-items-center rounded-full bg-brand text-white hover:bg-brand-dark">
@@ -80,10 +80,13 @@ export function Home() {
                       <strong className="block text-xl font-extrabold leading-snug tracking-tight">{banner.title}</strong>
                       <span className="mt-1.5 block text-sm opacity-80">{banner.text}</span>
                     </span>
-                    <span className="flex items-center justify-between gap-2 text-sm font-semibold">
-                      {entry.business.name}
-                      <span className="rounded-full bg-white/70 px-2 py-0.5 text-[11px] font-medium">추천</span>
-                    </span>
+                    <div className="flex flex-col gap-3">
+                      <Perks entry={entry} className="" />
+                      <span className="flex items-center justify-between gap-2 text-sm font-semibold">
+                        {entry.business.name}
+                        <span className="rounded-full bg-white/70 px-2 py-0.5 text-[11px] font-medium">추천</span>
+                      </span>
+                    </div>
                   </Link>
                 </li>
               );
