@@ -157,6 +157,7 @@ function VisitCard({ ops, now, visit: v, onAssign }: { ops: Ops; now: number; vi
             미리 고른 {labels.menu}: {orderText(v.order)}
           </p>
         )}
+        {v.mood && <p className="text-sm">기분: {v.mood}</p>}
         {v.note && <p className="break-words text-sm text-muted">{v.note}</p>}
         {v.caution && (
           <p className="self-start rounded-lg border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700">
