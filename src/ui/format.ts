@@ -26,3 +26,8 @@ export function ago(now: number, t: number): string {
   if (min < 1) return "방금";
   return min >= 60 ? `${Math.floor(min / 60)}시간 ${min % 60}분 전` : `${min}분 전`;
 }
+
+const md = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "long", day: "numeric" });
+
+/** 11월 29일 */
+export const monthDay = (t: number) => md.format(t);

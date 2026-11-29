@@ -1,11 +1,13 @@
 @import "tailwindcss";
 
-/* 프로토타입(22os.html)의 색을 그대로 가져온 토큰 */
 @theme {
-  --color-brand: #2f5d46;
-  --color-brand-dark: #234635;
-  --color-brand-soft: #e8f0ec;
-  --color-canvas: #f7f8f5;
+  /* 버튼처럼 흰 글자를 올리는 그린. 로고의 그린(accent)보다 어두워 대비 4.6:1을 지킨다 */
+  --color-brand: #0b8554;
+  --color-brand-dark: #086b44;
+  --color-brand-soft: #e7f6ef;
+  --color-accent: #12a66a;
+  --color-star: #f5a524;
+  --color-canvas: #f6f7f6;
   --color-ink: #1f2937;
   --color-muted: #5f6b66;
   --color-line: #e5e7eb;

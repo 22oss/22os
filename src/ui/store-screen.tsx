@@ -39,9 +39,14 @@ function Frame({ tab, children }: { tab: TabKey; children: React.ReactNode }) {
             {KINDS[business.kind].name}
           </span>
         </div>
-        <Link href="/admin" className="text-sm font-semibold text-muted underline underline-offset-4">
-          업체 목록
-        </Link>
+        <div className="flex gap-4 text-sm font-semibold text-muted">
+          <Link href={`/store/${business.id}`} className="underline underline-offset-4">
+            손님 화면에서 보기
+          </Link>
+          <Link href="/admin" className="underline underline-offset-4">
+            업체 목록
+          </Link>
+        </div>
       </div>
       <Tabs active={tab} />
       {children}

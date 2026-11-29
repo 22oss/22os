@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { applyCommand, DELAY_MIN, isDelayed, occupant, openRequests, type Command, type Ops } from "./ops.ts";
-import { emptyOps, sampleOps, samplePlatform } from "./sample.ts";
+import { bookingTimes, dayStart, ratingOf } from "./business.ts";
+import { emptyOps, sampleBanners, sampleOps, samplePlatform } from "./sample.ts";
 
 const NOW = 1_000_000_000_000;
 const slotOf = (ops: Ops, id: string) => ops.slots.find((s) => s.id === id)!;
@@ -166,8 +167,33 @@ test("배치가 있는 업체에 자리를 추가해도 기존 자리나 고정�
   }
 });
 
+test("예약 시각은 30분 단위이고, 지금부터 30분 안의 시각과 영업 시간 밖은 빠진다", () => {
+  const hours = { open: 11, close: 21 };
+  const day = dayStart(NOW);
+  const all = bookingTimes(hours, day, day);
+  assert.equal(all.length, 20);
+  assert.equal(all[0], day + 11 * 3_600_000);
+  assert.equal(all.at(-1), day + 20.5 * 3_600_000);
+  // 한국 시간 18:10에는 18:30은 빠지고 19:00부터 남는다
+  const evening = bookingTimes(hours, day, day + (18 * 60 + 10) * 60_000);
+  assert.equal(evening[0], day + 19 * 3_600_000);
+  // 다음 날은 지금 시각과 상관없이 전부 고를 수 있다
+  assert.equal(bookingTimes(hours, day + 24 * 3_600_000, day + 23 * 3_600_000).length, 20);
+});
+
+test("평점은 리뷰 별점의 평균이고, 리뷰가 없으면 0이다", () => {
+  const r = (rating: number) => ({ id: "x", name: "n", rating, text: "t", createdAt: NOW });
+  assert.deepEqual(ratingOf([r(5), r(4), r(3)]), { avg: 4, count: 3 });
+  assert.deepEqual(ratingOf([]), { avg: 0, count: 0 });
+});
+
 test("예시 업체들의 데이터는 서로 일관된다", () => {
-  for (const { business, ops } of samplePlatform(NOW)) {
+  const entries = samplePlatform(NOW);
+  assert.equal(new Set(entries.map((e) => e.business.id)).size, entries.length);
+  for (const b of sampleBanners) assert.ok(entries.some((e) => e.business.id === b.businessId), b.title);
+  for (const { business, ops, reviews } of entries) {
+    assert.ok(ops.slots.length > 0, business.id);
+    for (const r of reviews) assert.ok(Number.isInteger(r.rating) && r.rating >= 1 && r.rating <= 5, `${business.id}: 별점`);
     for (const v of ops.visits) {
       if (v.slotId) assert.ok(ops.slots.some((s) => s.id === v.slotId), `${business.id}: ${v.name}의 자리`);
     }
