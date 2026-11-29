@@ -1,26 +1,47 @@
+/* 글꼴은 jsDelivr에서 받는다. 받지 못하면 기기의 기본 한글 글꼴로 보인다. */
+@import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css");
 @import "tailwindcss";
 
 @theme {
   /* 버튼처럼 흰 글자를 올리는 그린. 로고의 그린(accent)보다 어두워 대비 4.6:1을 지킨다 */
   --color-brand: #0b8554;
   --color-brand-dark: #086b44;
-  --color-brand-soft: #e7f6ef;
+  --color-brand-soft: #e9f5ef;
   --color-accent: #12a66a;
   --color-star: #f5a524;
-  --color-canvas: #f6f7f6;
-  --color-ink: #1f2937;
+  --color-canvas: #f4f6f5;
+  --color-ink: #1c1f23;
   --color-muted: #5f6b66;
-  --color-line: #e5e7eb;
+  --color-line: #e8ebe9;
   --breakpoint-tablet: 37.5rem;
   --breakpoint-desktop: 68.75rem;
-  --font-sans: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo",
-    "Noto Sans KR", "Malgun Gothic", sans-serif;
+  --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont,
+    "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
 }
 
 body {
-  background: var(--color-canvas);
+  background: #fff;
   color: var(--color-ink);
   /* 노치·홈 바가 있는 휴대폰에서 내용이 가려지지 않게 한다 */
   padding: env(safe-area-inset-top) env(safe-area-inset-right)
     env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+/* 첫 화면의 대화가 차례로 나타난다. 움직임을 줄이도록 설정한 기기에서는 바로 보인다. */
+@media (prefers-reduced-motion: no-preference) {
+  .say {
+    animation: say 0.45s ease-out both;
+  }
+  .say-2 {
+    animation-delay: 0.3s;
+  }
+  .say-3 {
+    animation-delay: 0.55s;
+  }
+  @keyframes say {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+  }
 }

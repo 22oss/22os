@@ -4,20 +4,22 @@ import { useState } from "react";
 import Link from "next/link";
 import { orderText } from "@/domain/ops";
 import type { VisitStatus } from "@/domain/transitions";
+import { Bubble } from "@/ui/bubble";
 import * as cls from "@/ui/classes";
 import { hhmm, monthDay, weekday } from "@/ui/format";
 import { Loading } from "@/ui/shop";
 import { dispatchTo, usePlatform } from "@/ui/store";
 
 // 관리자 화면의 상태를 손님이 읽는 말로 바꾼 것
-const STATUS: Record<VisitStatus, { text: string; tone: string }> = {
-  expected: { text: "예약됨", tone: "bg-brand-soft text-brand" },
-  late: { text: "늦는다고 전달됨", tone: "bg-amber-100 text-amber-800" },
-  arrived: { text: "도착 확인", tone: "bg-blue-100 text-blue-800" },
-  seated: { text: "이용 중", tone: "bg-blue-100 text-blue-800" },
-  left: { text: "이용 완료", tone: "bg-gray-100 text-gray-700" },
-  no_show: { text: "방문하지 않음", tone: "bg-red-100 text-red-700" },
-  canceled: { text: "취소됨", tone: "bg-gray-100 text-gray-500" },
+// say는 그 상태에서 가게가 손님에게 건네는 말이다
+const STATUS: Record<VisitStatus, { text: string; say: string; tone: string }> = {
+  expected: { text: "예약됨", say: "자리를 준비해 둘게요.", tone: "bg-brand-soft text-brand" },
+  late: { text: "늦는다고 전달됨", say: "늦는다고 전달받았어요. 자리는 그대로 둘게요.", tone: "bg-amber-100 text-amber-800" },
+  arrived: { text: "도착 확인", say: "도착을 확인했어요. 곧 자리로 안내할게요.", tone: "bg-blue-100 text-blue-800" },
+  seated: { text: "이용 중", say: "편하게 이용하세요.", tone: "bg-blue-100 text-blue-800" },
+  left: { text: "이용 완료", say: "와 주셔서 고맙습니다. 어땠는지 들려주세요.", tone: "bg-gray-100 text-gray-700" },
+  no_show: { text: "방문하지 않음", say: "오지 않으셔서 예약을 닫았어요.", tone: "bg-red-100 text-red-700" },
+  canceled: { text: "취소됨", say: "예약을 취소했어요.", tone: "bg-gray-100 text-gray-500" },
 };
 
 /** 이 손님이 넣은 예약. 가게가 상태를 바꾸면 여기에도 그대로 보인다. */
@@ -62,6 +64,7 @@ export function MyBookings() {
                   {monthDay(v.scheduledAt!)} ({weekday(v.scheduledAt!)}) {hhmm(v.scheduledAt!)}
                   <span className="ml-2 text-sm font-semibold text-muted">{v.partySize}명</span>
                 </p>
+                <Bubble from="them">{STATUS[v.status].say}</Bubble>
                 {slot && v.status !== "left" && <p className="text-sm">준비된 자리: {slot.name}</p>}
                 {want && open && <p className="text-sm">고른 자리: {want.name}</p>}
                 {v.order && <p className="break-words text-sm">미리 고른 것: {orderText(v.order)}</p>}

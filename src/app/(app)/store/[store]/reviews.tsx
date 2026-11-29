@@ -80,7 +80,7 @@ export function Reviews({ entry }: { entry: Entry }) {
         <ul className="grid gap-4 tablet:grid-cols-2">
           {entry.reviews.map((r) => (
             <li key={r.id} className="flex flex-col gap-1.5">
-              <div className="flex flex-col gap-1.5 rounded-2xl rounded-bl-sm border border-line bg-white p-4">
+              <div className="flex flex-col gap-1.5 rounded-3xl rounded-bl-md bg-canvas p-4">
                 <Stars value={r.rating} />
                 <p className="break-words text-sm leading-relaxed">{r.text}</p>
               </div>
