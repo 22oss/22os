@@ -15,13 +15,18 @@ const pick = "min-h-11 rounded-xl border text-sm font-semibold tabular-nums";
 const pickOn = "border-brand bg-brand text-white";
 const pickOff = "border-line bg-white";
 
-/** 예약을 단계별 탭으로 나눠 받는다: 일정 → 자리 → 메뉴 → 예약자. 한 번에 한 단계만 보인다. */
+/**
+ * 예약을 단계별 탭으로 나눠 받는다. 한 번에 한 단계만 보인다.
+ * 자리를 고르는 업종은 일정 → 자리 → 메뉴 → 예약자, 사람을 고르는 업종(미용실 등)은 디자이너 → 시술 → 일정 → 예약자.
+ */
 export function Booking({ entry, className = "" }: { entry: Entry; className?: string }) {
   const { now } = usePlatform();
   const b = entry.business;
   const [day, setDay] = useState(0); // 오늘부터 며칠 뒤
   const [picked, setPicked] = useState<number | null>(null);
-  const [party, setParty] = useState(2);
+  // 사람을 고르는 업종은 한 번에 한 손님을 받는다
+  const person = KINDS[b.kind].booking === "person";
+  const [party, setParty] = useState(person ? 1 : 2);
   const [booked, setBooked] = useState(false);
   const [wanted, setWanted] = useState<string | null>(null);
   const [qty, setQty] = useState<Record<string, number>>({});
@@ -29,8 +34,13 @@ export function Booking({ entry, className = "" }: { entry: Entry; className?: s
 
   const date = dayStart(now) + day * DAY;
   const { turnMin, labels } = KINDS[b.kind];
-  // 자리 수 기준 시간대 예약: 시각마다 이 인원이 앉을 수 있는 자리가 남아 있어야 고를 수 있다
-  const times = bookingTimes(b.hours, date, now).map((t) => ({ t, left: openSlots(entry.ops, t, party, turnMin, now) }));
+  const chosen = entry.ops.slots.find((slot) => slot.id === wanted) ?? null;
+  // 자리 수 기준 시간대 예약: 시각마다 이 인원이 앉을 수 있는 자리가 남아 있어야 고를 수 있다.
+  // 사람을 먼저 고른 경우에는 그 사람이 비어 있는 시각만 열린다.
+  const times = bookingTimes(b.hours, date, now).map((t) => ({
+    t,
+    left: person && chosen ? Number(openSlotIds(entry.ops, t, party, turnMin, now).includes(chosen.id)) : openSlots(entry.ops, t, party, turnMin, now),
+  }));
   const fits = entry.ops.slots.some((slot) => slot.capacity >= party);
   // 고른 뒤에 그 시각이 지나갔거나 마감됐으면 고르지 않은 것으로 본다
   const time = picked !== null && times.some((x) => x.t === picked && x.left > 0) ? picked : null;
@@ -43,26 +53,32 @@ export function Booking({ entry, className = "" }: { entry: Entry; className?: s
     requests: [],
     slots: entry.ops.slots.map(({ id, name, capacity, layout }) => ({ id, name, capacity, layout, status: open.includes(id) ? "available" : "blocked" })),
   };
-  const seat = entry.ops.slots.find((slot) => slot.id === wanted && open.includes(slot.id)) ?? null;
+  // 자리는 시간을 고른 뒤에 고르므로 그 시간에 비어 있어야 하고, 사람은 먼저 고르므로 그대로 둔다
+  const seat = person ? chosen : chosen && open.includes(chosen.id) ? chosen : null;
 
   // 미리 고른 메뉴. 가게가 그 사이에 내린 메뉴는 빠진다.
   const order = b.menu.filter((m) => qty[m.id] > 0).map((m) => ({ name: m.name, qty: qty[m.id], price: m.price }));
   const total = order.reduce((sum, line) => sum + line.price * line.qty, 0);
   const step = (id: string, by: number) => setQty({ ...qty, [id]: Math.min(20, Math.max(0, (qty[id] ?? 0) + by)) });
 
-  // 시간을 골라야 다음 단계로 갈 수 있다. 날짜나 인원을 바꿔 시간이 풀리면 첫 단계로 돌아온다.
-  const steps = [
-    { key: "when", label: "일정" },
-    { key: "seat", label: labels.slot },
-    ...(b.menu.length > 0 ? [{ key: "menu", label: labels.menu }] : []),
-    { key: "who", label: "예약자" },
-  ];
-  const at = time === null ? 0 : Math.min(tab, steps.length - 1);
+  // 앞 단계를 마쳐야 다음 단계가 열린다. 앞에서 고른 것이 풀리면 그 단계로 돌아온다.
+  const when = { key: "when", label: "일정", ok: time !== null };
+  const pickSeat = { key: "seat", label: labels.slot, ok: true };
+  // 사람을 고르는 업종에서는 무엇을 받을지(시술) 하나 이상 골라야 한다
+  const pickMenu = b.menu.length > 0 ? [{ key: "menu", label: labels.menu, ok: !person || order.length > 0 }] : [];
+  const steps = [...(person ? [pickSeat, ...pickMenu, when] : [when, pickSeat, ...pickMenu]), { key: "who", label: "예약자", ok: true }];
+  const stuck = steps.findIndex((x) => !x.ok);
+  const reach = stuck === -1 ? steps.length - 1 : stuck;
+  const at = Math.min(tab, reach);
   const on = steps[at].key;
-  const summary =
-    time === null
+  const picks = [time !== null ? `${monthDay(time)} ${hhmm(time)}` : null, person ? null : `${party}명`, seat?.name, order.length > 0 ? (person ? order.map((line) => line.name).join(", ") : orderText(order)) : null].filter(Boolean);
+  const summary = person
+    ? picks.length > 0
+      ? picks.join(", ")
+      : `${labels.slot}와(과) ${labels.menu}을(를) 골라 주세요.`
+    : time === null
       ? "날짜와 시간을 골라 주세요."
-      : [`${monthDay(time)} ${hhmm(time)}`, `${party}명`, seat?.name, order.length > 0 ? orderText(order) : null].filter(Boolean).join(", ");
+      : picks.join(", ");
   const panel = "flex flex-col gap-4";
 
   return (
@@ -93,14 +109,14 @@ export function Booking({ entry, className = "" }: { entry: Entry; className?: s
                   type="button"
                   role="tab"
                   aria-selected={i === at}
-                  disabled={i > 0 && time === null}
+                  disabled={i > reach}
                   onClick={() => setTab(i)}
-                  className={`flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl px-1 text-sm font-semibold disabled:text-gray-400 ${i === at ? "bg-white text-ink shadow-sm" : "text-muted"}`}
+                  className={`flex min-h-11 w-full items-center justify-center gap-1 rounded-xl px-0.5 text-[13px] font-semibold disabled:text-gray-400 ${i === at ? "bg-white text-ink shadow-sm" : "text-muted"}`}
                 >
-                  <span className={`grid size-5 shrink-0 place-items-center rounded-full text-[11px] tabular-nums ${i === at ? "bg-brand text-white" : i < at ? "bg-brand-soft text-brand" : "bg-white text-muted"}`}>
+                  <span className={`grid size-[18px] shrink-0 place-items-center rounded-full text-[11px] tabular-nums ${i === at ? "bg-brand text-white" : i < at ? "bg-brand-soft text-brand" : "bg-white text-muted"}`}>
                     {i + 1}
                   </span>
-                  <span className="truncate">{s.label}</span>
+                  <span className="whitespace-nowrap">{s.label}</span>
                 </button>
               </li>
             ))}
@@ -128,7 +144,7 @@ export function Booking({ entry, className = "" }: { entry: Entry; className?: s
               })}
             </div>
 
-            <div className="flex items-center justify-between gap-3">
+            <div className={person ? "hidden" : "flex items-center justify-between gap-3"}>
               <span className="text-sm font-semibold">인원</span>
               <div className="flex items-center gap-1">
                 <button type="button" aria-label="인원 줄이기" disabled={party <= 1} onClick={() => setParty(party - 1)} className={`${cls.plain} w-11 px-0 disabled:opacity-40`}>
@@ -149,7 +165,7 @@ export function Booking({ entry, className = "" }: { entry: Entry; className?: s
               </p>
             ) : !fits ? (
               <p className="rounded-xl bg-canvas p-4 text-center text-sm text-muted">
-                {party}명이 함께 앉을 수 있는 {labels.slot}이(가) 없습니다. 인원을 나누거나 가게에 문의해 주세요.
+                {person ? `예약을 받는 ${labels.slot}이(가) 아직 없습니다.` : `${party}명이 함께 앉을 수 있는 ${labels.slot}이(가) 없습니다. 인원을 나누거나 가게에 문의해 주세요.`}
               </p>
             ) : times.length === 0 ? (
               <p className="rounded-xl bg-canvas p-4 text-center text-sm text-muted">
@@ -173,14 +189,40 @@ export function Booking({ entry, className = "" }: { entry: Entry; className?: s
                   ))}
                 </div>
                 <p className="text-xs text-muted">
-                  줄이 그어진 시간은 {party}명 자리가 마감됐습니다. 예약하면 {turnMin}분 동안 자리를 잡아 둡니다.
+                  {person
+                    ? `줄이 그어진 시간은 ${seat ? `${seat.name}의 ` : ""}예약이 마감됐습니다.`
+                    : `줄이 그어진 시간은 ${party}명 자리가 마감됐습니다. 예약하면 ${turnMin}분 동안 자리를 잡아 둡니다.`}
                 </p>
               </>
             )}
           </div>
 
           <div role="tabpanel" aria-label={labels.slot} hidden={on !== "seat"} className={panel}>
-            {open.length === 0 ? (
+            {person ? (
+              <>
+                <span className="text-sm font-semibold">{labels.slot} 고르기</span>
+                <div role="group" aria-label={labels.slot} className="flex flex-col gap-2">
+                  {[null, ...entry.ops.slots].map((slot) => {
+                    const mine = (slot?.id ?? null) === (seat?.id ?? null);
+                    return (
+                      <button
+                        key={slot?.id ?? "any"}
+                        type="button"
+                        aria-pressed={mine}
+                        onClick={() => setWanted(slot?.id ?? null)}
+                        className={`flex min-h-14 items-center justify-between gap-3 rounded-xl border px-4 py-2 text-left ${mine ? "border-brand bg-brand-soft" : "border-line bg-white"}`}
+                      >
+                        <span className="min-w-0">
+                          <span className="block font-semibold">{slot ? slot.name : "상관없음"}</span>
+                          <span className="block text-sm text-muted">{slot ? slot.note : "가능한 분으로 가게에서 정해 드립니다"}</span>
+                        </span>
+                        {mine && <span className="shrink-0 text-sm font-bold text-brand">선택</span>}
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            ) : open.length === 0 ? (
               <p className="rounded-xl bg-canvas p-4 text-center text-sm text-muted">직접 고를 수 있는 {labels.slot}이(가) 없습니다. 가게에서 정해 드립니다.</p>
             ) : (
               <>
@@ -203,7 +245,7 @@ export function Booking({ entry, className = "" }: { entry: Entry; className?: s
           </div>
 
           <div role="tabpanel" aria-label={labels.menu} hidden={on !== "menu"} className={panel}>
-            <span className="text-sm font-semibold">{labels.menu} 미리 고르기 (선택)</span>
+            <span className="text-sm font-semibold">{person ? `받을 ${labels.menu} 고르기` : `${labels.menu} 미리 고르기 (선택)`}</span>
             <ul className="divide-y divide-line rounded-xl border border-line">
               {b.menu.map((m) => (
                 <li key={m.id} className="flex items-center justify-between gap-2 py-1.5 pl-3 pr-1.5">
@@ -211,24 +253,38 @@ export function Booking({ entry, className = "" }: { entry: Entry; className?: s
                     <span className="block font-semibold">{m.name}</span>
                     <span className="text-muted tabular-nums">{won(m.price)}</span>
                   </span>
-                  <span className="flex shrink-0 items-center">
-                    <button type="button" aria-label={`${m.name} 줄이기`} disabled={!qty[m.id]} onClick={() => step(m.id, -1)} className="grid size-11 place-items-center rounded-lg text-lg font-semibold hover:bg-canvas disabled:opacity-30">
-                      −
+                  {person ? (
+                    <button
+                      type="button"
+                      aria-pressed={qty[m.id] > 0}
+                      aria-label={`${m.name} 고르기`}
+                      onClick={() => setQty({ ...qty, [m.id]: qty[m.id] ? 0 : 1 })}
+                      className={`min-h-11 shrink-0 rounded-lg border px-3 text-sm font-semibold ${qty[m.id] ? "border-brand bg-brand text-white" : "border-line bg-white"}`}
+                    >
+                      {qty[m.id] ? "선택됨" : "선택"}
                     </button>
-                    <output aria-live="polite" className="w-6 text-center text-sm font-bold tabular-nums">
-                      {qty[m.id] ?? 0}
-                    </output>
-                    <button type="button" aria-label={`${m.name} 늘리기`} onClick={() => step(m.id, 1)} className="grid size-11 place-items-center rounded-lg text-lg font-semibold hover:bg-canvas">
-                      +
-                    </button>
-                  </span>
+                  ) : (
+                    <span className="flex shrink-0 items-center">
+                      <button type="button" aria-label={`${m.name} 줄이기`} disabled={!qty[m.id]} onClick={() => step(m.id, -1)} className="grid size-11 place-items-center rounded-lg text-lg font-semibold hover:bg-canvas disabled:opacity-30">
+                        −
+                      </button>
+                      <output aria-live="polite" className="w-6 text-center text-sm font-bold tabular-nums">
+                        {qty[m.id] ?? 0}
+                      </output>
+                      <button type="button" aria-label={`${m.name} 늘리기`} onClick={() => step(m.id, 1)} className="grid size-11 place-items-center rounded-lg text-lg font-semibold hover:bg-canvas">
+                        +
+                      </button>
+                    </span>
+                  )}
                 </li>
               ))}
             </ul>
             <p className="text-xs text-muted" role="status">
               {order.length > 0
-                ? `미리 고른 것 합계 ${won(total)}. 계산은 가게에서 합니다.`
-                : "미리 골라 두면 도착하자마자 가게에 전달됩니다."}
+                ? `${person ? "고른 것" : "미리 고른 것"} 합계 ${won(total)}. 계산은 가게에서 합니다.`
+                : person
+                  ? `받고 싶은 ${labels.menu}을(를) 하나 이상 골라 주세요.`
+                  : "미리 골라 두면 도착하자마자 가게에 전달됩니다."}
             </p>
           </div>
 
@@ -289,7 +345,7 @@ export function Booking({ entry, className = "" }: { entry: Entry; className?: s
                   이전
                 </button>
               )}
-              <button type="button" disabled={time === null} className={`${cls.primary} min-h-12 flex-[2] text-base disabled:bg-gray-300`} onClick={() => setTab(at + 1)}>
+              <button type="button" disabled={!steps[at].ok} className={`${cls.primary} min-h-12 flex-[2] text-base disabled:bg-gray-300`} onClick={() => setTab(at + 1)}>
                 다음
               </button>
             </div>

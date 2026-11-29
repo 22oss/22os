@@ -47,6 +47,8 @@ export type Slot = {
   /** 지금 상태가 된 시각 */
   since?: number;
   blockedReason?: string;
+  /** 손님에게 보이는 짧은 설명. 사람을 고르는 업종에서는 전문 분야를 적는다. */
+  note?: string;
   /** 배치도에서의 위치와 크기 (Floor 좌표계) */
   layout: { x: number; y: number; w: number; h: number };
 };
@@ -115,7 +117,7 @@ export type Command =
       slotId: string;
     }
   | { type: "block_slot"; slotId: string; reason: string }
-  | { type: "add_slot"; id: string; name: string; capacity: number }
+  | { type: "add_slot"; id: string; name: string; capacity: number; note?: string }
   | {
       type: "add_request";
       id: string;
@@ -453,7 +455,7 @@ function run(d: Ops, cmd: Command, now: number): string | null {
       while (!free(cell(i))) i++;
       const layout = cell(i);
       d.floor.h = Math.max(d.floor.h, layout.y + layout.h + 80);
-      d.slots.push({ id: cmd.id, name, capacity: cmd.capacity, status: "available", layout });
+      d.slots.push({ id: cmd.id, name, capacity: cmd.capacity, status: "available", note: cmd.note?.trim() || undefined, layout });
       return null;
     }
 

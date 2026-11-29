@@ -16,36 +16,47 @@ export type Labels = {
   noteExample: string;
 };
 
-/** turnMin: 예약 한 건이 자리를 차지한다고 보는 시간(분). 설정 화면이 생기면 업체별로 바꾼다. */
-export const KINDS: Record<BusinessKind, { name: string; turnMin: number; labels: Labels }> = {
+/**
+ * turnMin: 예약 한 건이 자리를 차지한다고 보는 시간(분). 설정 화면이 생기면 업체별로 바꾼다.
+ * booking: 손님이 예약하면서 고르는 대상.
+ *   floor는 배치도에서 자리를 고르고(일정 → 자리 → 메뉴),
+ *   person은 사람을 고른 뒤 받을 것을 고른다(디자이너 → 시술 → 일정). 이때 예약 단위(slot)는 사람이다.
+ */
+export const KINDS: Record<BusinessKind, { name: string; turnMin: number; booking: "floor" | "person"; labels: Labels }> = {
   restaurant: {
     name: "음식점",
     turnMin: 90,
+    booking: "floor",
     labels: { slot: "테이블", request: "주문", requestExample: "닭갈비 2, 볶음밥 1", cautionExample: "갑각류 알레르기", menu: "메뉴", noteExample: "오이는 빼 주세요" },
   },
   beauty: {
     name: "미용실",
     turnMin: 60,
-    labels: { slot: "시술석", request: "시술·케어", requestExample: "컷 + 두피 클리닉", cautionExample: "두피 민감성", menu: "시술", noteExample: "앞머리는 자르지 말아 주세요" },
+    booking: "person",
+    labels: { slot: "디자이너", request: "시술·케어", requestExample: "컷 + 두피 클리닉", cautionExample: "두피 민감성", menu: "시술", noteExample: "앞머리는 자르지 말아 주세요" },
   },
   realestate: {
     name: "부동산",
     turnMin: 60,
+    booking: "floor",
     labels: { slot: "상담석", request: "상담·임장", requestExample: "전세 매물 3건 브리핑", cautionExample: "특약 사전 안내 필요", menu: "상담", noteExample: "주차되는 곳 위주로 보고 싶어요" },
   },
   pcbang: {
     name: "PC방",
     turnMin: 120,
+    booking: "floor",
     labels: { slot: "좌석", request: "먹거리·좌석 요청", requestExample: "짜파구리 세트 1", cautionExample: "22시 청소년 퇴장 확인", menu: "요금·먹거리", noteExample: "창가 쪽 자리면 좋겠어요" },
   },
   coworking: {
     name: "코워킹",
     turnMin: 120,
+    booking: "floor",
     labels: { slot: "좌석·미팅룸", request: "공간 요청", requestExample: "미팅룸 HDMI 케이블", cautionExample: "다음 팀 예약 있음", menu: "이용권", noteExample: "빔프로젝터가 필요해요" },
   },
   other: {
     name: "기타",
     turnMin: 60,
+    booking: "floor",
     labels: { slot: "자리", request: "요청", requestExample: "요청 내용", cautionExample: "주의할 점", menu: "메뉴", noteExample: "조용한 자리면 좋겠어요" },
   },
 };

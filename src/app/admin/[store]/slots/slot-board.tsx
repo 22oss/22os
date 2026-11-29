@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { KINDS } from "@/domain/business";
 import { occupant, openRequests, REQUEST_LABEL, SLOT_LABEL, type Ops, type Slot } from "@/domain/ops";
 import * as cls from "@/ui/classes";
 import { fromNow, hhmm } from "@/ui/format";
@@ -9,7 +10,9 @@ import { useDispatch, useOps } from "@/ui/store";
 import { FloorPlan } from "@/ui/floor-plan";
 
 export function SlotBoard() {
-  const { ops, now, labels } = useOps();
+  const { ops, business, now, labels } = useOps();
+  // 사람을 고르는 업종(미용실 등)에서는 예약 단위가 사람이라 한 번에 한 손님만 받는다
+  const person = business ? KINDS[business.kind].booking === "person" : false;
   const dispatch = useDispatch();
   const [adding, setAdding] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -62,7 +65,7 @@ export function SlotBoard() {
               const form = e.currentTarget;
               const f = new FormData(form);
               const name = String(f.get("name") ?? "");
-              if (dispatch({ type: "add_slot", id: crypto.randomUUID(), name, capacity: Number(f.get("capacity")) }, `${name}을(를) 추가했습니다.`)) {
+              if (dispatch({ type: "add_slot", id: crypto.randomUUID(), name, capacity: Number(f.get("capacity")), note: String(f.get("note") ?? "") }, `${name}을(를) 추가했습니다.`)) {
                 form.reset();
                 // 첫 자리를 넣은 뒤에도 이어서 추가할 수 있게 입력란을 열어 둔다
                 setAdding(true);
@@ -71,17 +74,25 @@ export function SlotBoard() {
           >
             {ops.slots.length === 0 && (
               <p className="text-sm font-semibold tablet:col-span-3">
-                아직 등록한 {labels.slot}이(가) 없습니다. 이름과 수용 인원을 넣어 추가하세요.
+                아직 등록한 {labels.slot}이(가) 없습니다. 이름을 넣어 추가하세요.
               </p>
             )}
             <label className="flex flex-col gap-1 text-sm">
               <span className="text-muted">이름</span>
-              <input name="name" required maxLength={12} placeholder="예: A-1" className={cls.field} />
+              <input name="name" required maxLength={12} placeholder={person ? "예: 지수 디자이너" : "예: A-1"} className={cls.field} />
             </label>
-            <label className="flex flex-col gap-1 text-sm">
-              <span className="text-muted">수용 인원</span>
-              <input name="capacity" type="number" inputMode="numeric" min={1} max={99} defaultValue={2} required className={cls.field} />
-            </label>
+            {person ? (
+              <label className="flex flex-col gap-1 text-sm">
+                <input type="hidden" name="capacity" value="1" />
+                <span className="text-muted">전문 분야 (선택)</span>
+                <input name="note" maxLength={20} placeholder="예: 컷, 펌" className={cls.field} />
+              </label>
+            ) : (
+              <label className="flex flex-col gap-1 text-sm">
+                <span className="text-muted">수용 인원</span>
+                <input name="capacity" type="number" inputMode="numeric" min={1} max={99} defaultValue={2} required className={cls.field} />
+              </label>
+            )}
             <button type="submit" className={cls.primary}>
               추가
             </button>
