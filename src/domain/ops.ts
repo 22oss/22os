@@ -24,6 +24,8 @@ export type Visit = {
   scheduledAt?: number;
   status: VisitStatus;
   slotId: string | null;
+  /** 손님이 예약하면서 고른 자리. 도착 전에는 자리를 홀드하지 않고 이 값만 기억해 둔다. */
+  wantSlotId?: string;
   arrivedAt?: number;
   seatedAt?: number;
   leftAt?: number;
@@ -83,6 +85,7 @@ export type Command =
       phone?: string;
       note?: string;
       caution?: string;
+      wantSlotId?: string;
     }
   | {
       type: "mark_late" | "confirm_arrival" | "mark_no_show" | "cancel_visit";
@@ -185,10 +188,11 @@ function holdsFrom(v: Visit): number | undefined {
 }
 
 /**
- * 자리 수 기준 시간대 예약: 그 시각에 그 인원이 앉을 수 있는 남은 자리 수.
+ * 그 시각의 자리 사정 (자리 수 기준 시간대 예약).
  * 예약 한 건(또는 지금 이용 중인 손님)은 turnMin 동안 자리 하나를 차지한다.
+ * free는 아무도 정해 두지 않은 자리, waiting은 자리를 정하지 않은 채 겹치는 예약들의 인원(많은 순)이다.
  */
-export function openSlots(ops: Ops, at: number, partySize: number, turnMin: number, now: number): number {
+function layoutAt(ops: Ops, at: number, turnMin: number, now: number) {
   const turn = turnMin * 60_000;
   // 지금 이용 불가인 자리는 같은 날의 예약에서만 뺀다
   const usable = ops.slots.filter((s) => !(s.status === "blocked" && dayStart(at) === dayStart(now)));
@@ -196,19 +200,49 @@ export function openSlots(ops: Ops, at: number, partySize: number, turnMin: numb
     const from = holdsFrom(v);
     return from !== undefined && from < at + turn && at < from + turn;
   });
-  // 자리가 정해진 손님은 그 자리를 뺀다
-  const taken = (v: Visit) => usable.some((s) => s.id === v.slotId);
-  const free = usable
-    .filter((s) => !holding.some((v) => v.slotId === s.id))
-    .map((s) => s.capacity)
-    .sort((a, b) => a - b);
-  // 나머지는 인원이 많은 순서로, 들어갈 수 있는 가장 작은 자리에 채운다. 맞는 자리가 없으면 가장 큰 자리를 쓴 것으로 본다.
-  const waiting = holding.filter((v) => !taken(v)).map((v) => v.partySize).sort((a, b) => b - a);
+  // 배정됐거나 손님이 고른 자리가 있으면 그 자리를 차지한 것으로 본다
+  const seatOf = (v: Visit) => v.slotId ?? v.wantSlotId;
+  const free = usable.filter((s) => !holding.some((v) => seatOf(v) === s.id));
+  const waiting = holding
+    .filter((v) => !usable.some((s) => s.id === seatOf(v)))
+    .map((v) => v.partySize)
+    .sort((a, b) => b - a);
+  return { free, waiting };
+}
+
+/** 자리를 정하지 않은 예약을 들어갈 수 있는 가장 작은 자리에 채운다. 맞는 자리가 없으면 가장 큰 자리를 쓴 것으로 본다. */
+function fill(capacities: number[], waiting: number[]) {
+  const left = [...capacities].sort((a, b) => a - b);
+  let unplaced = 0;
   for (const size of waiting) {
-    const i = free.findIndex((capacity) => capacity >= size);
-    free.splice(i === -1 ? free.length - 1 : i, 1);
+    const i = left.findIndex((capacity) => capacity >= size);
+    if (i === -1) {
+      unplaced++;
+      left.pop();
+    } else left.splice(i, 1);
   }
-  return free.filter((capacity) => capacity >= partySize).length;
+  return { left, unplaced };
+}
+
+const capacityOf = (s: Slot) => s.capacity;
+
+/** 그 시각에 그 인원이 앉을 수 있는 남은 자리 수 */
+export function openSlots(ops: Ops, at: number, partySize: number, turnMin: number, now: number): number {
+  const { free, waiting } = layoutAt(ops, at, turnMin, now);
+  return fill(free.map(capacityOf), waiting).left.filter((capacity) => capacity >= partySize).length;
+}
+
+/** 그 시각에 그 인원이 직접 고를 수 있는 자리. 그 자리를 내줘도 이미 받은 예약들이 앉을 자리가 모자라지 않아야 한다. */
+export function openSlotIds(ops: Ops, at: number, partySize: number, turnMin: number, now: number): string[] {
+  const { free, waiting } = layoutAt(ops, at, turnMin, now);
+  const base = fill(free.map(capacityOf), waiting);
+  return free
+    .filter((s) => {
+      if (s.capacity < partySize) return false;
+      const without = fill(free.filter((x) => x !== s).map(capacityOf), waiting);
+      return without.unplaced === base.unplaced && without.left.length === base.left.length - 1;
+    })
+    .map((s) => s.id);
 }
 
 export function applyCommand(ops: Ops, cmd: Command, now: number): Result {
@@ -246,6 +280,7 @@ function run(d: Ops, cmd: Command, now: number): string | null {
       const walkIn = cmd.source === "walk_in";
       if (!walkIn && cmd.scheduledAt == null) return "예약 시간을 입력하세요.";
       if (!walkIn && !cmd.name.trim()) return "예약자 이름을 입력하세요.";
+      if (cmd.wantSlotId && !slot(cmd.wantSlotId)) return "자리를 찾을 수 없습니다.";
       d.visits.push({
         id: cmd.id,
         source: cmd.source,
@@ -257,6 +292,7 @@ function run(d: Ops, cmd: Command, now: number): string | null {
         scheduledAt: cmd.scheduledAt,
         status: walkIn ? "arrived" : "expected",
         slotId: null,
+        wantSlotId: cmd.wantSlotId,
         arrivedAt: walkIn ? now : undefined,
       });
       return null;

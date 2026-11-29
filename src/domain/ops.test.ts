@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { applyCommand, DELAY_MIN, isDelayed, occupant, openRequests, openSlots, type Command, type Ops } from "./ops.ts";
+import { applyCommand, DELAY_MIN, isDelayed, occupant, openRequests, openSlotIds, openSlots, type Command, type Ops } from "./ops.ts";
 import { bookingTimes, checkReview, dayStart, ratingOf } from "./business.ts";
 import { emptyOps, sampleBanners, sampleOps, samplePlatform } from "./sample.ts";
 
@@ -246,6 +246,32 @@ test("자리 수 기준 시간대 예약: 겹치는 예약만큼 자리가 줄�
   ops = ok(ops, { type: "block_slot", slotId: "a", reason: "수리" });
   assert.equal(openSlots(ops, NOW + 60 * MIN, 2, 90, NOW), 2);
   assert.equal(openSlots(ops, T + 300 * MIN, 2, 90, NOW), 3);
+});
+
+test("손님이 고를 수 있는 자리: 다른 손님이 고른 자리와, 내주면 기존 예약이 앉지 못하게 되는 자리는 빠진다", () => {
+  const T = NOW + 24 * 3_600_000;
+  let ops = emptyOps();
+  for (const [id, capacity] of [["a", 2], ["b", 2], ["c", 4]] as const) ops = ok(ops, { type: "add_slot", id, name: id, capacity });
+  assert.deepEqual(openSlotIds(ops, T, 2, 90, NOW), ["a", "b", "c"]);
+  assert.deepEqual(openSlotIds(ops, T, 3, 90, NOW), ["c"]);
+
+  // 자리를 고른 예약은 그 자리를 막지만, 자리 상태는 그대로다 (오늘 손님을 받는 데 지장이 없다)
+  ops = ok(ops, { type: "add_visit", id: "v1", source: "reservation", name: "하늘", partySize: 2, scheduledAt: T, wantSlotId: "a" });
+  assert.equal(visitOf(ops, "v1").wantSlotId, "a");
+  assert.equal(slotOf(ops, "a").status, "available");
+  assert.equal(occupant(ops, "a"), null);
+  assert.deepEqual(openSlotIds(ops, T, 2, 90, NOW), ["b", "c"]);
+  assert.deepEqual(openSlotIds(ops, T + 90 * 60_000, 2, 90, NOW), ["a", "b", "c"]);
+
+  // 자리를 고르지 않은 네 명 예약이 있으면 4인석은 그 팀 몫이라 두 명이 고를 수 없다
+  ops = ok(ops, { type: "add_visit", id: "v2", source: "reservation", name: "도윤", partySize: 4, scheduledAt: T });
+  assert.deepEqual(openSlotIds(ops, T, 2, 90, NOW), ["b"]);
+  assert.equal(openSlots(ops, T, 2, 90, NOW), 1);
+  rejected(ops, { type: "add_visit", id: "v3", source: "reservation", name: "지안", partySize: 2, scheduledAt: T, wantSlotId: "없는 자리" });
+
+  // 직원이 고른 자리에 배정하면 평소처럼 홀드된다
+  ops = ok(ops, { type: "assign_slot", visitId: "v1", slotId: "a" });
+  assert.equal(slotOf(ops, "a").status, "held");
 });
 
 test("예시 업체들의 데이터는 서로 일관된다", () => {

@@ -3,8 +3,9 @@
 import { useState } from "react";
 import Link from "next/link";
 import { bookingTimes, dayStart, KINDS } from "@/domain/business";
-import { openSlots } from "@/domain/ops";
+import { openSlotIds, openSlots, type Ops } from "@/domain/ops";
 import * as cls from "@/ui/classes";
+import { FloorPlan } from "@/ui/floor-plan";
 import { hhmm, monthDay, weekday } from "@/ui/format";
 import { book, usePlatform, type Entry } from "@/ui/store";
 
@@ -13,7 +14,7 @@ const pick = "min-h-11 rounded-xl border text-sm font-semibold tabular-nums";
 const pickOn = "border-brand bg-brand text-white";
 const pickOff = "border-line bg-white";
 
-/** 날짜, 시간, 인원을 고르고 예약한다 */
+/** 날짜, 인원, 시간을 고르고, 원하면 배치도에서 자리까지 골라 예약한다 */
 export function Booking({ entry, className = "" }: { entry: Entry; className?: string }) {
   const { now } = usePlatform();
   const b = entry.business;
@@ -21,6 +22,7 @@ export function Booking({ entry, className = "" }: { entry: Entry; className?: s
   const [picked, setPicked] = useState<number | null>(null);
   const [party, setParty] = useState(2);
   const [booked, setBooked] = useState(false);
+  const [wanted, setWanted] = useState<string | null>(null);
 
   const date = dayStart(now) + day * DAY;
   const { turnMin, labels } = KINDS[b.kind];
@@ -29,6 +31,16 @@ export function Booking({ entry, className = "" }: { entry: Entry; className?: s
   const fits = entry.ops.slots.some((slot) => slot.capacity >= party);
   // 고른 뒤에 그 시각이 지나갔거나 마감됐으면 고르지 않은 것으로 본다
   const time = picked !== null && times.some((x) => x.t === picked && x.left > 0) ? picked : null;
+
+  // 고른 시간에 이 인원이 직접 고를 수 있는 자리. 다른 손님의 정보는 빼고 고를 수 있는지만 배치도에 넘긴다.
+  const open = time === null ? [] : openSlotIds(entry.ops, time, party, turnMin, now);
+  const plan: Ops = {
+    floor: entry.ops.floor,
+    visits: [],
+    requests: [],
+    slots: entry.ops.slots.map(({ id, name, capacity, layout }) => ({ id, name, capacity, layout, status: open.includes(id) ? "available" : "blocked" })),
+  };
+  const seat = entry.ops.slots.find((slot) => slot.id === wanted && open.includes(slot.id)) ?? null;
 
   return (
     <section id="book" aria-labelledby="book-title" className={`flex flex-col gap-4 rounded-3xl border border-line bg-white p-5 ${className}`}>
@@ -107,6 +119,25 @@ export function Booking({ entry, className = "" }: { entry: Entry; className?: s
         </>
       )}
 
+      {time !== null && !booked && open.length > 0 && (
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-sm font-semibold">{labels.slot} 고르기 (선택)</span>
+            {seat && (
+              <button type="button" className="text-sm font-semibold text-muted underline underline-offset-4" onClick={() => setWanted(null)}>
+                고르지 않기
+              </button>
+            )}
+          </div>
+          <FloorPlan ops={plan} now={now} selectedId={seat?.id ?? null} onSelect={setWanted} selectable={(slot) => slot.status === "available"} />
+          <p className="text-xs text-muted" role="status">
+            {seat
+              ? `${seat.name}(${seat.capacity}인석)을(를) 골랐습니다.`
+              : `원하는 ${labels.slot}을(를) 누르세요. 고르지 않으면 가게에서 정해 드립니다.`}
+          </p>
+        </div>
+      )}
+
       {booked ? (
         <div className="flex flex-col gap-3 rounded-2xl bg-brand-soft p-4">
           <p className="font-semibold text-brand">예약했습니다.</p>
@@ -123,8 +154,9 @@ export function Booking({ entry, className = "" }: { entry: Entry; className?: s
             if (time === null) return;
             const f = new FormData(e.currentTarget);
             const text = (k: string) => String(f.get(k) ?? "");
-            if (book(b.id, { name: text("name"), partySize: party, scheduledAt: time, phone: text("phone"), note: text("note"), caution: text("caution") })) {
+            if (book(b.id, { name: text("name"), partySize: party, scheduledAt: time, phone: text("phone"), note: text("note"), caution: text("caution"), wantSlotId: seat?.id })) {
               setPicked(null);
+              setWanted(null);
               setBooked(true);
             }
           }}
