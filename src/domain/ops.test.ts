@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { applyCommand, DELAY_MIN, isDelayed, occupant, openRequests, openSlotIds, openSlots, type Command, type Ops } from "./ops.ts";
+import { applyCommand, DELAY_MIN, isDelayed, bookingClosed, occupant, openRequests, openSlotIds, openSlots, type Command, type Ops } from "./ops.ts";
 import { bookingTimes, checkMenuItem, checkReview, dayStart, ratingOf } from "./business.ts";
 import { emptyOps, sampleBanners, sampleOps, samplePlatform } from "./sample.ts";
 import { summarize } from "./summary.ts";
@@ -348,6 +348,29 @@ test("결산: 오늘의 예약과 결과, 다가오는 7일, 미리 고른 메�
     { name: "볶음밥", qty: 1, amount: 3000 },
   ]);
   assert.equal(s.orders.total, 68000);
+});
+
+test("붐빌 때 오늘의 앱 예약을 막고 다시 열 수 있다. 내일 이후와 직원이 넣는 예약은 그대로다", () => {
+  const DAY = 24 * 3_600_000;
+  const entry = samplePlatform(NOW).find((e) => e.business.id === "ongi")!;
+  const later = NOW + 3 * 3_600_000; // 같은 날 오후
+  assert.ok(openSlots(entry.ops, later, 2, 90, NOW) > 0);
+  rejected(entry.ops, { type: "open_booking" });
+
+  let ops = ok(entry.ops, { type: "close_booking" });
+  assert.equal(bookingClosed(ops, NOW), true);
+  assert.equal(openSlots(ops, later, 2, 90, NOW), 0);
+  assert.deepEqual(openSlotIds(ops, later, 2, 90, NOW), []);
+  assert.ok(openSlots(ops, later + DAY, 2, 90, NOW) > 0);
+  rejected(ops, { type: "close_booking" });
+  // 직원은 막아 둔 날에도 전화 예약을 넣을 수 있다
+  ops = ok(ops, { type: "add_visit", id: "p1", source: "reservation", name: "전화 예약", partySize: 2, scheduledAt: later });
+  // 날이 바뀌면 저절로 풀린다
+  assert.equal(bookingClosed(ops, NOW + DAY), false);
+  assert.ok(openSlots(ops, later + DAY, 2, 90, NOW + DAY) > 0);
+
+  ops = ok(ops, { type: "open_booking" });
+  assert.ok(openSlots(ops, later, 2, 90, NOW) > 0);
 });
 
 test("예시 업체들의 데이터는 서로 일관된다", () => {

@@ -80,6 +80,8 @@ export type Ops = {
   slots: Slot[];
   requests: Request[];
   floor: { w: number; h: number; fixtures: Fixture[] };
+  /** 이 날(한국 시간 0시)의 앱 예약을 막아 두었다. 붐빌 때 쓰고, 날이 바뀌면 저절로 풀린다. */
+  bookingClosedDay?: number;
 };
 
 export type Command =
@@ -130,7 +132,8 @@ export type Command =
         | "check_request";
       requestId: string;
     }
-  | { type: "set_deferred"; requestId: string; deferred: boolean };
+  | { type: "set_deferred"; requestId: string; deferred: boolean }
+  | { type: "close_booking" | "open_booking" };
 
 export type Result = { ok: true; ops: Ops } | { ok: false; error: string };
 
@@ -188,6 +191,9 @@ export function isDelayed(r: Request, now: number): boolean {
   return false;
 }
 
+/** 그 시각이 속한 날의 앱 예약을 가게가 막아 두었는가 */
+export const bookingClosed = (ops: Ops, at: number) => ops.bookingClosedDay !== undefined && dayStart(at) === ops.bookingClosedDay;
+
 /** 손님이 자리를 차지하기 시작하는 시각. 끝난 방문은 자리를 차지하지 않는다. */
 function holdsFrom(v: Visit): number | undefined {
   if (v.status === "seated") return v.seatedAt;
@@ -237,12 +243,14 @@ const capacityOf = (s: Slot) => s.capacity;
 
 /** 그 시각에 그 인원이 앉을 수 있는 남은 자리 수 */
 export function openSlots(ops: Ops, at: number, partySize: number, turnMin: number, now: number): number {
+  if (bookingClosed(ops, at)) return 0;
   const { free, waiting } = layoutAt(ops, at, turnMin, now);
   return fill(free.map(capacityOf), waiting).left.filter((capacity) => capacity >= partySize).length;
 }
 
 /** 그 시각에 그 인원이 직접 고를 수 있는 자리. 그 자리를 내줘도 이미 받은 예약들이 앉을 자리가 모자라지 않아야 한다. */
 export function openSlotIds(ops: Ops, at: number, partySize: number, turnMin: number, now: number): string[] {
+  if (bookingClosed(ops, at)) return [];
   const { free, waiting } = layoutAt(ops, at, turnMin, now);
   const base = fill(free.map(capacityOf), waiting);
   return free
@@ -496,6 +504,18 @@ function run(d: Ops, cmd: Command, now: number): string | null {
       const r = request(cmd.requestId);
       if (!r?.check) return "필수 확인이 걸린 요청이 아닙니다.";
       r.check.checkedAt = now;
+      return null;
+    }
+
+    case "close_booking": {
+      if (bookingClosed(d, now)) return "오늘 예약은 이미 막아 두었습니다.";
+      d.bookingClosedDay = dayStart(now);
+      return null;
+    }
+
+    case "open_booking": {
+      if (!bookingClosed(d, now)) return "오늘 예약은 열려 있습니다.";
+      delete d.bookingClosedDay;
       return null;
     }
 

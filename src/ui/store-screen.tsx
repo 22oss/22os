@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { KINDS } from "@/domain/business";
+import { bookingClosed } from "@/domain/ops";
 import * as cls from "./classes";
-import { BusinessId, useOps } from "./store";
+import { BusinessId, useDispatch, useOps } from "./store";
 import { Tabs, type TabKey } from "./tabs";
 
 /** 업체 하나의 화면 틀: 업체 이름, 화면 탭, 그 아래 내용. 모든 업종이 같은 틀을 쓴다. */
@@ -16,7 +17,9 @@ export function StoreScreen({ storeId, tab, children }: { storeId: string; tab: 
 }
 
 function Frame({ tab, children }: { tab: TabKey; children: React.ReactNode }) {
-  const { business, ready } = useOps();
+  const { business, ops, now, ready } = useOps();
+  const dispatch = useDispatch();
+  const closed = ops ? bookingClosed(ops, now) : false;
   if (!ready) return <p className={`${cls.card} p-8 text-center text-sm text-muted`}>불러오는 중입니다.</p>;
   if (!business)
     return (
@@ -38,8 +41,22 @@ function Frame({ tab, children }: { tab: TabKey; children: React.ReactNode }) {
           <span className="rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-semibold text-brand">
             {KINDS[business.kind].name}
           </span>
+          {closed && <span className="rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-semibold text-red-700">오늘 앱 예약 막힘</span>}
         </div>
-        <div className="flex gap-4 text-sm font-semibold text-muted">
+        <div className="flex flex-wrap items-center gap-4 text-sm font-semibold text-muted">
+          {/* 붐빌 때 오늘의 앱 예약만 막는다. 직원이 직접 넣는 예약과 내일 이후의 예약은 그대로 받는다. */}
+          <button
+            type="button"
+            className={closed ? cls.primary : cls.plain}
+            onClick={() =>
+              dispatch(
+                { type: closed ? "open_booking" : "close_booking" },
+                closed ? "오늘 앱 예약을 다시 열었습니다." : "오늘 앱 예약을 막았습니다. 내일은 저절로 다시 열립니다.",
+              )
+            }
+          >
+            {closed ? "오늘 예약 다시 열기" : "오늘 예약 막기"}
+          </button>
           <Link href={`/store/${business.id}`} className="underline underline-offset-4">
             손님 화면에서 보기
           </Link>
