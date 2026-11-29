@@ -19,11 +19,6 @@
     "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
 }
 
-html {
-  /* 끌어내렸을 때 브라우저가 페이지를 통째로 다시 불러오지 않게 한다. 새로 고침은 PullToRefresh가 맡는다. */
-  overscroll-behavior-y: contain;
-}
-
 body {
   background: #fff;
   color: var(--color-ink);

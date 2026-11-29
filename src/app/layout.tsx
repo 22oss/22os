@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import { PullToRefresh } from "@/ui/pull-to-refresh";
 import { Toast } from "@/ui/toast";
 import "./globals.css";
 
@@ -19,7 +18,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ko" className="h-full antialiased">
       <body className="min-h-full font-sans">
-        <PullToRefresh />
         {children}
         <Toast />
       </body>
