@@ -6,7 +6,8 @@ import { findMenu, KINDS } from "@/domain/business";
 import * as cls from "@/ui/classes";
 import { won } from "@/ui/format";
 import { Icon } from "@/ui/icons";
-import { Cover, Loading, MenuSearch, RatingLine, SaveButton, Tags } from "@/ui/shop";
+import { menuRanks } from "@/domain/summary";
+import { Cover, Loading, MenuSearch, PopularBadge, RatingLine, SaveButton, Tags } from "@/ui/shop";
 import { usePlatform } from "@/ui/store";
 import { Booking } from "./booking";
 import { Reviews } from "./reviews";
@@ -49,6 +50,7 @@ export function StorePage({ id }: { id: string }) {
   const b = entry.business;
   const label = KINDS[b.kind].labels.menu;
   const found = findMenu(b.menu, q);
+  const ranks = menuRanks(b.menu, entry.ops.visits);
   const tabs: { key: Tab; text: string }[] = [
     ...(wide ? [] : [{ key: "book" as const, text: "예약" }]),
     ...(b.menu.length > 0 ? [{ key: "menu" as const, text: label }] : []),
@@ -117,6 +119,7 @@ export function StorePage({ id }: { id: string }) {
               <li key={m.id} className="flex items-baseline justify-between gap-3 px-4 py-3">
                 <span className="min-w-0">
                   <span className="font-semibold">{m.name}</span>
+                  <PopularBadge rank={ranks[m.id]} popular={m.popular} />
                   {m.note && <span className="ml-2 text-sm text-muted">{m.note}</span>}
                 </span>
                 <span className="shrink-0 font-semibold tabular-nums">{won(m.price)}</span>

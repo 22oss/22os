@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { applyCommand, DELAY_MIN, isDelayed, bookingClosed, occupant, openRequests, openSlotIds, openSlots, type Command, type Ops } from "./ops.ts";
 import { bookingTimes, checkMenuItem, checkReview, dayStart, KINDS, ratingOf } from "./business.ts";
 import { emptyOps, sampleBanners, sampleOps, samplePlatform } from "./sample.ts";
-import { summarize } from "./summary.ts";
+import { menuRanks, menuSales, summarize } from "./summary.ts";
 
 const NOW = 1_000_000_000_000;
 const slotOf = (ops: Ops, id: string) => ops.slots.find((s) => s.id === id)!;
@@ -472,4 +472,22 @@ test("상관없음으로 예약할 때 자동으로 정한 사람은 손님이 �
   assert.equal(add({ wantSlotId: "s1" }).wantAuto, undefined);
   // 정해 둔 사람이 없으면 표시도 없다
   assert.equal(add({ wantAuto: true }).wantAuto, undefined);
+});
+
+test("인기 순위: 판매량이 많은 순서로 3위까지. 미리 고른 수량을 더하고, 취소한 예약과 하나도 안 팔린 메뉴는 뺀다", () => {
+  const menu = [
+    { id: "m1", name: "닭갈비", price: 13000, sold: 10 },
+    { id: "m2", name: "볶음밥", price: 3000, sold: 10 },
+    { id: "m3", name: "막국수", price: 9000, sold: 4 },
+    { id: "m4", name: "계란찜", price: 4000, sold: 3 },
+    { id: "m5", name: "사이다", price: 2000 },
+  ];
+  // 수량이 같으면 메뉴에 올린 순서
+  assert.deepEqual(menuRanks(menu, []), { m1: 1, m2: 2, m3: 3 });
+  let ops = ok(emptyOps(), { type: "add_visit", id: "a", source: "reservation", name: "하늘", partySize: 2, scheduledAt: NOW, order: [{ name: "계란찜", qty: 2 }, { name: "볶음밥", qty: 1 }] });
+  ops = ok(ops, { type: "add_visit", id: "b", source: "reservation", name: "도윤", partySize: 2, scheduledAt: NOW, order: [{ name: "막국수", qty: 9 }] });
+  ops = ok(ops, { type: "cancel_visit", visitId: "b" });
+  assert.deepEqual(menuSales(menu, ops.visits), { m1: 10, m2: 11, m3: 4, m4: 5, m5: 0 });
+  assert.deepEqual(menuRanks(menu, ops.visits), { m2: 1, m1: 2, m4: 3 });
+  assert.deepEqual(menuRanks([{ id: "x", name: "새 메뉴", price: 0 }], []), {});
 });

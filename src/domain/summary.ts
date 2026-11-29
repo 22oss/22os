@@ -1,11 +1,25 @@
 // 결산: 결제는 없지만, 예약이 몇 건 몇 명 들어왔고 어떻게 끝났는지를 센다.
-import { dayStart } from "./business.ts";
+import { dayStart, type MenuItem } from "./business.ts";
 import { isDelayed, type Ops, type Visit } from "./ops.ts";
 
 const DAY = 24 * 3_600_000;
 const tally = (list: Visit[]) => ({ count: list.length, people: list.reduce((sum, v) => sum + v.partySize, 0) });
 /** 취소나 노쇼로 끝나지 않은 방문 */
 const alive = (v: Visit) => v.status !== "canceled" && v.status !== "no_show";
+
+/** 그 메뉴가 팔린 수량: 지금까지의 판매량에, 취소·노쇼가 아닌 예약에서 손님이 미리 고른 수량을 더한다 */
+export function menuSales(menu: MenuItem[], visits: Visit[]): Record<string, number> {
+  const ordered = new Map<string, number>();
+  for (const v of visits) if (alive(v)) for (const line of v.order ?? []) ordered.set(line.name, (ordered.get(line.name) ?? 0) + line.qty);
+  return Object.fromEntries(menu.map((m) => [m.id, (m.sold ?? 0) + (ordered.get(m.name) ?? 0)]));
+}
+
+/** 판매량이 많은 순서로 3위까지의 순위(메뉴 id → 1, 2, 3). 하나도 팔리지 않은 것은 순위에 넣지 않고, 수량이 같으면 메뉴에 올린 순서를 따른다. */
+export function menuRanks(menu: MenuItem[], visits: Visit[]): Record<string, number> {
+  const sales = menuSales(menu, visits);
+  const top = menu.filter((m) => sales[m.id] > 0).sort((a, b) => sales[b.id] - sales[a.id]);
+  return Object.fromEntries(top.slice(0, 3).map((m, i) => [m.id, i + 1]));
+}
 
 export function summarize(ops: Ops, now: number) {
   const today = dayStart(now);
