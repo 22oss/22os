@@ -453,3 +453,23 @@ test("예약하면서 고른 기분은 방문에 남는다", () => {
   assert.equal(add(), undefined);
   assert.ok(KINDS.restaurant.moods!.length > 0);
 });
+
+test("결산: 지연된 요청을 오래 기다린 것부터 보여 준다. 보류한 것은 뺀다", () => {
+  const MIN = 60_000;
+  // 예시: r1 진행 중(시작 3분 전), r2 접수됨(2분 전), r3 접수됨·보류(1분 전)
+  const ops = sampleOps(NOW);
+  assert.deepEqual(summarize(ops, NOW).late, []);
+  // 20분 뒤: r1은 시작한 지 23분(기준 15분), r2는 접수한 지 22분(기준 5분)
+  const late = summarize(ops, NOW + 20 * MIN).late;
+  assert.deepEqual(late.map((r) => [r.id, r.slot, r.started]), [["r1", "A-1", true], ["r2", "B-1", false]]);
+  assert.equal(late[0].since, NOW - 3 * MIN);
+  assert.equal(summarize(ops, NOW + 20 * MIN).requests.delayed, 2);
+});
+
+test("상관없음으로 예약할 때 자동으로 정한 사람은 손님이 고른 것과 구분한다", () => {
+  const add = (extra: object) => visitOf(ok(samplePlatform(NOW).find((e) => e.business.id === "gyeol")!.ops, { type: "add_visit", id: "b1", source: "reservation", name: "하늘", partySize: 1, scheduledAt: NOW, ...extra }), "b1");
+  assert.equal(add({ wantSlotId: "s1", wantAuto: true }).wantAuto, true);
+  assert.equal(add({ wantSlotId: "s1" }).wantAuto, undefined);
+  // 정해 둔 사람이 없으면 표시도 없다
+  assert.equal(add({ wantAuto: true }).wantAuto, undefined);
+});

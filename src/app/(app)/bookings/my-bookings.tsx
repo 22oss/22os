@@ -66,7 +66,7 @@ export function MyBookings() {
                 </p>
                 <Bubble from="them">{STATUS[v.status].say}</Bubble>
                 {slot && v.status !== "left" && <p className="text-sm">준비된 자리: {slot.name}</p>}
-                {want && open && <p className="text-sm">고른 자리: {want.name}</p>}
+                {want && open && <p className="text-sm">{v.wantAuto ? `맡을 분: ${want.name}` : `고른 자리: ${want.name}`}</p>}
                 {v.order && <p className="break-words text-sm">미리 고른 것: {orderText(v.order)}</p>}
                 {v.mood && <p className="text-sm">고른 기분: {v.mood}</p>}
                 {v.note && <p className="break-words text-sm text-muted">전한 말: {v.note}</p>}

@@ -144,7 +144,9 @@ function VisitCard({ ops, now, visit: v, onAssign }: { ops: Ops; now: number; vi
             </span>
           )}
           {want && (
-            <span className="rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-semibold text-blue-800">손님이 고른 {labels.slot} {want.name}</span>
+            <span className="rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-semibold text-blue-800">
+              {v.wantAuto ? `자동으로 정한 ${labels.slot} ${want.name}` : `손님이 고른 ${labels.slot} ${want.name}`}
+            </span>
           )}
           {overdue && (
             <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
@@ -192,7 +194,7 @@ function VisitCard({ ops, now, visit: v, onAssign }: { ops: Ops; now: number; vi
               )
             }
           >
-            고른 {want.name} 배정
+            {v.wantAuto ? `${want.name} 배정` : `고른 ${want.name} 배정`}
           </button>
         )}
         {(waiting || v.status === "arrived") && (

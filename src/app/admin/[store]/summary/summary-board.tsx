@@ -5,7 +5,8 @@ import { ratingOf } from "@/domain/business";
 import type { ReviewInsight } from "@/domain/insight";
 import { summarize } from "@/domain/summary";
 import * as cls from "@/ui/classes";
-import { monthDay, weekday, won } from "@/ui/format";
+import Link from "next/link";
+import { fromNow, monthDay, weekday, won } from "@/ui/format";
 import { useOps, usePlatform } from "@/ui/store";
 
 function Tile({ label, value, sub, alert = false }: { label: string; value: string; sub?: string; alert?: boolean }) {
@@ -142,6 +143,32 @@ export function SummaryBoard() {
           <Tile label={`이용 불가 ${labels.slot}`} value={`${s.slots.blocked}`} />
         </dl>
       </section>
+
+      {s.late.length > 0 && (
+        <section aria-labelledby="sum-late" className={`${cls.card} flex flex-col gap-3 border-red-200`}>
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="sum-late" className="text-lg font-bold text-red-700">
+              지연된 {labels.request} {s.late.length}건
+            </h2>
+            <Link href={`/admin/${business.id}/requests`} className="text-sm font-semibold text-muted underline underline-offset-4">
+              {labels.request} 목록에서 처리하기
+            </Link>
+          </div>
+          <ul className="divide-y divide-line">
+            {s.late.map((r) => (
+              <li key={r.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2 text-sm">
+                <span className="min-w-0 break-words">
+                  {r.slot && <b className="mr-2">{r.slot}</b>}
+                  {r.text}
+                </span>
+                <span className="shrink-0 font-semibold tabular-nums text-red-700">
+                  {r.started ? "시작한 지" : "접수한 지"} {fromNow(now, r.since)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section aria-labelledby="sum-week" className={`${cls.card} flex flex-col gap-3`}>
         <div className="flex flex-wrap items-baseline justify-between gap-2">
