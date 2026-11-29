@@ -12,29 +12,36 @@ export type Labels = {
   cautionExample: string;
 };
 
-export const KINDS: Record<BusinessKind, { name: string; labels: Labels }> = {
+/** turnMin: 예약 한 건이 자리를 차지한다고 보는 시간(분). 설정 화면이 생기면 업체별로 바꾼다. */
+export const KINDS: Record<BusinessKind, { name: string; turnMin: number; labels: Labels }> = {
   restaurant: {
     name: "음식점",
+    turnMin: 90,
     labels: { slot: "테이블", request: "주문", requestExample: "닭갈비 2, 볶음밥 1", cautionExample: "갑각류 알레르기" },
   },
   beauty: {
     name: "미용실",
+    turnMin: 60,
     labels: { slot: "시술석", request: "시술·케어", requestExample: "컷 + 두피 클리닉", cautionExample: "두피 민감성" },
   },
   realestate: {
     name: "부동산",
+    turnMin: 60,
     labels: { slot: "상담석", request: "상담·임장", requestExample: "전세 매물 3건 브리핑", cautionExample: "특약 사전 안내 필요" },
   },
   pcbang: {
     name: "PC방",
+    turnMin: 120,
     labels: { slot: "좌석", request: "먹거리·좌석 요청", requestExample: "짜파구리 세트 1", cautionExample: "22시 청소년 퇴장 확인" },
   },
   coworking: {
     name: "코워킹",
+    turnMin: 120,
     labels: { slot: "좌석·미팅룸", request: "공간 요청", requestExample: "미팅룸 HDMI 케이블", cautionExample: "다음 팀 예약 있음" },
   },
   other: {
     name: "기타",
+    turnMin: 60,
     labels: { slot: "자리", request: "요청", requestExample: "요청 내용", cautionExample: "주의할 점" },
   },
 };
@@ -59,6 +66,13 @@ export type Banner = { businessId: string; title: string; text: string };
 export function ratingOf(reviews: Review[]): { avg: number; count: number } {
   const count = reviews.length;
   return { avg: count ? reviews.reduce((sum, r) => sum + r.rating, 0) / count : 0, count };
+}
+
+/** 리뷰를 받아도 되는지. 안 되면 손님에게 보여 줄 이유를 돌려준다. */
+export function checkReview(rating: number, text: string): string | null {
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) return "별점을 골라 주세요.";
+  if (text.trim().length < 5) return "리뷰를 다섯 글자 이상 적어 주세요.";
+  return null;
 }
 
 const HOUR = 3_600_000;

@@ -8,6 +8,7 @@ const TABS: { href: string; label: string; icon: IconName; on: (path: string) =>
   { href: "/", label: "홈", icon: "home", on: (p) => p === "/" },
   { href: "/category/all", label: "둘러보기", icon: "search", on: (p) => p.startsWith("/category") || p.startsWith("/store") },
   { href: "/saved", label: "저장", icon: "heart", on: (p) => p === "/saved" },
+  { href: "/my", label: "내 예약", icon: "calendar", on: (p) => p === "/my" },
 ];
 
 /** 손님 화면의 이동 메뉴. 휴대폰·태블릿은 아래 탭, PC는 위쪽 메뉴로 보인다. */

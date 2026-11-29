@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { applyCommand, DELAY_MIN, isDelayed, occupant, openRequests, type Command, type Ops } from "./ops.ts";
-import { bookingTimes, dayStart, ratingOf } from "./business.ts";
+import { applyCommand, DELAY_MIN, isDelayed, occupant, openRequests, openSlots, type Command, type Ops } from "./ops.ts";
+import { bookingTimes, checkReview, dayStart, ratingOf } from "./business.ts";
 import { emptyOps, sampleBanners, sampleOps, samplePlatform } from "./sample.ts";
 
 const NOW = 1_000_000_000_000;
@@ -185,6 +185,67 @@ test("평점은 리뷰 별점의 평균이고, 리뷰가 없으면 0이다", () 
   const r = (rating: number) => ({ id: "x", name: "n", rating, text: "t", createdAt: NOW });
   assert.deepEqual(ratingOf([r(5), r(4), r(3)]), { avg: 4, count: 3 });
   assert.deepEqual(ratingOf([]), { avg: 0, count: 0 });
+});
+
+test("리뷰는 별점 1~5와 다섯 글자 이상의 글이 있어야 받는다", () => {
+  assert.equal(checkReview(5, "자리가 편했어요"), null);
+  assert.ok(checkReview(0, "자리가 편했어요"));
+  assert.ok(checkReview(6, "자리가 편했어요"));
+  assert.ok(checkReview(4.5, "자리가 편했어요"));
+  assert.ok(checkReview(4, "  좋아요  "));
+});
+
+test("손님이 앱에서 넣은 예약은 그 업체의 방문 목록에 방문 예정으로 들어간다", () => {
+  const entry = samplePlatform(NOW).find((e) => e.business.id === "ongi")!;
+  const at = bookingTimes(entry.business.hours, NOW + 24 * 3_600_000, NOW)[0];
+  let ops = ok(entry.ops, { type: "add_visit", id: "b1", source: "reservation", name: "하늘", partySize: 2, scheduledAt: at, caution: "땅콩 알레르기" });
+  assert.equal(visitOf(ops, "b1").status, "expected");
+  assert.equal(visitOf(ops, "b1").scheduledAt, at);
+  // 손님이 취소하면 관리자 화면에서도 취소로 보인다
+  ops = ok(ops, { type: "cancel_visit", visitId: "b1" });
+  assert.equal(visitOf(ops, "b1").status, "canceled");
+});
+
+test("자리 수 기준 시간대 예약: 겹치는 예약만큼 자리가 줄고, 다 차면 마감된다", () => {
+  const MIN = 60_000;
+  const T = NOW + 24 * 60 * MIN; // 다음 날
+  const book = (ops: Ops, id: string, partySize: number, scheduledAt: number) =>
+    ok(ops, { type: "add_visit", id, source: "reservation", name: id, partySize, scheduledAt });
+  let ops = emptyOps();
+  for (const [id, capacity] of [["a", 2], ["b", 2], ["c", 4]] as const) ops = ok(ops, { type: "add_slot", id, name: id, capacity });
+
+  assert.equal(openSlots(ops, T, 2, 90, NOW), 3);
+  assert.equal(openSlots(ops, T, 4, 90, NOW), 1);
+  assert.equal(openSlots(ops, T, 5, 90, NOW), 0);
+
+  // 두 명 예약은 2인석을 먼저 쓰므로 4인석은 남는다
+  ops = book(ops, "v1", 2, T);
+  assert.equal(openSlots(ops, T, 2, 90, NOW), 2);
+  assert.equal(openSlots(ops, T, 4, 90, NOW), 1);
+
+  // 60분 뒤의 네 명 예약은 이용 시간(90분)이 겹쳐 4인석을 막는다
+  ops = book(ops, "v2", 4, T + 60 * MIN);
+  assert.equal(openSlots(ops, T, 4, 90, NOW), 0);
+  assert.equal(openSlots(ops, T, 2, 90, NOW), 1);
+  // 90분 떨어진 시각은 겹치지 않는다
+  assert.equal(openSlots(ops, T - 90 * MIN, 2, 90, NOW), 3);
+  assert.equal(openSlots(ops, T + 150 * MIN, 4, 90, NOW), 1);
+
+  ops = book(ops, "v3", 2, T);
+  assert.equal(openSlots(ops, T, 2, 90, NOW), 0);
+  // 취소하면 다시 열린다
+  ops = ok(ops, { type: "cancel_visit", visitId: "v3" });
+  assert.equal(openSlots(ops, T, 2, 90, NOW), 1);
+
+  // 자리를 홀드한 예약은 인원과 상관없이 그 자리를 막는다
+  ops = ok(ops, { type: "assign_slot", visitId: "v1", slotId: "c" });
+  assert.equal(openSlots(ops, T - 60 * MIN, 4, 90, NOW), 0);
+  assert.equal(openSlots(ops, T - 60 * MIN, 2, 90, NOW), 2);
+
+  // 지금 이용 불가인 자리는 같은 날 예약에서만 빠진다
+  ops = ok(ops, { type: "block_slot", slotId: "a", reason: "수리" });
+  assert.equal(openSlots(ops, NOW + 60 * MIN, 2, 90, NOW), 2);
+  assert.equal(openSlots(ops, T + 300 * MIN, 2, 90, NOW), 3);
 });
 
 test("예시 업체들의 데이터는 서로 일관된다", () => {

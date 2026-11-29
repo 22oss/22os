@@ -4,8 +4,8 @@
 // 지금은 브라우저 메모리의 예시 데이터이고, Supabase를 붙이면 이 파일만
 // 서버 API 호출과 실시간 구독으로 바꾼다.
 import { createContext, useCallback, useContext, useSyncExternalStore } from "react";
-import { KINDS, type Banner, type Business, type BusinessKind, type Labels, type Review } from "@/domain/business";
-import { applyCommand, type Command, type Ops } from "@/domain/ops";
+import { checkReview, KINDS, type Banner, type Business, type BusinessKind, type Labels, type Review } from "@/domain/business";
+import { applyCommand, openSlots, type Command, type Ops } from "@/domain/ops";
 import { emptyOps, sampleBanners, samplePlatform } from "@/domain/sample";
 
 export type Entry = { business: Business; ops: Ops; reviews: Review[] };
@@ -17,9 +17,11 @@ type Snapshot = {
   banners: Banner[];
   /** 이 손님이 저장한 업체 ID. 로그인이 생기면 계정에 묶는다. */
   saved: string[];
+  /** 이 손님이 넣은 예약. 내용은 그 업체의 방문(visit)에 있다. */
+  bookings: { businessId: string; visitId: string }[];
 };
 
-const EMPTY: Snapshot = { entries: null, now: 0, notice: null, banners: [], saved: [] };
+const EMPTY: Snapshot = { entries: null, now: 0, notice: null, banners: [], saved: [], bookings: [] };
 let snapshot = EMPTY;
 const listeners = new Set<() => void>();
 let clock: ReturnType<typeof setInterval> | undefined;
@@ -100,26 +102,59 @@ export function useOps(): { ops: Ops | null; business: Business | null; labels: 
   };
 }
 
-/** 지금 보고 있는 업체에 동작을 적용하고 결과를 알림으로 보여 준다. 성공하면 true. */
+/** 업체 하나에 동작을 적용하고 결과를 알림으로 보여 준다. 성공하면 true. */
+export function dispatchTo(businessId: string, cmd: Command, done: string): boolean {
+  const entry = snapshot.entries?.find((e) => e.business.id === businessId);
+  if (!entry) return false;
+  const now = Date.now();
+  const result = applyCommand(entry.ops, cmd, now);
+  if (!result.ok) {
+    set({ notice: notify(result.error, true) });
+    return false;
+  }
+  set({
+    entries: snapshot.entries!.map((e) => (e === entry ? { ...e, ops: result.ops } : e)),
+    now,
+    notice: notify(done, false),
+  });
+  return true;
+}
+
+/** 지금 보고 있는 업체에 동작을 적용한다 (관리자 화면) */
 export function useDispatch(): (cmd: Command, done: string) => boolean {
   const id = useContext(BusinessId);
-  return useCallback(
-    (cmd, done) => {
-      const entry = snapshot.entries?.find((e) => e.business.id === id);
-      if (!entry) return false;
-      const now = Date.now();
-      const result = applyCommand(entry.ops, cmd, now);
-      if (!result.ok) {
-        set({ notice: notify(result.error, true) });
-        return false;
-      }
-      set({
-        entries: snapshot.entries!.map((e) => (e === entry ? { ...e, ops: result.ops } : e)),
-        now,
-        notice: notify(done, false),
-      });
-      return true;
-    },
-    [id],
-  );
+  return useCallback((cmd, done) => dispatchTo(id, cmd, done), [id]);
+}
+
+/** 손님이 예약을 넣는다. 그 업체의 방문 목록에 방문 예정으로 들어간다. */
+export function book(
+  businessId: string,
+  visit: { name: string; partySize: number; scheduledAt: number; phone?: string; note?: string; caution?: string },
+): boolean {
+  const entry = snapshot.entries?.find((e) => e.business.id === businessId);
+  if (!entry) return false;
+  // 화면을 보는 사이에 다른 예약이 먼저 들어왔을 수 있다
+  if (openSlots(entry.ops, visit.scheduledAt, visit.partySize, KINDS[entry.business.kind].turnMin, Date.now()) === 0) {
+    set({ notice: notify("그 시간은 예약이 마감되었습니다. 다른 시간을 골라 주세요.", true) });
+    return false;
+  }
+  const visitId = crypto.randomUUID();
+  const ok = dispatchTo(businessId, { type: "add_visit", id: visitId, source: "reservation", ...visit }, "예약했습니다. 내 예약에서 확인할 수 있습니다.");
+  if (ok) set({ bookings: [{ businessId, visitId }, ...snapshot.bookings] });
+  return ok;
+}
+
+/** 손님이 리뷰를 남긴다 */
+export function addReview(businessId: string, name: string, rating: number, text: string): boolean {
+  const error = checkReview(rating, text);
+  if (error || !snapshot.entries) {
+    set({ notice: notify(error ?? "잠시 뒤에 다시 시도해 주세요.", true) });
+    return false;
+  }
+  const review: Review = { id: crypto.randomUUID(), name: name.trim() || "방문 손님", rating, text: text.trim(), createdAt: Date.now() };
+  set({
+    entries: snapshot.entries.map((e) => (e.business.id === businessId ? { ...e, reviews: [review, ...e.reviews] } : e)),
+    notice: notify("리뷰를 등록했습니다.", false),
+  });
+  return true;
 }
