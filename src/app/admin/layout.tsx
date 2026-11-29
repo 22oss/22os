@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { AdminSession } from "@/ui/admin-gate";
+import { Suspense } from "react";
+import { AdminSession, NoticeStrip } from "@/ui/admin-gate";
 import { Logo } from "@/ui/logo";
 
 /** 관리자 화면의 틀: 업체를 운영하는 직원·관리자와 플랫폼 운영자가 쓴다 */
@@ -24,6 +25,10 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
           </Link>
         </div>
       </header>
+      {/* 지금 주소를 미리 알 수 없는 화면에서는 띠 없이 먼저 그린다 */}
+      <Suspense fallback={null}>
+        <NoticeStrip />
+      </Suspense>
       {children}
     </div>
     </div>
