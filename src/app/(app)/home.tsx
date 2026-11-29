@@ -1,5 +1,7 @@
 "use client";
 
+import { useRef } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ratingOf } from "@/domain/business";
@@ -10,6 +12,76 @@ import { usePlatform } from "@/ui/store";
 
 // 검색창 아래의 빠른 답. 예시 업체에서 결과가 나오는 말만 둔다.
 const QUICK = ["성수", "한식", "미용실", "미팅룸"];
+
+// shortcut: 첫 화면 맨 위에 거는 이벤트 배너는 여기에 고정해 둔다. 운영자가 배너를 관리하는 화면이 생기면 DB로 옮긴다.
+// 이미지 안의 글은 휴대폰에서 작아서 읽기 어렵고 화면 낭독기도 읽지 못한다. 그래서 같은 내용을 글로도 적어 두고, 배너를 누르면 보여 준다.
+const EVENT = {
+  src: "/images/event-collab.jpg",
+  credit: "Gemini AI 생성",
+  title: "22OS가 쏜다! 우리 동네 가족매장 특별 콜라보",
+  stores: "미용실 × 정육·식당 × 앵무새 카페",
+  perks: ["앵무새 카페 입장료 무료 (체험 필수)", "달콤한 앵무새 간식 증정", "22OS가 준비한 특별 간식"],
+  steps: ["방문 전에 가게 앞 배너 사진을 찍습니다.", "매장 체험 뒤 직원에게 보여 줍니다. (사장님 확인 필수)", "방문 후기와 인증을 남기면 피드백 상금을 드립니다."],
+  note: "준비된 수량(50개)이 소진되면 조기 마감될 수 있습니다. 체험 인증과 사장님 확인이 끝나야 적용됩니다.",
+};
+
+/** 이벤트 배너. 누르면 이미지와 같은 내용을 읽기 쉬운 글로 보여 준다. */
+function EventBanner() {
+  const dialog = useRef<HTMLDialogElement>(null);
+  return (
+    <figure className="flex flex-col gap-1.5">
+      <button type="button" aria-haspopup="dialog" onClick={() => dialog.current?.showModal()} className="block overflow-hidden rounded-3xl">
+        <Image src={EVENT.src} alt={`${EVENT.title}. 눌러서 자세히 보기`} width={1584} height={672} sizes="(min-width: 68.75rem) 67.5rem, 100vw" preload className="h-auto w-full" />
+      </button>
+      <figcaption className="flex items-center justify-between gap-3 px-1 text-[11px] text-muted">
+        <span>누르면 자세한 내용이 나옵니다</span>
+        <span>이미지 출처: {EVENT.credit}</span>
+      </figcaption>
+
+      <dialog
+        ref={dialog}
+        aria-labelledby="event-title"
+        // 바깥(어두운 부분)을 누르면 닫는다
+        onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
+        className="m-auto w-[min(34rem,calc(100%-2rem))] rounded-3xl bg-white p-0 text-ink backdrop:bg-black/50"
+      >
+        <div className="flex flex-col gap-4 p-5">
+          <div>
+            <h2 id="event-title" className="text-xl font-extrabold leading-snug tracking-tight">
+              {EVENT.title}
+            </h2>
+            <p className="mt-1 text-sm font-semibold text-brand">{EVENT.stores}</p>
+          </div>
+          <div>
+            <h3 className="text-sm font-bold">가게를 방문해 체험하고 인증하면</h3>
+            <ul className="mt-1.5 list-disc space-y-1 pl-5 text-sm">
+              {EVENT.perks.map((x) => (
+                <li key={x}>{x}</li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <h3 className="text-sm font-bold">참여 방법</h3>
+            <ol className="mt-1.5 list-decimal space-y-1 pl-5 text-sm">
+              {EVENT.steps.map((x) => (
+                <li key={x}>{x}</li>
+              ))}
+            </ol>
+          </div>
+          <p className="rounded-xl bg-canvas p-3 text-xs text-muted">{EVENT.note}</p>
+          <div className="flex gap-2">
+            <button type="button" className="min-h-12 flex-1 rounded-xl border border-line bg-white px-4 text-sm font-semibold" onClick={() => dialog.current?.close()}>
+              닫기
+            </button>
+            <Link href="/store/parrot" className="inline-flex min-h-12 flex-[2] items-center justify-center rounded-xl bg-brand px-4 text-sm font-semibold text-white">
+              앵무새 카페 예약하기
+            </Link>
+          </div>
+        </div>
+      </dialog>
+    </figure>
+  );
+}
 
 /** 손님용 첫 화면: 22OS가 묻고 손님이 답하는 검색, 홍보 배너, 카테고리, 평점 높은 곳 */
 export function Home() {
@@ -63,6 +135,8 @@ export function Home() {
           </ul>
         </div>
       </section>
+
+      <EventBanner />
 
       {banners.length > 0 && entries && (
         <section aria-label="추천하는 곳">
