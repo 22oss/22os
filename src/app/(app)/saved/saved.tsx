@@ -17,7 +17,7 @@ export function Saved() {
       {list.length > 0 ? (
         <CardGrid entries={list} />
       ) : (
-        <div className="flex flex-col items-center gap-3 rounded-2xl bg-white p-8 text-center">
+        <div className="flex flex-col items-center gap-3 rounded-2xl bg-surface p-8 text-center">
           <p className="font-semibold">아직 저장한 곳이 없습니다.</p>
           <p className="text-sm text-muted">가게의 하트를 누르면 여기에 모입니다.</p>
           <Link href="/category/all" className={`${cls.primary} inline-flex items-center`}>

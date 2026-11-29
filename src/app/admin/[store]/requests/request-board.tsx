@@ -56,7 +56,7 @@ export function RequestBoard() {
             <h3 className="text-sm font-bold text-amber-900">나중에 처리 대기열 {deferred.length}건</h3>
             <p className="text-xs text-amber-800">지금 손을 뗄 수 없을 때 보류한 일이 사라지지 않고 여기에 남습니다.</p>
             {deferred.map((r) => (
-              <div key={r.id} className="flex flex-col gap-2 rounded-xl border border-amber-200 bg-white p-3">
+              <div key={r.id} className="flex flex-col gap-2 rounded-xl border border-amber-200 bg-surface p-3">
                 <div className="flex items-center justify-between gap-2 text-xs">
                   <span className="font-bold">{slotName(r.slotId)}</span>
                   <span className="text-muted">{ago(now, r.createdAt)}</span>
@@ -108,7 +108,7 @@ function ActiveCard({ r, now, slot }: { r: Request; now: number; slot: string })
   return (
     <article className={`${cls.card} flex flex-col gap-3 ${delayed || locked ? "border-red-300" : ""}`}>
       <div className="flex flex-wrap items-center gap-2">
-        <span className="rounded-lg bg-ink px-2.5 py-0.5 text-xs font-bold text-white">{slot}</span>
+        <span className="rounded-lg bg-ink px-2.5 py-0.5 text-xs font-bold text-surface">{slot}</span>
         <span
           className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
             r.status === "in_progress" ? "bg-amber-100 text-amber-800" : "bg-blue-100 text-blue-800"

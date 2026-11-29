@@ -83,7 +83,7 @@ function Editor({ id, start, links, onClose }: { id: string | null; start: Banne
                   style={{ backgroundColor: c }}
                 />
               ))}
-              <input type="color" aria-label="바탕색 직접 고르기" value={d.bg} onChange={(e) => put({ bg: e.target.value })} className="size-9 cursor-pointer rounded-full border border-line bg-white p-0.5" />
+              <input type="color" aria-label="바탕색 직접 고르기" value={d.bg} onChange={(e) => put({ bg: e.target.value })} className="size-9 cursor-pointer rounded-full border border-line bg-surface p-0.5" />
             </div>
           </fieldset>
           <fieldset className="flex flex-col gap-1 text-sm">
@@ -95,7 +95,7 @@ function Editor({ id, start, links, onClose }: { id: string | null; start: Banne
                   ["cover", "칸을 꽉 채우게 (넘치면 잘림)"],
                 ] as const
               ).map(([fit, text]) => (
-                <button key={fit} type="button" aria-pressed={d.fit === fit} onClick={() => put({ fit })} className={`min-h-11 flex-1 rounded-xl border px-3 text-sm font-semibold ${d.fit === fit ? "border-brand bg-brand-soft text-brand" : "border-line bg-white"}`}>
+                <button key={fit} type="button" aria-pressed={d.fit === fit} onClick={() => put({ fit })} className={`min-h-11 flex-1 rounded-xl border px-3 text-sm font-semibold ${d.fit === fit ? "border-brand bg-brand-soft text-brand" : "border-line bg-surface"}`}>
                   {text}
                 </button>
               ))}
@@ -116,7 +116,7 @@ function Editor({ id, start, links, onClose }: { id: string | null; start: Banne
               type="button"
               aria-pressed={a.type === x.type}
               onClick={() => put({ action: x.type === "link" ? { type: "link", href: "" } : x.type === "detail" ? { type: "detail", title: "", body: "" } : { type: "none" } })}
-              className={`flex min-h-14 flex-col justify-center rounded-xl border px-3 py-2 text-left ${a.type === x.type ? "border-brand bg-brand-soft" : "border-line bg-white"}`}
+              className={`flex min-h-14 flex-col justify-center rounded-xl border px-3 py-2 text-left ${a.type === x.type ? "border-brand bg-brand-soft" : "border-line bg-surface"}`}
             >
               <span className="text-sm font-semibold">{x.name}</span>
               <span className="text-xs text-muted">{x.hint}</span>

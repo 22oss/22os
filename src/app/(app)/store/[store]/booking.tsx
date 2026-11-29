@@ -15,7 +15,7 @@ import { book, usePlatform, type Entry } from "@/ui/store";
 const DAY = 24 * 3_600_000;
 const pick = "min-h-11 rounded-xl border text-sm font-semibold tabular-nums";
 const pickOn = "border-brand bg-brand text-white";
-const pickOff = "border-line bg-white";
+const pickOff = "border-line bg-surface";
 
 /**
  * 예약을 단계별 탭으로 나눠 받는다. 한 번에 한 단계만 보인다.
@@ -100,7 +100,7 @@ export function Booking({ entry, className = "" }: { entry: Entry; className?: s
   const panel = "flex flex-col gap-4";
 
   return (
-    <section id="book" aria-labelledby="book-title" className={`flex flex-col gap-4 rounded-3xl border border-line bg-white p-5 shadow-[0_12px_32px_-20px_rgb(0_0_0/0.18)] ${className}`}>
+    <section id="book" aria-labelledby="book-title" className={`flex flex-col gap-4 rounded-3xl border border-line bg-surface p-5 shadow-[0_12px_32px_-20px_rgb(0_0_0/0.18)] ${className}`}>
       <h2 id="book-title" className="text-lg font-bold max-desktop:sr-only">
         예약
       </h2>
@@ -129,9 +129,9 @@ export function Booking({ entry, className = "" }: { entry: Entry; className?: s
                   aria-selected={i === at}
                   disabled={i > reach}
                   onClick={() => setTab(i)}
-                  className={`flex min-h-11 w-full items-center justify-center gap-1 rounded-xl px-0.5 text-[13px] font-semibold disabled:text-gray-400 ${i === at ? "bg-white text-ink shadow-sm" : "text-muted"}`}
+                  className={`flex min-h-11 w-full items-center justify-center gap-1 rounded-xl px-0.5 text-[13px] font-semibold disabled:text-gray-400 ${i === at ? "bg-surface text-ink shadow-sm" : "text-muted"}`}
                 >
-                  <span className={`grid size-[18px] shrink-0 place-items-center rounded-full text-[11px] tabular-nums ${i === at ? "bg-brand text-white" : i < at ? "bg-brand-soft text-brand" : "bg-white text-muted"}`}>
+                  <span className={`grid size-[18px] shrink-0 place-items-center rounded-full text-[11px] tabular-nums ${i === at ? "bg-brand text-white" : i < at ? "bg-brand-soft text-brand" : "bg-surface text-muted"}`}>
                     {i + 1}
                   </span>
                   <span className="whitespace-nowrap">{s.label}</span>
@@ -232,7 +232,7 @@ export function Booking({ entry, className = "" }: { entry: Entry; className?: s
                           // 이 사람이 하지 않는 것은 고른 데서 뺀다
                           if (slot) setQty(Object.fromEntries(b.menu.filter((m) => qty[m.id] > 0 && canDo(m, slot.id)).map((m) => [m.id, qty[m.id]])));
                         }}
-                        className={`flex min-h-14 items-center justify-between gap-3 rounded-xl border px-4 py-2 text-left ${mine ? "border-brand bg-brand-soft" : "border-line bg-white"}`}
+                        className={`flex min-h-14 items-center justify-between gap-3 rounded-xl border px-4 py-2 text-left ${mine ? "border-brand bg-brand-soft" : "border-line bg-surface"}`}
                       >
                         <span className="min-w-0">
                           <span className="block font-semibold">{slot ? slot.name : "상관없음"}</span>
@@ -275,7 +275,7 @@ export function Booking({ entry, className = "" }: { entry: Entry; className?: s
                   type="button"
                   aria-pressed={mood === m}
                   onClick={() => setMood(mood === m ? null : m)}
-                  className={`min-h-11 rounded-full border px-4 text-sm font-semibold ${mood === m ? "border-brand bg-brand text-white" : "border-line bg-white"}`}
+                  className={`min-h-11 rounded-full border px-4 text-sm font-semibold ${mood === m ? "border-brand bg-brand text-white" : "border-line bg-surface"}`}
                 >
                   {m}
                 </button>
@@ -311,7 +311,7 @@ export function Booking({ entry, className = "" }: { entry: Entry; className?: s
                         aria-pressed={mine}
                         aria-label={`${m.name} 고르기`}
                         onClick={() => setQty({ ...qty, [m.id]: mine ? 0 : 1 })}
-                        className={`min-h-11 shrink-0 rounded-lg border px-3 text-sm font-semibold ${mine ? "border-brand bg-brand text-white" : "border-line bg-white"}`}
+                        className={`min-h-11 shrink-0 rounded-lg border px-3 text-sm font-semibold ${mine ? "border-brand bg-brand text-white" : "border-line bg-surface"}`}
                       >
                         {mine ? "선택됨" : "선택"}
                       </button>

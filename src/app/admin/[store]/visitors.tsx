@@ -94,7 +94,7 @@ export function Visitors() {
               aria-pressed={filter === f.key}
               onClick={() => setFilter(f.key)}
               className={`min-h-11 rounded-xl border px-3 text-sm font-semibold ${
-                filter === f.key ? "border-ink bg-ink text-white" : "border-line bg-white"
+                filter === f.key ? "border-ink bg-ink text-surface" : "border-line bg-surface"
               }`}
             >
               {f.label} <span className="tabular-nums opacity-75">{today.filter((v) => f.match(v.status)).length}</span>

@@ -39,7 +39,7 @@ export function StorePage({ id }: { id: string }) {
   const entry = entries.find((e) => e.business.id === id);
   if (!entry)
     return (
-      <div className="flex flex-col items-center gap-3 rounded-2xl bg-white p-8 text-center">
+      <div className="flex flex-col items-center gap-3 rounded-2xl bg-surface p-8 text-center">
         <p className="font-semibold">이 주소의 가게를 찾을 수 없습니다.</p>
         <Link href="/category/all" className={`${cls.primary} inline-flex items-center`}>
           가게 둘러보기
@@ -97,7 +97,7 @@ export function StorePage({ id }: { id: string }) {
               role="tab"
               aria-selected={on === t.key}
               onClick={() => setTab(t.key)}
-              className={`min-h-11 rounded-xl text-sm font-semibold ${on === t.key ? "bg-white text-ink shadow-sm" : "text-muted"}`}
+              className={`min-h-11 rounded-xl text-sm font-semibold ${on === t.key ? "bg-surface text-ink shadow-sm" : "text-muted"}`}
             >
               {t.text}
             </button>
@@ -113,8 +113,8 @@ export function StorePage({ id }: { id: string }) {
       {on === "menu" && (
         <div role="tabpanel" aria-label={label} className="-mt-2 flex flex-col gap-3">
           <MenuSearch count={b.menu.length} label={label} value={q} onChange={setQ} />
-          {found.length === 0 && <p className="rounded-2xl bg-white p-6 text-center text-sm text-muted">찾는 {label}이(가) 없습니다.</p>}
-          <ul hidden={found.length === 0} className={`divide-y divide-line rounded-2xl border border-line bg-white ${cls.scroll}`}>
+          {found.length === 0 && <p className="rounded-2xl bg-surface p-6 text-center text-sm text-muted">찾는 {label}이(가) 없습니다.</p>}
+          <ul hidden={found.length === 0} className={`divide-y divide-line rounded-2xl border border-line bg-surface ${cls.scroll}`}>
             {found.map((m) => (
               <li key={m.id} className="flex items-baseline justify-between gap-3 px-4 py-3">
                 <span className="min-w-0">

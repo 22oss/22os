@@ -38,7 +38,7 @@ export function MyBookings() {
     <div className="flex flex-col gap-4">
       <h1 className="text-2xl font-extrabold tracking-tight">내 예약</h1>
       {list.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 rounded-2xl bg-white p-8 text-center">
+        <div className="flex flex-col items-center gap-3 rounded-2xl bg-surface p-8 text-center">
           <p className="font-semibold">아직 예약이 없습니다.</p>
           <p className="text-sm text-muted">가게 페이지에서 날짜와 시간을 골라 예약해 보세요.</p>
           <Link href="/category/all" className={`${cls.primary} inline-flex items-center`}>

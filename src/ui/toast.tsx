@@ -12,8 +12,9 @@ export function Toast() {
     >
       {notice && (
         <p
-          className={`max-w-md rounded-xl px-4 py-3 text-sm font-medium text-white shadow-lg ${
-            notice.bad ? "bg-red-700" : "bg-ink"
+          className={`max-w-md rounded-xl px-4 py-3 text-sm font-medium shadow-lg ${
+            // 오류 알림은 밝은 화면과 어두운 화면에서 같은 빨강을 쓴다
+            notice.bad ? "bg-[#b91c1c] text-white" : "bg-ink text-surface"
           }`}
         >
           {notice.text}

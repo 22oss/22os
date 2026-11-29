@@ -14,7 +14,7 @@ function ReviewForm({ businessId, onDone }: { businessId: string; onDone: () => 
   const [rating, setRating] = useState(0);
   return (
     <form
-      className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-4"
+      className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4"
       onSubmit={(e) => {
         e.preventDefault();
         const f = new FormData(e.currentTarget);
@@ -87,7 +87,7 @@ export function Reviews({ entry }: { entry: Entry }) {
       </div>
       {writing && <ReviewForm businessId={entry.business.id} onDone={() => setWriting(false)} />}
       {count === 0 ? (
-        <p className="rounded-2xl bg-white p-6 text-center text-sm text-muted">아직 리뷰가 없습니다. 다녀오셨다면 첫 리뷰를 남겨 주세요.</p>
+        <p className="rounded-2xl bg-surface p-6 text-center text-sm text-muted">아직 리뷰가 없습니다. 다녀오셨다면 첫 리뷰를 남겨 주세요.</p>
       ) : (
         <ul className={`grid gap-4 tablet:grid-cols-2 ${cls.scroll}`}>
           {sortReviews(entry.reviews, sort).map((r) => (

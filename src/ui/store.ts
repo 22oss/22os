@@ -9,7 +9,7 @@ import * as bannerRules from "@/domain/banner";
 import type { BannerDraft, TopBanner } from "@/domain/banner";
 import * as rules from "@/domain/business";
 import { canDo, checkMenuItem, checkReview, DEFAULT_CATEGORIES, KINDS, type Banner, type Business, type BusinessKind, type Category, type Labels, type Review } from "@/domain/business";
-import { accountName, checkAnnouncement, type Account, type Announcement, type Session } from "@/domain/roles";
+import { accountName, checkAnnouncement, sessionOf, type Account, type Announcement, type Session } from "@/domain/roles";
 import { applyCommand, openSlotIds, openSlots, type Command, type Ops, type OrderLine } from "@/domain/ops";
 import { emptyOps, sampleAnnouncements, sampleBanners, samplePlatform, sampleTopBanners } from "@/domain/sample";
 
@@ -73,15 +73,33 @@ async function load(api: string, apikey: string) {
 }
 
 // 로그인은 Supabase Auth가 맡는다. 라이브러리가 커서 첫 화면을 그린 뒤에 따로 불러온다.
-let auth: import("@supabase/supabase-js").SupabaseClient["auth"] | null = null;
+let supabase: import("@supabase/supabase-js").SupabaseClient | null = null;
+
+/** 로그인한 계정에 DB가 준 권한(총관리자, 사업주)을 읽어 관리자 화면의 로그인으로 삼는다. 권한이 없으면 손님이다. */
+async function loadRole(account: Account | null) {
+  const fromAccount = snapshot.session?.account === true;
+  if (!account || !supabase) {
+    // 계정에서 온 권한은 로그아웃하면 함께 사라진다. 예시 로그인은 건드리지 않는다.
+    if (fromAccount) set({ session: null });
+    return;
+  }
+  // 접근 규칙이 자기 줄만 보여 주므로 조건 없이 읽는다
+  const { data } = await supabase.from("user_roles").select("role, business_ids").maybeSingle();
+  const session = sessionOf(data, account.name);
+  if (session) set({ session });
+  else if (fromAccount) set({ session: null });
+}
 
 async function watchAccount(api: string, apikey: string) {
   try {
     const { createClient } = await import("@supabase/supabase-js");
-    auth = createClient(api, apikey).auth;
+    supabase = createClient(api, apikey);
     // 로그인하고 돌아왔을 때, 다시 열었을 때, 로그아웃했을 때 모두 여기로 온다
-    auth.onAuthStateChange((_event, s) => {
-      set({ account: s ? { id: s.user.id, name: accountName(s.user.user_metadata, s.user.email) } : null });
+    supabase.auth.onAuthStateChange((_event, s) => {
+      const account: Account | null = s ? { id: s.user.id, name: accountName(s.user.user_metadata, s.user.email), via: s.user.app_metadata.provider } : null;
+      set({ account });
+      // 이 콜백 안에서 DB를 바로 읽으면 라이브러리가 서로 기다리다 멈출 수 있어, 콜백이 끝난 뒤에 읽는다
+      setTimeout(() => void loadRole(account), 0);
     });
     const res = await fetch(`${api}/auth/v1/settings`, { headers: { apikey } });
     const on: Record<string, unknown> = res.ok ? ((await res.json()).external ?? {}) : {};
@@ -93,12 +111,12 @@ async function watchAccount(api: string, apikey: string) {
 
 /** 손님이 소셜 로그인을 시작한다. 로그인 화면으로 넘어갔다가 마이 탭으로 돌아온다. */
 export async function logIn(how: Login) {
-  const result = await auth?.signInWithOAuth({ provider: how, options: { redirectTo: `${window.location.origin}/my` } });
+  const result = await supabase?.auth.signInWithOAuth({ provider: how, options: { redirectTo: `${window.location.origin}/my` } });
   if (!result || result.error) set({ notice: notify("로그인을 시작하지 못했습니다. 잠시 뒤에 다시 시도해 주세요.", true) });
 }
 
 export async function logOut() {
-  const result = await auth?.signOut();
+  const result = await supabase?.auth.signOut();
   set({ notice: result && !result.error ? notify("로그아웃했습니다.", false) : notify("로그아웃하지 못했습니다. 다시 시도해 주세요.", true) });
 }
 
@@ -125,6 +143,11 @@ function subscribe(listener: () => void) {
       clock = undefined;
     }
   };
+}
+
+/** 화면 아래에 잠깐 뜨는 알림을 띄운다 */
+export function say(text: string, bad = false) {
+  set({ notice: notify(text, bad) });
 }
 
 function notify(text: string, bad: boolean): Notice {
@@ -240,7 +263,9 @@ export function signIn(session: Session) {
 }
 
 export function signOut() {
-  set({ session: null, notice: notify("로그아웃했습니다.", false) });
+  // 계정의 권한으로 들어온 것이면 계정에서 로그아웃해야 한다. 그러지 않으면 다시 열 때 권한이 돌아온다.
+  if (snapshot.session?.account) void logOut();
+  else set({ session: null, notice: notify("로그아웃했습니다.", false) });
 }
 
 /** 손님이 업체를 저장하거나 저장을 푼다 */

@@ -21,7 +21,7 @@ export function SlotBoard() {
 
   if (!ops)
     return (
-      <p className="rounded-2xl border border-line bg-white p-8 text-center text-sm text-muted">
+      <p className="rounded-2xl border border-line bg-surface p-8 text-center text-sm text-muted">
         현황을 불러오는 중입니다.
       </p>
     );
@@ -35,7 +35,7 @@ export function SlotBoard() {
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-4 desktop:grid-cols-[minmax(0,1fr)_280px] xl:grid-cols-[minmax(0,1fr)_320px]">
-      <section className="min-w-0 rounded-2xl border border-line bg-white p-4">
+      <section className="min-w-0 rounded-2xl border border-line bg-surface p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-lg font-bold">{labels.slot} 현황판</h2>
           <div className="flex flex-wrap items-center gap-2">
@@ -49,7 +49,7 @@ export function SlotBoard() {
                 type="button"
                 aria-pressed={view === v}
                 onClick={() => setView(v)}
-                className={`min-h-9 rounded-lg px-3 text-sm font-semibold ${view === v ? "bg-ink text-white" : "text-muted"}`}
+                className={`min-h-9 rounded-lg px-3 text-sm font-semibold ${view === v ? "bg-ink text-surface" : "text-muted"}`}
               >
                 {v === "plan" ? "배치도" : "목록"}
               </button>
@@ -140,7 +140,7 @@ export function SlotBoard() {
         )}
       </section>
 
-      <aside ref={detail} className="rounded-2xl border border-line bg-white p-4" aria-label="선택한 항목">
+      <aside ref={detail} className="rounded-2xl border border-line bg-surface p-4" aria-label="선택한 항목">
         {selected ? (
           // 자리나 상태가 바뀌면 입력 중이던 값(사유, 확인 단계)을 비운다
           <SlotDetail key={selected.id + selected.status} ops={ops} slot={selected} now={now} />
