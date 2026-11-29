@@ -1,5 +1,5 @@
-import { MyBookings } from "./my-bookings";
+import { MyPage } from "./my-page";
 
 export default function Page() {
-  return <MyBookings />;
+  return <MyPage />;
 }

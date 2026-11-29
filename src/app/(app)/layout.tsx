@@ -16,9 +16,6 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
         <Suspense fallback={<NavView path={null} />}>
           <AppNav />
         </Suspense>
-        <Link href="/admin" className="text-xs font-semibold text-muted underline underline-offset-4">
-          관리자
-        </Link>
       </header>
       <main className="flex flex-1 flex-col gap-8 pt-2">{children}</main>
     </div>

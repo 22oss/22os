@@ -142,7 +142,7 @@ export function Booking({ entry, className = "" }: { entry: Entry; className?: s
         <div className="flex flex-col gap-3 rounded-2xl bg-brand-soft p-4">
           <p className="font-semibold text-brand">예약했습니다.</p>
           <p className="text-sm">가게에서 자리를 준비합니다. 일정이 바뀌면 내 예약에서 취소할 수 있습니다.</p>
-          <Link href="/my" className={`${cls.primary} inline-flex items-center justify-center`}>
+          <Link href="/bookings" className={`${cls.primary} inline-flex items-center justify-center`}>
             내 예약 보기
           </Link>
         </div>
