@@ -2,12 +2,13 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { bookingTimes, canDo, dayStart, KINDS, whoCan } from "@/domain/business";
+import { bookingTimes, canDo, dayStart, findMenu, KINDS, whoCan } from "@/domain/business";
 import { bookingClosed, openSlotIds, openSlots, orderText, type Ops } from "@/domain/ops";
 import { Bubble } from "@/ui/bubble";
 import * as cls from "@/ui/classes";
 import { FloorPlan } from "@/ui/floor-plan";
 import { hhmm, monthDay, weekday, won } from "@/ui/format";
+import { MenuSearch } from "@/ui/shop";
 import { book, usePlatform, type Entry } from "@/ui/store";
 
 const DAY = 24 * 3_600_000;
@@ -31,6 +32,7 @@ export function Booking({ entry, className = "" }: { entry: Entry; className?: s
   const [wanted, setWanted] = useState<string | null>(null);
   const [qty, setQty] = useState<Record<string, number>>({});
   const [tab, setTab] = useState(0);
+  const [q, setQ] = useState("");
 
   const date = dayStart(now) + day * DAY;
   const { turnMin, labels } = KINDS[b.kind];
@@ -44,6 +46,7 @@ export function Booking({ entry, className = "" }: { entry: Entry; className?: s
   const menu = person ? b.menu.filter((m) => whoCan([...sel.filter((x) => x !== m), m], pool).length > 0) : b.menu;
   // 자리 수 기준 시간대 예약: 시각마다 이 인원이 앉을 수 있는 자리가 남아 있어야 고를 수 있다.
   // 사람을 고르는 업종에서는 맡을 수 있는 사람이 비어 있는 시각만 열린다.
+  const found = findMenu(menu, q);
   const times = bookingTimes(b.hours, date, now).map((t) => ({
     t,
     left: person ? openSlotIds(entry.ops, t, party, turnMin, now).filter((id) => able.includes(id)).length : openSlots(entry.ops, t, party, turnMin, now),
@@ -264,8 +267,10 @@ export function Booking({ entry, className = "" }: { entry: Entry; className?: s
                 {chosen ? `${chosen.name}이(가) 받는 ${labels.menu}이(가) 아직 없습니다. 다른 분을 골라 주세요.` : `지금 받는 ${labels.menu}이(가) 없습니다.`}
               </p>
             )}
-            <ul hidden={menu.length === 0} className="divide-y divide-line rounded-xl border border-line">
-              {menu.map((m) => {
+            <MenuSearch count={menu.length} label={labels.menu} value={q} onChange={setQ} />
+            {menu.length > 0 && found.length === 0 && <p className="rounded-xl bg-canvas p-4 text-center text-sm text-muted">찾는 {labels.menu}이(가) 없습니다.</p>}
+            <ul hidden={found.length === 0} className={`divide-y divide-line rounded-xl border border-line ${cls.scroll}`}>
+              {found.map((m) => {
                 const mine = sel.includes(m);
                 return (
                   <li key={m.id} className="flex items-center justify-between gap-2 py-1.5 pl-3 pr-1.5">
