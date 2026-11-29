@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { AppNav, NavView } from "@/ui/app-nav";
+import { Icon } from "@/ui/icons";
 import { LogoIcon, LogoWord } from "@/ui/logo";
 
 /** 손님 화면의 틀: 가게를 찾고, 예약하고, 평가하는 앱 */
@@ -16,8 +17,8 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
         <Suspense fallback={<NavView path={null} />}>
           <AppNav />
         </Suspense>
-        <Link href="/admin" className="text-xs font-semibold text-muted underline underline-offset-4">
-          관리자
+        <Link href="/settings" aria-label="설정" className="grid size-11 place-items-center rounded-full text-muted hover:bg-white hover:text-ink">
+          <Icon name="settings" className="size-6" />
         </Link>
       </header>
       <main className="flex flex-1 flex-col gap-8 pt-2">{children}</main>
