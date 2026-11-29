@@ -25,7 +25,7 @@ const INSIGHT_ERROR: Record<string, string> = {
   declined: "이 리뷰들은 분석하지 못했습니다.",
 };
 
-type InsightState = { status: "idle" | "loading" } | { status: "done"; insight: ReviewInsight; count: number } | { status: "error"; text: string };
+type InsightState = { status: "idle" | "loading" } | { status: "done"; insight: ReviewInsight; count: number; light: boolean } | { status: "error"; text: string };
 
 /** 저장된 리뷰를 AI가 읽고 요약과 개선점을 정리한다. 사장님이 누를 때만 부른다. */
 function Insight({ businessId }: { businessId: string }) {
@@ -35,8 +35,8 @@ function Insight({ businessId }: { businessId: string }) {
     setState({ status: "loading" });
     try {
       const res = await fetch("/api/reviews/insight", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ businessId }) });
-      const data: { insight?: ReviewInsight; count?: number; error?: string } = await res.json();
-      if (res.ok && data.insight) setState({ status: "done", insight: data.insight, count: data.count ?? 0 });
+      const data: { insight?: ReviewInsight; count?: number; light?: boolean; error?: string } = await res.json();
+      if (res.ok && data.insight) setState({ status: "done", insight: data.insight, count: data.count ?? 0, light: data.light === true });
       else setState({ status: "error", text: INSIGHT_ERROR[data.error ?? ""] ?? "분석하지 못했습니다. 잠시 뒤에 다시 시도해 주세요." });
     } catch {
       setState({ status: "error", text: "분석하지 못했습니다. 연결을 확인하고 다시 시도해 주세요." });
@@ -92,7 +92,10 @@ function Insight({ businessId }: { businessId: string }) {
                 )}
               </div>
             </div>
-            <p className="text-xs text-muted">저장된 리뷰 {state.count}개를 읽고 AI가 쓴 내용입니다. 틀릴 수 있으니 리뷰 원문과 함께 보세요.</p>
+            <p className="text-xs text-muted">
+              저장된 리뷰 {state.count}개를 읽고 AI가 쓴 내용입니다. 틀릴 수 있으니 리뷰 원문과 함께 보세요.
+              {state.light && " 오늘의 정밀 분석 횟수를 다 써서 간단한 모델이 정리했습니다."}
+            </p>
           </>
         )}
       </div>

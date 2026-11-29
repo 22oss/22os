@@ -7,6 +7,12 @@ export type ReviewInsight = {
   improvements: { issue: string; action: string }[];
 };
 
+/** 하루에 이만큼까지는 정밀한 모델로 분석하고, 그 뒤로는 값싼 모델로 넘어간다 (한국 날짜 기준) */
+export const DETAILED_PER_DAY = 20;
+
+/** 오늘 몇 번째 분석인지로 모델을 고른다. 몇 번째인지 모르면(셀 수 없었으면) 값싼 쪽을 쓴다. */
+export const insightTier = (nth: number | null): "detailed" | "light" => (nth !== null && nth >= 1 && nth <= DETAILED_PER_DAY ? "detailed" : "light");
+
 /** 모델이 지켜야 하는 답의 모양 */
 export const INSIGHT_SCHEMA = {
   type: "object",
