@@ -30,14 +30,15 @@ const EVENT = {
 };
 
 /**
- * 이벤트 배너. 휴대폰과 태블릿에서는 한 장씩 보이고 5초마다 다음 장으로 넘어간다(밀어서 넘길 수도 있다).
+ * 이벤트 배너. 휴대폰과 태블릿에서는 한 장씩 보이고 5초마다 다음 장으로 늘 넘어간다. 밀거나 점을 눌러 넘길 수도 있다.
  * PC에서는 두 장이 나란히 보여 넘길 것이 없다. 누르면 같은 내용을 읽기 쉬운 글로 보여 준다.
  */
 function EventBanner() {
   const dialog = useRef<HTMLDialogElement>(null);
   const track = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState(0);
-  const [auto, setAuto] = useState(true);
+  // 손님이 직접 넘기면 값을 바꿔서, 그때부터 다시 5초를 세게 한다
+  const [touched, setTouched] = useState(0);
 
   const go = (i: number) => {
     const el = track.current;
@@ -46,15 +47,16 @@ function EventBanner() {
   };
 
   useEffect(() => {
-    if (!auto || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    // 움직임을 줄여 달라고 한 손님에게는 자동으로 넘기지 않는다
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const timer = setInterval(() => {
       const el = track.current;
-      // 자세히 보는 창이 열려 있거나 다른 탭을 보고 있을 때는 넘기지 않는다
-      if (!el || dialog.current?.open || document.hidden) return;
+      // 자세히 보는 창이 열려 있거나, 다른 탭을 보고 있거나, 배너에 마우스나 초점이 올라가 있을 때는 넘기지 않는다
+      if (!el || dialog.current?.open || document.hidden || el.matches(":hover, :focus-within")) return;
       el.scrollTo({ left: ((Math.round(el.scrollLeft / el.clientWidth) + 1) % EVENT.slides.length) * el.clientWidth, behavior: "smooth" });
     }, 5000);
     return () => clearInterval(timer);
-  }, [auto]);
+  }, [touched]);
 
   return (
     <figure className="flex flex-col gap-2">
@@ -63,8 +65,7 @@ function EventBanner() {
         role="group"
         aria-roledescription="슬라이드"
         aria-label="이벤트 배너"
-        // 손님이 직접 넘기기 시작하면 자동으로 넘기는 것을 멈춘다
-        onPointerDown={() => setAuto(false)}
+        onPointerDown={() => setTouched((n) => n + 1)}
         onScroll={(e) => setAt(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
         className="flex snap-x snap-mandatory gap-3 overflow-x-auto rounded-3xl [scrollbar-width:none]"
       >
@@ -90,7 +91,7 @@ function EventBanner() {
               aria-label={`배너 ${i + 1} 보기`}
               aria-current={i === at}
               onClick={() => {
-                setAuto(false);
+                setTouched((n) => n + 1);
                 go(i);
               }}
               className="grid size-6 place-items-center"
@@ -98,9 +99,6 @@ function EventBanner() {
               <span className={`block h-1.5 rounded-full transition-all ${i === at ? "w-4 bg-brand" : "w-1.5 bg-gray-300"}`} />
             </button>
           ))}
-          <button type="button" aria-pressed={!auto} onClick={() => setAuto(!auto)} className="ml-1 min-h-6 px-1 font-semibold underline underline-offset-2">
-            {auto ? "자동 넘김 멈추기" : "자동 넘김 켜기"}
-          </button>
         </span>
         <figcaption className="ml-auto">누르면 자세한 내용이 나옵니다 · 이미지 출처: {EVENT.credit}</figcaption>
       </div>
