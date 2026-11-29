@@ -9,7 +9,7 @@ import * as bannerRules from "@/domain/banner";
 import type { BannerDraft, TopBanner } from "@/domain/banner";
 import * as rules from "@/domain/business";
 import { canDo, checkMenuItem, checkReview, DEFAULT_CATEGORIES, KINDS, type Banner, type Business, type BusinessKind, type Category, type Labels, type Review } from "@/domain/business";
-import { accountName, checkAnnouncement, sessionOf, type Account, type Announcement, type Session } from "@/domain/roles";
+import { accountName, checkAnnouncement, sessionOf, toMembers, type Account, type Announcement, type Member, type Role, type Session } from "@/domain/roles";
 import { applyCommand, openSlotIds, openSlots, type Command, type Ops, type OrderLine } from "@/domain/ops";
 import { emptyOps, sampleAnnouncements, sampleBanners, samplePlatform, sampleTopBanners } from "@/domain/sample";
 
@@ -118,6 +118,21 @@ export async function logIn(how: Login) {
 export async function logOut() {
   const result = await supabase?.auth.signOut();
   set({ notice: result && !result.error ? notify("로그아웃했습니다.", false) : notify("로그아웃하지 못했습니다. 다시 시도해 주세요.", true) });
+}
+
+/** 가입한 계정의 명단 (총관리자). 부르는 사람이 총관리자인지는 DB가 확인한다. 읽지 못하면 null이다. */
+export async function listMembers(): Promise<Member[] | null> {
+  const result = await supabase?.rpc("list_accounts");
+  return result && !result.error ? toMembers(result.data) : null;
+}
+
+/** 계정의 권한을 바꾼다 (총관리자). 사업주는 맡을 가게가 있어야 하고, 자기 권한은 바꾸지 못한다. 규칙은 DB가 지킨다. */
+export async function setMemberRole(id: string, role: Role, businessIds: string[]): Promise<boolean> {
+  const result = await supabase?.rpc("set_account_role", { target: id, new_role: role, new_business_ids: role === "owner" ? businessIds : [] });
+  const ok = !!result && !result.error;
+  // DB가 돌려주는 거절 이유는 사람이 읽는 문장이다
+  set({ notice: ok ? notify("권한을 바꿨습니다.", false) : notify(result?.error?.message || "권한을 바꾸지 못했습니다. 다시 시도해 주세요.", true) });
+  return ok;
 }
 
 function subscribe(listener: () => void) {

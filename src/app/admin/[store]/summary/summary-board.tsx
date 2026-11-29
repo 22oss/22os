@@ -8,16 +8,7 @@ import * as cls from "@/ui/classes";
 import Link from "next/link";
 import { fromNow, monthDay, weekday, won } from "@/ui/format";
 import { useOps, usePlatform } from "@/ui/store";
-
-function Tile({ label, value, sub, alert = false }: { label: string; value: string; sub?: string; alert?: boolean }) {
-  return (
-    <div className={`${cls.card} flex flex-col gap-1`}>
-      <dt className="text-sm text-muted">{label}</dt>
-      <dd className={`text-2xl font-extrabold tabular-nums tracking-tight ${alert ? "text-red-700" : ""}`}>{value}</dd>
-      {sub && <dd className="text-xs text-muted">{sub}</dd>}
-    </div>
-  );
-}
+import { Tile } from "@/ui/tile";
 
 const INSIGHT_ERROR: Record<string, string> = {
   not_configured: "AI 분석을 쓰려면 서버에 Claude API 키를 넣어야 합니다.",

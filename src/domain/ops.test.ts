@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { applyCommand, DELAY_MIN, isDelayed, bookingClosed, occupant, openRequests, openSlotIds, openSlots, type Command, type Ops } from "./ops.ts";
 import { bookingTimes, checkMenuItem, checkReview, dayStart, KINDS, ratingOf } from "./business.ts";
 import { emptyOps, sampleBanners, sampleOps, samplePlatform } from "./sample.ts";
-import { menuRanks, menuSales, summarize } from "./summary.ts";
+import { menuRanks, menuSales, platformStats, summarize } from "./summary.ts";
 
 const NOW = 1_000_000_000_000;
 const slotOf = (ops: Ops, id: string) => ops.slots.find((s) => s.id === id)!;
@@ -490,4 +490,20 @@ test("인기 순위: 판매량이 많은 순서로 3위까지. 미리 고른 수
   assert.deepEqual(menuSales(menu, ops.visits), { m1: 10, m2: 11, m3: 4, m4: 5, m5: 0 });
   assert.deepEqual(menuRanks(menu, ops.visits), { m2: 1, m1: 2, m4: 3 });
   assert.deepEqual(menuRanks([{ id: "x", name: "새 메뉴", price: 0 }], []), {});
+});
+
+test("플랫폼 통계: 가게마다의 숫자와 합계. 평균 별점은 리뷰 수로 가중한다", () => {
+  const entries = samplePlatform(NOW);
+  const stats = platformStats(entries, NOW);
+  assert.equal(stats.total.stores, entries.length);
+  const bunsik = stats.stores.find((s) => s.id === "22bunsik")!;
+  // 가게의 결산과 같은 숫자다
+  assert.equal(bunsik.todayReserved, summarize(entries.find((e) => e.business.id === "22bunsik")!.ops, NOW).today.reserved.count);
+  assert.equal(bunsik.reviews, 3);
+  assert.equal(bunsik.sold, 182 + 96 + 61 + 38);
+  assert.equal(stats.total.todayReserved, stats.stores.reduce((n, s) => n + s.todayReserved, 0));
+  assert.equal(stats.total.reviews, entries.reduce((n, e) => n + e.reviews.length, 0));
+  const all = entries.flatMap((e) => e.reviews);
+  assert.ok(Math.abs(stats.total.rating - all.reduce((n, r) => n + r.rating, 0) / all.length) < 1e-9);
+  assert.equal(platformStats([], NOW).total.rating, 0);
 });

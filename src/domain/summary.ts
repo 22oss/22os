@@ -1,5 +1,5 @@
 // 결산: 결제는 없지만, 예약이 몇 건 몇 명 들어왔고 어떻게 끝났는지를 센다.
-import { dayStart, type MenuItem } from "./business.ts";
+import { dayStart, ratingOf, type Business, type MenuItem, type Review } from "./business.ts";
 import { isDelayed, type Ops, type Visit } from "./ops.ts";
 
 const DAY = 24 * 3_600_000;
@@ -84,5 +84,50 @@ export function summarize(ops: Ops, now: number) {
     },
     late,
     orders: { lines: orderLines, total: orderLines.reduce((sum, l) => sum + l.amount, 0) },
+  };
+}
+
+/**
+ * 플랫폼 전체의 통계 (총관리자). 가게마다의 숫자와 그 합계다.
+ * 예약과 방문은 가게의 결산(summarize)과 같은 기준으로 세고, 판매량은 menuSales의 합이다.
+ */
+export function platformStats(entries: { business: Business; ops: Ops; reviews: Review[] }[], now: number) {
+  const stores = entries.map((e) => {
+    const s = summarize(e.ops, now);
+    const rating = ratingOf(e.reviews);
+    return {
+      id: e.business.id,
+      name: e.business.name,
+      kind: e.business.kind,
+      todayReserved: s.today.reserved.count,
+      todayPeople: s.today.reserved.people,
+      todayCame: s.today.came.count,
+      noShow: s.today.noShow,
+      canceled: s.today.canceled,
+      weekReserved: s.upcoming.reduce((sum, d) => sum + d.count, 0),
+      weekPeople: s.upcoming.reduce((sum, d) => sum + d.people, 0),
+      reviews: rating.count,
+      rating: rating.avg,
+      sold: Object.values(menuSales(e.business.menu, e.ops.visits)).reduce((sum, n) => sum + n, 0),
+    };
+  });
+  const sum = (pick: (s: (typeof stores)[number]) => number) => stores.reduce((total, s) => total + pick(s), 0);
+  const reviews = sum((s) => s.reviews);
+  return {
+    stores,
+    total: {
+      stores: stores.length,
+      todayReserved: sum((s) => s.todayReserved),
+      todayPeople: sum((s) => s.todayPeople),
+      todayCame: sum((s) => s.todayCame),
+      noShow: sum((s) => s.noShow),
+      canceled: sum((s) => s.canceled),
+      weekReserved: sum((s) => s.weekReserved),
+      weekPeople: sum((s) => s.weekPeople),
+      reviews,
+      // 리뷰 수로 가중한 전체 평균 별점
+      rating: reviews ? sum((s) => s.rating * s.reviews) / reviews : 0,
+      sold: sum((s) => s.sold),
+    },
   };
 }
