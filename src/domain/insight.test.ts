@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { insightPrompt, readInsight } from "./insight.ts";
+import { DETAILED_PER_DAY, insightPrompt, insightTier, readInsight } from "./insight.ts";
 
 test("리뷰 분석: 모델에 넘기는 글은 리뷰를 자료로 감싸고, 리뷰 안의 꺾쇠를 지운다", () => {
   const prompt = insightPrompt("앵무새 카페", "카페", [
@@ -27,4 +27,13 @@ test("리뷰 분석: 모델의 답은 약속한 모양일 때만 받는다", () 
     }),
     { summary: "대체로 만족합니다.", strengths: ["자리 준비", "친절", "맛"], improvements: [{ issue: "환기", action: "환풍기를 점검합니다." }] },
   );
+});
+
+test("리뷰 분석: 하루 20번까지는 정밀한 모델, 그 뒤와 셀 수 없을 때는 값싼 모델", () => {
+  assert.equal(DETAILED_PER_DAY, 20);
+  assert.equal(insightTier(1), "detailed");
+  assert.equal(insightTier(20), "detailed");
+  assert.equal(insightTier(21), "light");
+  assert.equal(insightTier(null), "light");
+  assert.equal(insightTier(0), "light");
 });
