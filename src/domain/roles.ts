@@ -17,3 +17,12 @@ export const canManagePlatform = (s: Session | null) => s?.role === "super";
 /** 그 업체의 운영 화면(손님, 자리, 요청, 메뉴, 결산, 예약 막기)을 다룰 수 있는가 */
 export const canManage = (s: Session | null, businessId: string) =>
   s?.role === "super" || (s?.role === "owner" && s.businessIds.includes(businessId));
+
+/** 총관리자가 사업주들에게 알리는 공지사항 */
+export type Announcement = { id: string; title: string; body: string; createdAt: number };
+
+export function checkAnnouncement(title: string, body: string): string | null {
+  if (!title.trim()) return "공지 제목을 입력하세요.";
+  if (!body.trim()) return "공지 내용을 입력하세요.";
+  return null;
+}

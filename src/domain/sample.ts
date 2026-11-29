@@ -1,6 +1,6 @@
 // 프로토타입(22os.html)의 업종 예시를 옮긴 데모 데이터. 실제 업체의 데이터가 아니다.
 // 음식점 배치는 docs/floorplan-demo.svg와 같은 예시 배치다.
-import type { Banner, Business, Review } from "./business.ts";
+import type { Banner, Business, Review, TopBanner } from "./business.ts";
 import { applyCommand, type Ops } from "./ops.ts";
 
 const MIN = 60_000;
@@ -206,6 +206,23 @@ export function samplePlatform(now: number): SampleEntry[] {
     },
   ];
 }
+
+/** 사업주에게 보이는 예시 공지 */
+export const sampleAnnouncements = (now: number) => [
+  {
+    id: "n1",
+    title: "이미지 사이즈 가이드가 생겼습니다",
+    body: "가게 표지 사진과 배너를 준비하실 때 업체 목록의 \"이미지 사이즈 가이드\"를 참고해 주세요. 표지 사진은 가로로 긴 1600 × 900 px, 주인공은 세로 가운데에 두는 것이 좋습니다.",
+    createdAt: now - 3_600_000,
+  },
+];
+
+/** 첫 화면 맨 위에 거는 배너. 로고 배너가 맨 앞이고, 이벤트 배너 두 장은 누르면 안내 창이 열린다. */
+export const sampleTopBanners: TopBanner[] = [
+  { id: "logo", src: "/images/logo-banner.jpg", tone: "bg-white", alt: "22OS 너와나" },
+  { id: "festival", src: "/images/event-festival.jpg", tone: "bg-[#e3f1f6]", detail: true, alt: "22OS가 쏜다! 우리 동네 가족매장 특별 콜라보. 가게 방문 체험 후 인증만 하면 100% 선물 증정. 찍고, 즐기고, 상금까지." },
+  { id: "collab", src: "/images/event-collab.jpg", tone: "bg-[#f7efdc]", detail: true, alt: "22OS가 쏜다! 우리 동네 가족매장 특별 콜라보: 미용실, 정육·식당, 앵무새 카페. 혜택과 참여 방법 안내." },
+];
 
 /** 첫 화면에 거는 예시 배너 */
 export const sampleBanners: Banner[] = [

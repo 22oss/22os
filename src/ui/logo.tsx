@@ -1,5 +1,5 @@
 // 22OS 로고. 숫자와 글자는 글꼴이 아니라 같은 굵기로 그린 도형이다.
-// 같은 도형이 src/app/icon.svg(파비콘)와 docs/brand/22os-logo.svg에 있으니 함께 고친다.
+// 같은 도형이 docs/brand/22os-logo.svg에 있으니 함께 고친다. 파비콘과 홈 화면 아이콘은 따로 받은 이미지(남색·주황 22)를 쓴다.
 const GREEN = "#12A66A";
 const TWO = "M1.2 26.8A20 20 0 1 1 34.1 34.1L0 68.3H42";
 const TWO_NEXT = "M65.2 26.8A20 20 0 1 1 98.1 34.1L64 68.3H106";

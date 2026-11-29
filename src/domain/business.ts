@@ -1,7 +1,8 @@
 // 22OS는 여러 업체가 올라타는 예약·소통 플랫폼이다. 화면과 규칙은 모든 업체가 같고,
 // 업종에 따라 달라지는 것은 여기의 용어뿐이다 (프로토타입 22os.html의 업종 프리셋).
 
-export type BusinessKind = "restaurant" | "cafe" | "beauty" | "realestate" | "pcbang" | "coworking" | "other";
+/** 업종의 id. 처음부터 있는 것(restaurant, cafe, …)과 총관리자가 더한 것이 있다. */
+export type BusinessKind = string;
 
 export type Labels = {
   /** 손님을 배정하는 단위 */
@@ -23,7 +24,17 @@ export type Labels = {
  *   floor는 배치도에서 자리를 고르고(일정 → 자리 → 메뉴),
  *   person은 사람을 고른 뒤 받을 것을 고른다(디자이너 → 시술 → 일정, 담당 중개사 → 상담 → 일정). 이때 예약 단위(slot)는 사람이다.
  */
-export const KINDS: Record<BusinessKind, { name: string; turnMin: number; booking: "floor" | "person"; labels: Labels; moods?: string[] }> = {
+export type KindDef = {
+  name: string;
+  turnMin: number;
+  booking: "floor" | "person";
+  labels: Labels;
+  moods?: string[];
+  /** 총관리자가 더한 업종이면, 예약 방식과 용어를 물려받은 원래 업종 */
+  base?: string;
+};
+
+export const KINDS: Record<BusinessKind, KindDef> = {
   restaurant: {
     name: "음식점",
     turnMin: 90,
@@ -105,6 +116,23 @@ export function removeCategory(list: Category[], id: string): Category[] | strin
   return list.filter((c) => c.id !== id);
 }
 
+/** 표지 색과 아이콘처럼 처음부터 있는 업종에만 정해 둔 것을 찾을 때 쓴다 */
+export const baseKind = (kind: BusinessKind): BusinessKind => KINDS[kind]?.base ?? kind;
+
+/**
+ * 카테고리 안에 업종(소분류)을 하나 더한다. 바탕이 되는 업종의 예약 방식과 용어를 물려받고 이름만 다르다.
+ * shortcut: 업종을 DB에 두기 전까지는 KINDS 표에 바로 더한다(브라우저 메모리에만 남는다). DB로 옮길 때 이 함수가 표를 고치지 않게 바꾼다.
+ */
+export function addKind(list: Category[], id: string, name: string, base: BusinessKind, categoryId: string): Category[] | string {
+  const label = name.trim();
+  if (!label) return "업종 이름을 입력하세요.";
+  if (Object.values(KINDS).some((k) => k.name === label)) return "같은 이름의 업종이 이미 있습니다.";
+  if (!KINDS[base]) return "바탕이 되는 업종을 골라 주세요.";
+  if (!list.some((c) => c.id === categoryId)) return "카테고리를 찾을 수 없습니다.";
+  KINDS[id] = { ...KINDS[base], name: label, base: baseKind(base) };
+  return list.map((c) => (c.id === categoryId ? { ...c, kinds: [...c.kinds, id] } : c));
+}
+
 export function moveKind(list: Category[], kind: BusinessKind, toId: string): Category[] | string {
   if (!list.some((c) => c.id === toId)) return "옮길 카테고리를 찾을 수 없습니다.";
   return list.map((c) => ({ ...c, kinds: c.id === toId ? [...c.kinds.filter((k) => k !== kind), kind] : c.kinds.filter((k) => k !== kind) }));
@@ -163,6 +191,20 @@ export function sortReviews(reviews: Review[], by: ReviewSort): Review[] {
     if (by === "old") return recent(b, a);
     return (by === "high" ? b.rating - a.rating : a.rating - b.rating) || recent(a, b);
   });
+}
+
+/**
+ * 첫 화면 맨 위에 거는 배너. 누르면 link로 간다. link가 없고 detail이면 이벤트 안내 창을 열고, 둘 다 없으면 눌러도 아무 일이 없다.
+ * tone은 이미지 둘레에 남는 자리를 채우는 색이다.
+ */
+export type TopBanner = { id: string; src: string; alt: string; tone: string; link?: string; detail?: boolean };
+
+/** 배너를 눌렀을 때 갈 주소로 쓸 수 있는가. 비워 두거나, 앱 안의 경로(/로 시작)나 https 주소여야 한다. */
+export function checkLink(link: string): string | null {
+  const v = link.trim();
+  if (!v || (v.startsWith("/") && !v.startsWith("//") && !/\s/.test(v))) return null;
+  if (v.startsWith("https://") && URL.canParse(v)) return null;
+  return "주소는 /로 시작하는 앱 안의 경로나 https:// 로 시작하는 주소로 적어 주세요.";
 }
 
 /** 첫 화면에 거는 홍보 배너. 지금은 예시이고, 나중에 플랫폼 운영자가 관리한다. */

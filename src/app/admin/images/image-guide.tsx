@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { canEnterAdmin } from "@/domain/roles";
-import { NoAccess } from "@/ui/admin-gate";
+import { BackLink, NoAccess } from "@/ui/admin-gate";
 import * as cls from "@/ui/classes";
 import { usePlatform } from "@/ui/store";
 
@@ -60,10 +59,8 @@ export function ImageGuide() {
 
   return (
     <div className="flex flex-col gap-4">
+      <BackLink />
       <section className={`${cls.card} flex flex-col gap-1`}>
-        <Link href="/admin" className="self-start text-sm font-semibold text-muted underline underline-offset-4">
-          업체 목록으로
-        </Link>
         <h1 className="text-lg font-bold">이미지 사이즈 가이드</h1>
         <p className="text-sm text-muted">
           앱에 들어가는 이미지를 만들거나 고를 때의 기준입니다. 올린 이미지는 앱이 화면 크기에 맞춰 자동으로 줄여서 보여 주니, 아래의 권장 크기 한 가지로만 만들면 됩니다.

@@ -24,10 +24,18 @@ export function PlatformHome() {
         </p>
         <div className="mt-2 flex flex-wrap gap-2">
           {canManagePlatform(session) && (
-            <Link href="/admin/categories" className={`${cls.plain} inline-flex items-center`}>
-              업종 카테고리 관리
-            </Link>
+            <>
+              <Link href="/admin/categories" className={`${cls.plain} inline-flex items-center`}>
+                업종 카테고리 관리
+              </Link>
+              <Link href="/admin/banners" className={`${cls.plain} inline-flex items-center`}>
+                배너 관리
+              </Link>
+            </>
           )}
+          <Link href="/admin/notices" className={`${cls.plain} inline-flex items-center`}>
+            공지사항
+          </Link>
           <Link href="/admin/images" className={`${cls.plain} inline-flex items-center`}>
             이미지 사이즈 가이드
           </Link>

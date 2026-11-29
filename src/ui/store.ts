@@ -6,10 +6,10 @@
 import { createContext, useCallback, useContext, useSyncExternalStore } from "react";
 import { BANNER_QUERY, BUSINESS_QUERY, toBanners, toEntries } from "@/domain/catalog";
 import * as rules from "@/domain/business";
-import { canDo, checkMenuItem, checkReview, DEFAULT_CATEGORIES, KINDS, type Banner, type Business, type BusinessKind, type Category, type Labels, type Review } from "@/domain/business";
-import type { Session } from "@/domain/roles";
+import { canDo, checkLink, checkMenuItem, checkReview, DEFAULT_CATEGORIES, KINDS, type Banner, type Business, type BusinessKind, type Category, type Labels, type Review, type TopBanner } from "@/domain/business";
+import { checkAnnouncement, type Announcement, type Session } from "@/domain/roles";
 import { applyCommand, openSlotIds, openSlots, type Command, type Ops, type OrderLine } from "@/domain/ops";
-import { emptyOps, sampleBanners, samplePlatform } from "@/domain/sample";
+import { emptyOps, sampleAnnouncements, sampleBanners, samplePlatform, sampleTopBanners } from "@/domain/sample";
 
 export type Entry = { business: Business; ops: Ops; reviews: Review[] };
 type Notice = { text: string; bad: boolean };
@@ -18,6 +18,10 @@ type Snapshot = {
   now: number;
   notice: Notice | null;
   banners: Banner[];
+  /** 총관리자가 사업주들에게 알리는 공지. 최근 것이 앞에 온다. */
+  announcements: Announcement[];
+  /** 첫 화면 맨 위의 배너. 총관리자가 눌렀을 때 갈 주소를 정한다. */
+  topBanners: TopBanner[];
   /** 손님이 가게를 찾을 때 고르는 카테고리. 총관리자가 바꾼다. */
   categories: Category[];
   /** 이 손님이 저장한 업체 ID. 로그인이 생기면 계정에 묶는다. */
@@ -28,7 +32,7 @@ type Snapshot = {
   session: Session | null;
 };
 
-const EMPTY: Snapshot = { entries: null, now: 0, notice: null, banners: [], categories: DEFAULT_CATEGORIES, saved: [], bookings: [], session: null };
+const EMPTY: Snapshot = { entries: null, now: 0, notice: null, banners: [], announcements: [], topBanners: sampleTopBanners, categories: DEFAULT_CATEGORIES, saved: [], bookings: [], session: null };
 let snapshot = EMPTY;
 const listeners = new Set<() => void>();
 let clock: ReturnType<typeof setInterval> | undefined;
@@ -53,7 +57,7 @@ async function load(api: string, apikey: string) {
   try {
     const [rows, banners] = await Promise.all([get(BUSINESS_QUERY), get(BANNER_QUERY)]);
     const now = Date.now();
-    set({ entries: toEntries(rows, samplePlatform(now)), now, banners: toBanners(banners) });
+    set({ entries: toEntries(rows, samplePlatform(now)), now, banners: toBanners(banners), announcements: sampleAnnouncements(now) });
   } catch {
     set({ entries: [], now: Date.now(), notice: notify("가게 정보를 불러오지 못했습니다. 잠시 뒤에 새로고침해 주세요.", true) });
   }
@@ -69,7 +73,7 @@ function subscribe(listener: () => void) {
     } else {
       // 환경 변수를 넣지 않은 빌드는 예시 데이터로 동작한다
       const now = Date.now();
-      snapshot = { ...EMPTY, entries: samplePlatform(now), now, banners: sampleBanners };
+      snapshot = { ...EMPTY, entries: samplePlatform(now), now, banners: sampleBanners, announcements: sampleAnnouncements(now) };
     }
   }
   // 경과 시간 표시를 위해 30초마다 현재 시각을 갱신한다
@@ -121,6 +125,40 @@ function changeCategories(result: Category[] | string, done: string): boolean {
 export const addCategory = (name: string) => changeCategories(rules.addCategory(snapshot.categories, `c-${crypto.randomUUID().slice(0, 8)}`, name), `${name.trim()} 카테고리를 만들었습니다.`);
 export const renameCategory = (id: string, name: string) => changeCategories(rules.renameCategory(snapshot.categories, id, name), "카테고리 이름을 바꿨습니다.");
 export const removeCategory = (id: string) => changeCategories(rules.removeCategory(snapshot.categories, id), "카테고리를 지웠습니다.");
+export const addKind = (categoryId: string, name: string, base: BusinessKind) =>
+  changeCategories(rules.addKind(snapshot.categories, `k-${crypto.randomUUID().slice(0, 8)}`, name, base, categoryId), `${name.trim()} 업종을 더했습니다.`);
+
+/** 총관리자가 공지를 올린다. 사업주들의 관리자 화면에 보인다. */
+export function addAnnouncement(title: string, body: string): boolean {
+  const error = checkAnnouncement(title, body);
+  if (error) {
+    set({ notice: notify(error, true) });
+    return false;
+  }
+  const item: Announcement = { id: crypto.randomUUID(), title: title.trim(), body: body.trim(), createdAt: Date.now() };
+  set({ announcements: [item, ...snapshot.announcements], notice: notify("공지를 올렸습니다.", false) });
+  return true;
+}
+
+export function removeAnnouncement(id: string) {
+  set({ announcements: snapshot.announcements.filter((a) => a.id !== id), notice: notify("공지를 내렸습니다.", false) });
+}
+
+/** 첫 화면 배너를 눌렀을 때 갈 주소를 정한다. 비우면 주소를 지운다. (총관리자) */
+export function setBannerLink(id: string, link: string): boolean {
+  const error = checkLink(link);
+  if (error) {
+    set({ notice: notify(error, true) });
+    return false;
+  }
+  const v = link.trim();
+  set({
+    topBanners: snapshot.topBanners.map((b) => (b.id === id ? { ...b, link: v || undefined } : b)),
+    notice: notify(v ? "배너를 누르면 그 주소로 가게 했습니다." : "배너의 주소를 지웠습니다.", false),
+  });
+  return true;
+}
+
 export const moveKind = (kind: BusinessKind, toId: string) => changeCategories(rules.moveKind(snapshot.categories, kind, toId), `${KINDS[kind].name} 업종을 옮겼습니다.`);
 
 function patchBusiness(id: string, change: (b: Business) => Business) {
