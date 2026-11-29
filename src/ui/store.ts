@@ -1,9 +1,10 @@
 "use client";
 
 // 화면이 구독하는 플랫폼 상태: 업체 목록과 업체별 운영 데이터.
-// 지금은 브라우저 메모리의 예시 데이터이고, Supabase를 붙이면 이 파일만
-// 서버 API 호출과 실시간 구독으로 바꾼다.
+// 가게 정보(가게, 자리, 메뉴, 리뷰, 배너)는 Supabase에서 읽는다. 그 밖의 것(자리 상태, 방문, 요청)과
+// 화면에서 바꾼 것은 아직 브라우저 메모리에만 있어서 새로고침하면 사라진다.
 import { createContext, useCallback, useContext, useSyncExternalStore } from "react";
+import { BANNER_QUERY, BUSINESS_QUERY, toBanners, toEntries } from "@/domain/catalog";
 import { canDo, checkMenuItem, checkReview, KINDS, type Banner, type Business, type BusinessKind, type Labels, type Review } from "@/domain/business";
 import type { Session } from "@/domain/roles";
 import { applyCommand, openSlotIds, openSlots, type Command, type Ops, type OrderLine } from "@/domain/ops";
@@ -35,12 +36,38 @@ function set(next: Partial<Snapshot>) {
   listeners.forEach((l) => l());
 }
 
+// 둘 다 브라우저에 그대로 내려가는 공개용 값이다. 쓰기는 DB의 접근 규칙이 막는다.
+const API = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+let loading = false;
+
+async function load(api: string, apikey: string) {
+  const get = async (query: string) => {
+    const res = await fetch(`${api}/rest/v1/${query}`, { headers: { apikey } });
+    if (!res.ok) throw new Error(`${res.status}`);
+    return res.json();
+  };
+  try {
+    const [rows, banners] = await Promise.all([get(BUSINESS_QUERY), get(BANNER_QUERY)]);
+    const now = Date.now();
+    set({ entries: toEntries(rows, samplePlatform(now)), now, banners: toBanners(banners) });
+  } catch {
+    set({ entries: [], now: Date.now(), notice: notify("가게 정보를 불러오지 못했습니다. 잠시 뒤에 새로고침해 주세요.", true) });
+  }
+}
+
 function subscribe(listener: () => void) {
   listeners.add(listener);
-  if (!snapshot.entries) {
-    // 첫 구독(브라우저에서만 일어난다) 때 예시 데이터를 만든다
-    const now = Date.now();
-    snapshot = { ...EMPTY, entries: samplePlatform(now), now, banners: sampleBanners };
+  // 첫 구독은 브라우저에서만 일어난다
+  if (!snapshot.entries && !loading) {
+    if (API && KEY) {
+      loading = true;
+      void load(API, KEY);
+    } else {
+      // 환경 변수를 넣지 않은 빌드는 예시 데이터로 동작한다
+      const now = Date.now();
+      snapshot = { ...EMPTY, entries: samplePlatform(now), now, banners: sampleBanners };
+    }
   }
   // 경과 시간 표시를 위해 30초마다 현재 시각을 갱신한다
   clock ??= setInterval(() => set({ now: Date.now() }), 30_000);

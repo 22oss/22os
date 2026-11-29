@@ -132,6 +132,15 @@ export function samplePlatform(now: number): SampleEntry[] {
   });
   return [
     {
+      business: { id: "parrot", name: "앵무새 카페", kind: "restaurant", area: "연남", intro: "앵무새와 함께 쉬어 가는 카페. 먹이 주기 체험은 예약할 때 골라 두세요", tags: ["카페", "앵무새", "체험"], hours: { open: 11, close: 20 }, menu: [{ id: "m1", name: "아메리카노", price: 4500 }, { id: "m2", name: "카페라테", price: 5000 }, { id: "m3", name: "당근 케이크", price: 6500 }, { id: "m4", name: "앵무새 먹이 주기 체험", price: 3000, note: "해바라기씨 한 컵" }] },
+      ops: quickOps([["창가 1", 2], ["창가 2", 2], ["큰 테이블", 4], ["새장 옆", 4, "앵무새가 가까이 옵니다"]]),
+      reviews: [
+        rv("서준", 5, "예약해 둔 새장 옆 자리에 앉았더니 앵무새가 어깨에 올라왔어요.", 1),
+        rv("채원", 5, "먹이 주기 체험을 미리 골라 두니 도착하자마자 준비해 주셨습니다.", 4),
+        rv("이안", 5, "아이와 갔는데 직원분이 새를 다루는 법을 차근차근 알려 주셨어요.", 9),
+      ],
+    },
+    {
       business: { id: "22bunsik", name: "22분식당 성수점", kind: "restaurant", area: "성수", intro: "닭갈비와 볶음밥이 22분 안에 나오는 한 상", tags: ["한식", "닭갈비", "단체석"], hours: { open: 11, close: 21 }, menu: [{ id: "m1", name: "닭갈비", price: 13000, note: "1인분" }, { id: "m2", name: "볶음밥", price: 3000 }, { id: "m3", name: "막국수", price: 9000 }, { id: "m4", name: "계란찜", price: 4000 }] },
       ops: sampleOps(now),
       reviews: [
@@ -200,6 +209,7 @@ export function samplePlatform(now: number): SampleEntry[] {
 
 /** 첫 화면에 거는 예시 배너 */
 export const sampleBanners: Banner[] = [
+  { businessId: "parrot", title: "앵무새와 함께 쉬어 가세요", text: "새장 옆 자리와 먹이 주기 체험을 예약으로" },
   { businessId: "hwaro", title: "연말 모임, 자리부터 잡아 두세요", text: "여덟 명까지 한 테이블로 예약" },
   { businessId: "atelier22", title: "처음 오시면 두피 진단부터", text: "예약할 때 고민을 적어 주세요" },
   { businessId: "workroom", title: "회의가 잡혔다면 미팅룸 먼저", text: "네 명 방과 여덟 명 방" },

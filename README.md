@@ -9,9 +9,11 @@
 
 ## 지금 상태
 
-화면과 규칙은 동작하지만 **서버가 없다.** 데이터는 브라우저 메모리의 예시 데이터라서 새로 고치면 처음으로 돌아가고, 다른 기기와 공유되지 않는다. 로그인도 예시 계정이라 관리자 화면이 실제로 잠겨 있지 않다.
+가게 정보(가게, 자리, 메뉴, 리뷰, 배너)는 **Supabase DB에서 읽는다.** 들어 있는 것은 예시 가게 아홉 곳이고, 누구나 읽기만 할 수 있다.
 
-다음 순서는 Supabase 연결(DB, 실시간 반영), 소셜 로그인, 권한을 DB에서 강제하는 것이다.
+그 밖의 것은 아직 브라우저 메모리에만 있다. 예약, 자리 상태, 요청, 그리고 관리자 화면에서 바꾼 것은 새로 고치면 처음으로 돌아가고 다른 기기와 공유되지 않는다. 로그인도 예시 계정이라 관리자 화면이 실제로 잠겨 있지 않다.
+
+다음 순서는 소셜 로그인, 예약과 운영 데이터를 DB에 저장하는 것(실시간 반영), 권한을 DB에서 강제하는 것이다.
 
 ## 화면
 
@@ -66,7 +68,16 @@ npm run lint
 npm run build
 ```
 
-Next.js 16(App Router), React 19, Tailwind CSS 4, TypeScript. Next.js가 익숙한 버전과 다를 수 있으니 코드를 쓰기 전에 `node_modules/next/dist/docs/`의 문서를 본다([AGENTS.md](AGENTS.md)).
+DB에서 읽으려면 `.env.local`에 아래 두 값을 넣는다. 둘 다 브라우저에 그대로 내려가는 공개용 값이다(Supabase 대시보드의 Project Settings → API Keys). 넣지 않으면 예시 데이터로 동작한다. secret 키와 DB 비밀번호는 이 저장소 어디에도 넣지 않는다.
+
+```bash
+NEXT_PUBLIC_SUPABASE_URL=https://<프로젝트 ref>.supabase.co
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+```
+
+DB의 표와 접근 규칙은 `supabase/migrations/`의 SQL이 정한다. 바꿀 때는 `npx supabase migration new <이름>`으로 파일을 더하고, 프로젝트 멤버가 `npx supabase db push --remote`로 적용한다.
+
+Next.js 16(App Router), React 19, Tailwind CSS 4, TypeScript, Supabase(Postgres). Next.js가 익숙한 버전과 다를 수 있으니 코드를 쓰기 전에 `node_modules/next/dist/docs/`의 문서를 본다([AGENTS.md](AGENTS.md)).
 
 ## 구조
 
@@ -77,12 +88,14 @@ src/domain/        화면과 무관한 규칙. 테스트가 여기에 있다
   business.ts      업종, 업종별 용어와 예약 방식, 메뉴, 리뷰
   roles.ts         권한: 총관리자, 사업주, 일반회원
   summary.ts       결산 숫자
-  sample.ts        예시 업체 8곳
+  catalog.ts       DB에서 읽은 가게 정보를 화면이 쓰는 모양으로 바꾼다
+  sample.ts        예시 업체 9곳 (테스트, 그리고 아직 DB에 없는 운영 상태)
 src/ui/            화면이 함께 쓰는 것
-  store.ts         화면이 구독하는 상태. 서버를 붙이면 이 파일의 안쪽만 바뀐다
+  store.ts         화면이 구독하는 상태. 가게 정보를 DB에서 읽어 온다
   floor-plan.tsx   배치도
 src/app/(app)/     손님용 앱
 src/app/admin/     관리자 화면
+supabase/          DB 마이그레이션(표, 접근 규칙, 예시 데이터)
 docs/              PRD, 계획, 화면 캡처, 로고
 ```
 
