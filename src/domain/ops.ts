@@ -10,6 +10,7 @@ import {
   type VisitAction,
   type VisitStatus,
 } from "./transitions.ts";
+import { dayStart } from "./business.ts";
 
 export type Visit = {
   id: string;
@@ -173,6 +174,41 @@ export function isDelayed(r: Request, now: number): boolean {
   if (r.status === "received") return now - r.createdAt > DELAY_MIN.start * 60_000;
   if (r.status === "in_progress") return now - (r.startedAt ?? r.createdAt) > DELAY_MIN.finish * 60_000;
   return false;
+}
+
+/** 손님이 자리를 차지하기 시작하는 시각. 끝난 방문은 자리를 차지하지 않는다. */
+function holdsFrom(v: Visit): number | undefined {
+  if (v.status === "seated") return v.seatedAt;
+  if (v.status === "arrived") return v.arrivedAt;
+  if (v.status === "expected" || v.status === "late") return v.scheduledAt;
+  return undefined;
+}
+
+/**
+ * 자리 수 기준 시간대 예약: 그 시각에 그 인원이 앉을 수 있는 남은 자리 수.
+ * 예약 한 건(또는 지금 이용 중인 손님)은 turnMin 동안 자리 하나를 차지한다.
+ */
+export function openSlots(ops: Ops, at: number, partySize: number, turnMin: number, now: number): number {
+  const turn = turnMin * 60_000;
+  // 지금 이용 불가인 자리는 같은 날의 예약에서만 뺀다
+  const usable = ops.slots.filter((s) => !(s.status === "blocked" && dayStart(at) === dayStart(now)));
+  const holding = ops.visits.filter((v) => {
+    const from = holdsFrom(v);
+    return from !== undefined && from < at + turn && at < from + turn;
+  });
+  // 자리가 정해진 손님은 그 자리를 뺀다
+  const taken = (v: Visit) => usable.some((s) => s.id === v.slotId);
+  const free = usable
+    .filter((s) => !holding.some((v) => v.slotId === s.id))
+    .map((s) => s.capacity)
+    .sort((a, b) => a - b);
+  // 나머지는 인원이 많은 순서로, 들어갈 수 있는 가장 작은 자리에 채운다. 맞는 자리가 없으면 가장 큰 자리를 쓴 것으로 본다.
+  const waiting = holding.filter((v) => !taken(v)).map((v) => v.partySize).sort((a, b) => b - a);
+  for (const size of waiting) {
+    const i = free.findIndex((capacity) => capacity >= size);
+    free.splice(i === -1 ? free.length - 1 : i, 1);
+  }
+  return free.filter((capacity) => capacity >= partySize).length;
 }
 
 export function applyCommand(ops: Ops, cmd: Command, now: number): Result {

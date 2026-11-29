@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { bookingTimes, dayStart, KINDS } from "@/domain/business";
+import { openSlots } from "@/domain/ops";
 import * as cls from "@/ui/classes";
 import { hhmm, monthDay, weekday } from "@/ui/format";
 import { book, usePlatform, type Entry } from "@/ui/store";
@@ -22,10 +23,12 @@ export function Booking({ entry, className = "" }: { entry: Entry; className?: s
   const [booked, setBooked] = useState(false);
 
   const date = dayStart(now) + day * DAY;
-  // shortcut: 자리 수나 이미 들어온 예약과 겹치는지는 따지지 않는다. DB를 붙일 때 시간대별 남은 자리로 막는다.
-  const times = bookingTimes(b.hours, date, now);
-  // 고른 뒤에 그 시각이 지나갔으면 고르지 않은 것으로 본다
-  const time = picked !== null && times.includes(picked) ? picked : null;
+  const { turnMin, labels } = KINDS[b.kind];
+  // 자리 수 기준 시간대 예약: 시각마다 이 인원이 앉을 수 있는 자리가 남아 있어야 고를 수 있다
+  const times = bookingTimes(b.hours, date, now).map((t) => ({ t, left: openSlots(entry.ops, t, party, turnMin, now) }));
+  const fits = entry.ops.slots.some((slot) => slot.capacity >= party);
+  // 고른 뒤에 그 시각이 지나갔거나 마감됐으면 고르지 않은 것으로 본다
+  const time = picked !== null && times.some((x) => x.t === picked && x.left > 0) ? picked : null;
 
   return (
     <section id="book" aria-labelledby="book-title" className={`flex flex-col gap-4 rounded-3xl border border-line bg-white p-5 ${className}`}>
@@ -46,7 +49,7 @@ export function Booking({ entry, className = "" }: { entry: Entry; className?: s
                 setPicked(null);
                 setBooked(false);
               }}
-              className={`${pick} flex w-14 shrink-0 flex-col items-center justify-center py-1.5 ${i === day ? pickOn : pickOff}`}
+              className={`${pick} flex min-w-10 flex-1 flex-col items-center justify-center py-1.5 ${i === day ? pickOn : pickOff}`}
             >
               <span className="text-xs font-medium opacity-80">{i === 0 ? "오늘" : i === 1 ? "내일" : weekday(t)}</span>
               <span>{new Date(t + 9 * 3_600_000).getUTCDate()}</span>
@@ -54,29 +57,6 @@ export function Booking({ entry, className = "" }: { entry: Entry; className?: s
           );
         })}
       </div>
-
-      {times.length === 0 ? (
-        <p className="rounded-xl bg-canvas p-4 text-center text-sm text-muted">
-          {monthDay(date)}은 예약할 수 있는 시간이 지났습니다. 다른 날짜를 골라 주세요.
-        </p>
-      ) : (
-        <div role="group" aria-label="시간" className="grid grid-cols-4 gap-2 tablet:grid-cols-6 desktop:grid-cols-4">
-          {times.map((t) => (
-            <button
-              key={t}
-              type="button"
-              aria-pressed={t === time}
-              onClick={() => {
-                setPicked(t);
-                setBooked(false);
-              }}
-              className={`${pick} ${t === time ? pickOn : pickOff}`}
-            >
-              {hhmm(t)}
-            </button>
-          ))}
-        </div>
-      )}
 
       <div className="flex items-center justify-between gap-3">
         <span className="text-sm font-semibold">인원</span>
@@ -92,6 +72,40 @@ export function Booking({ entry, className = "" }: { entry: Entry; className?: s
           </button>
         </div>
       </div>
+
+      {!fits ? (
+        <p className="rounded-xl bg-canvas p-4 text-center text-sm text-muted">
+          {party}명이 함께 앉을 수 있는 {labels.slot}이(가) 없습니다. 인원을 나누거나 가게에 문의해 주세요.
+        </p>
+      ) : times.length === 0 ? (
+        <p className="rounded-xl bg-canvas p-4 text-center text-sm text-muted">
+          {monthDay(date)}은 예약할 수 있는 시간이 지났습니다. 다른 날짜를 골라 주세요.
+        </p>
+      ) : (
+        <>
+          <div role="group" aria-label="시간" className="grid grid-cols-4 gap-2 tablet:grid-cols-6 desktop:grid-cols-4">
+            {times.map(({ t, left }) => (
+              <button
+                key={t}
+                type="button"
+                disabled={left === 0}
+                aria-pressed={t === time}
+                aria-label={left === 0 ? `${hhmm(t)} 마감` : undefined}
+                onClick={() => {
+                  setPicked(t);
+                  setBooked(false);
+                }}
+                className={`${pick} ${t === time ? pickOn : left === 0 ? "border-line bg-canvas text-gray-400 line-through" : pickOff}`}
+              >
+                {hhmm(t)}
+              </button>
+            ))}
+          </div>
+          <p className="text-xs text-muted">
+            줄이 그어진 시간은 {party}명 자리가 마감됐습니다. 예약하면 {turnMin}분 동안 자리를 잡아 둡니다.
+          </p>
+        </>
+      )}
 
       {booked ? (
         <div className="flex flex-col gap-3 rounded-2xl bg-brand-soft p-4">

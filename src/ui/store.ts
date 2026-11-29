@@ -5,7 +5,7 @@
 // 서버 API 호출과 실시간 구독으로 바꾼다.
 import { createContext, useCallback, useContext, useSyncExternalStore } from "react";
 import { checkReview, KINDS, type Banner, type Business, type BusinessKind, type Labels, type Review } from "@/domain/business";
-import { applyCommand, type Command, type Ops } from "@/domain/ops";
+import { applyCommand, openSlots, type Command, type Ops } from "@/domain/ops";
 import { emptyOps, sampleBanners, samplePlatform } from "@/domain/sample";
 
 export type Entry = { business: Business; ops: Ops; reviews: Review[] };
@@ -131,6 +131,13 @@ export function book(
   businessId: string,
   visit: { name: string; partySize: number; scheduledAt: number; phone?: string; note?: string; caution?: string },
 ): boolean {
+  const entry = snapshot.entries?.find((e) => e.business.id === businessId);
+  if (!entry) return false;
+  // 화면을 보는 사이에 다른 예약이 먼저 들어왔을 수 있다
+  if (openSlots(entry.ops, visit.scheduledAt, visit.partySize, KINDS[entry.business.kind].turnMin, Date.now()) === 0) {
+    set({ notice: notify("그 시간은 예약이 마감되었습니다. 다른 시간을 골라 주세요.", true) });
+    return false;
+  }
   const visitId = crypto.randomUUID();
   const ok = dispatchTo(businessId, { type: "add_visit", id: visitId, source: "reservation", ...visit }, "예약했습니다. 내 예약에서 확인할 수 있습니다.");
   if (ok) set({ bookings: [{ businessId, visitId }, ...snapshot.bookings] });

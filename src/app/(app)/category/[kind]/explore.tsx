@@ -3,9 +3,10 @@
 import { useState } from "react";
 import Link from "next/link";
 import { bookingTimes, KINDS, ratingOf, type Business, type BusinessKind } from "@/domain/business";
+import { openSlots } from "@/domain/ops";
 import { Icon } from "@/ui/icons";
 import { CardGrid, Loading } from "@/ui/shop";
-import { usePlatform } from "@/ui/store";
+import { usePlatform, type Entry } from "@/ui/store";
 
 const chip = "inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold";
 const chipOn = "border-ink bg-ink text-white";
@@ -19,6 +20,10 @@ function matches(b: Business, query: string) {
     .filter(Boolean)
     .every((word) => hay.includes(word));
 }
+
+/** 오늘 남은 시간 중에 두 명이 앉을 자리가 있는 시각이 하나라도 있는가 */
+const openToday = (e: Entry, now: number) =>
+  bookingTimes(e.business.hours, now, now).some((t) => openSlots(e.ops, t, 2, KINDS[e.business.kind].turnMin, now) > 0);
 
 /** 카테고리를 고르고, 검색어와 조건으로 좁혀 가며 가게를 찾는다 */
 export function Explore({ kind: raw, initialQuery }: { kind: string; initialQuery: string }) {
@@ -37,7 +42,7 @@ export function Explore({ kind: raw, initialQuery }: { kind: string; initialQuer
     .filter(
       (e) =>
         (!area || e.business.area === area) &&
-        (!today || bookingTimes(e.business.hours, now, now).length > 0) &&
+        (!today || openToday(e, now)) &&
         matches(e.business, query),
     )
     .sort((a, b) => {
