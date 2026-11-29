@@ -3,6 +3,7 @@
 // 손님 화면이 함께 쓰는 조각: 가게 표지, 별점, 저장 버튼, 가게 카드
 import Link from "next/link";
 import { KINDS, ratingOf, type Business, type BusinessKind, type Review } from "@/domain/business";
+import * as cls from "./classes";
 import { Icon, KIND_ICON } from "./icons";
 import { toggleSaved, usePlatform, type Entry } from "./store";
 
@@ -17,6 +18,12 @@ export const TONE: Record<BusinessKind, string> = {
 };
 
 /** 사진을 받기 전까지 쓰는 표지: 업종 색 바탕에 가게 이름의 첫 두 글자를 크게 놓는다 */
+/** 메뉴가 길 때만 나오는 찾기 칸 */
+export function MenuSearch({ count, label, value, onChange }: { count: number; label: string; value: string; onChange: (value: string) => void }) {
+  if (count <= 5) return null;
+  return <input type="search" aria-label={`${label} 찾기`} placeholder={`${label} 이름으로 찾기`} value={value} onChange={(e) => onChange(e.target.value)} className={cls.field} />;
+}
+
 export function Cover({ business, className = "" }: { business: Business; className?: string }) {
   const initials = [...business.name.replace(/\s/g, "")].slice(0, 2).join("");
   return (
