@@ -1,7 +1,7 @@
 // 프로토타입(22os.html)의 업종 예시를 옮긴 데모 데이터. 실제 업체의 데이터가 아니다.
 // 음식점 배치는 docs/floorplan-demo.svg와 같은 예시 배치다.
-import type { Business } from "./business.ts";
-import type { Ops } from "./ops.ts";
+import type { Banner, Business, Review } from "./business.ts";
+import { applyCommand, type Ops } from "./ops.ts";
 
 const MIN = 60_000;
 
@@ -71,13 +71,103 @@ function salonOps(now: number): Ops {
   };
 }
 
+/** 배치를 따로 그리지 않은 예시 업체: 자리만 순서대로 놓는다 */
+function quickOps(slots: [name: string, capacity: number][]): Ops {
+  let ops = emptyOps();
+  slots.forEach(([name, capacity], i) => {
+    const result = applyCommand(ops, { type: "add_slot", id: `s${i + 1}`, name, capacity }, 0);
+    if (result.ok) ops = result.ops;
+  });
+  return ops;
+}
+
+type SampleEntry = { business: Business; ops: Ops; reviews: Review[] };
+
 /** 플랫폼에 올라와 있는 예시 업체들 */
-export function samplePlatform(now: number): { business: Business; ops: Ops }[] {
+export function samplePlatform(now: number): SampleEntry[] {
+  const DAY = 24 * 60 * MIN;
+  let n = 0;
+  const rv = (name: string, rating: number, text: string, daysAgo: number): Review => ({
+    id: `rv${++n}`,
+    name,
+    rating,
+    text,
+    createdAt: now - daysAgo * DAY,
+  });
   return [
-    { business: { id: "22bunsik", name: "22분식당 성수점", kind: "restaurant" }, ops: sampleOps(now) },
-    { business: { id: "atelier22", name: "아뜰리에 22", kind: "beauty" }, ops: salonOps(now) },
+    {
+      business: { id: "22bunsik", name: "22분식당 성수점", kind: "restaurant", area: "성수", intro: "닭갈비와 볶음밥이 22분 안에 나오는 한 상", tags: ["한식", "닭갈비", "단체석"], hours: { open: 11, close: 21 } },
+      ops: sampleOps(now),
+      reviews: [
+        rv("민희", 5, "예약한 시간에 가니 창가 자리가 준비돼 있었어요. 볶음밥까지 꼭 드세요.", 1),
+        rv("정훈", 4, "알레르기를 미리 적었더니 양념을 따로 챙겨 주셨습니다.", 3),
+        rv("서연", 5, "회사 점심으로 네 명이 갔는데 기다리지 않고 바로 앉았어요.", 9),
+      ],
+    },
+    {
+      business: { id: "atelier22", name: "아뜰리에 22", kind: "beauty", area: "망원", intro: "두피 상태부터 보는 1인 헤어·네일 살롱", tags: ["헤어", "네일", "1인샵"], hours: { open: 10, close: 20 } },
+      ops: salonOps(now),
+      reviews: [
+        rv("소희", 5, "두피가 예민한 편인데 저자극 제품으로 바꿔 주셨어요.", 2),
+        rv("유진", 4, "앞 손님이 늦어져서 10분 기다렸지만 미리 연락을 주셨습니다.", 6),
+      ],
+    },
+    {
+      business: { id: "ongi", name: "온기식탁 연남점", kind: "restaurant", area: "연남", intro: "혼자 와도 편한 집밥 한 상", tags: ["한식", "혼밥", "점심"], hours: { open: 11, close: 21 } },
+      ops: quickOps([["바 1", 1], ["바 2", 1], ["2인 1", 2], ["2인 2", 2], ["4인 1", 4]]),
+      reviews: [
+        rv("하늘", 5, "혼자 가도 눈치 보이지 않는 자리 배치가 좋아요.", 4),
+        rv("도윤", 4, "반찬이 매일 바뀝니다. 점심에는 예약이 필수예요.", 11),
+        rv("지안", 4, "조용해서 이야기 나누기 좋았습니다.", 20),
+      ],
+    },
+    {
+      business: { id: "hwaro", name: "화로 이이 합정점", kind: "restaurant", area: "합정", intro: "숯불에 굽는 돼지갈비, 여럿이 앉는 큰 테이블", tags: ["고기", "회식", "주차"], hours: { open: 16, close: 23 } },
+      ops: quickOps([["1번", 4], ["2번", 4], ["3번", 6], ["4번", 8]]),
+      reviews: [
+        rv("태민", 5, "여덟 명 자리를 한 테이블로 잡아 주셔서 회식하기 편했습니다.", 2),
+        rv("수아", 3, "고기는 맛있는데 환기가 조금 아쉬웠어요.", 8),
+      ],
+    },
+    {
+      business: { id: "gyeol", name: "헤어살롱 결", kind: "beauty", area: "성수", intro: "상담을 길게 하는 컷과 펌", tags: ["헤어", "펌", "염색"], hours: { open: 10, close: 20 } },
+      ops: quickOps([["1번 경대", 1], ["2번 경대", 1], ["샴푸실", 1]]),
+      reviews: [
+        rv("예린", 5, "원하는 길이를 사진 없이도 정확히 맞춰 주셨어요.", 5),
+        rv("준호", 5, "예약 시간에 딱 시작합니다. 기다린 적이 없어요.", 14),
+        rv("가은", 4, "펌이 오래 가요. 가격은 조금 있는 편입니다.", 30),
+      ],
+    },
+    {
+      business: { id: "maeul", name: "마을공인중개사", kind: "realestate", area: "마포", intro: "전월세 상담과 임장 동행을 예약으로", tags: ["전세", "월세", "임장"], hours: { open: 10, close: 18 } },
+      ops: quickOps([["상담석 1", 4], ["상담석 2", 4]]),
+      reviews: [rv("현우", 4, "보고 싶은 조건을 미리 적어 가니 매물 세 곳을 바로 볼 수 있었습니다.", 7)],
+    },
+    {
+      business: { id: "playzone", name: "플레이존 PC 홍대점", kind: "pcbang", area: "홍대", intro: "단체석과 커플석을 미리 잡아 두는 PC방", tags: ["단체석", "커플석", "먹거리"], hours: { open: 9, close: 23 } },
+      ops: quickOps([["A열", 5], ["B열", 5], ["커플 1", 2], ["커플 2", 2]]),
+      reviews: [
+        rv("시우", 4, "다섯 명이 나란히 앉으려면 예약이 편해요.", 3),
+        rv("나은", 3, "주말 저녁에는 조금 시끄럽습니다.", 12),
+      ],
+    },
+    {
+      business: { id: "workroom", name: "워크룸 22", kind: "coworking", area: "성수", intro: "시간 단위로 빌리는 좌석과 미팅룸", tags: ["미팅룸", "1일권", "조용함"], hours: { open: 9, close: 21 } },
+      ops: quickOps([["창가석 1", 1], ["창가석 2", 1], ["미팅룸 A", 4], ["미팅룸 B", 8]]),
+      reviews: [
+        rv("지호", 5, "미팅룸에 HDMI 케이블과 화이트보드가 다 있어요.", 1),
+        rv("다인", 4, "조용해서 집중하기 좋습니다. 콘센트도 넉넉해요.", 10),
+      ],
+    },
   ];
 }
+
+/** 첫 화면에 거는 예시 배너 */
+export const sampleBanners: Banner[] = [
+  { businessId: "hwaro", title: "연말 모임, 자리부터 잡아 두세요", text: "여덟 명까지 한 테이블로 예약" },
+  { businessId: "atelier22", title: "처음 오시면 두피 진단부터", text: "예약할 때 고민을 적어 주세요" },
+  { businessId: "workroom", title: "회의가 잡혔다면 미팅룸 먼저", text: "네 명 방과 여덟 명 방" },
+];
 
 /** 새로 추가한 업체의 빈 상태 */
 export function emptyOps(): Ops {

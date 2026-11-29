@@ -16,7 +16,7 @@ export function PlatformHome() {
       <section className={`${cls.card} flex flex-col gap-1`}>
         <h1 className="text-lg font-bold">업체</h1>
         <p className="text-sm text-muted">
-          22OS는 예약과 현장 소통을 한 흐름으로 잇는 플랫폼입니다. 업체마다 같은 화면을 쓰고, 업종에 따라 용어만 바뀝니다.
+          22OS에 올라와 있는 업체입니다. 업체마다 같은 운영 화면을 쓰고, 업종에 따라 용어만 바뀝니다. 여기서 추가한 업체는 손님 화면에도 바로 나옵니다.
         </p>
       </section>
 
@@ -64,7 +64,8 @@ export function PlatformHome() {
         onSubmit={(e) => {
           e.preventDefault();
           const f = new FormData(e.currentTarget);
-          const id = addBusiness(String(f.get("name") ?? ""), String(f.get("kind")) as BusinessKind);
+          const text = (k: string) => String(f.get(k) ?? "");
+          const id = addBusiness(text("name"), text("kind") as BusinessKind, text("area"), text("intro"));
           if (id) router.push(`/admin/${id}/slots`);
         }}
       >
@@ -86,6 +87,14 @@ export function PlatformHome() {
         <button type="submit" className={cls.primary}>
           추가
         </button>
+        <label className="flex flex-col gap-1 text-sm">
+          <span className="text-muted">손님에게 보이는 한 줄 소개 (선택)</span>
+          <input name="intro" maxLength={60} placeholder="예: 상담을 길게 하는 컷과 펌" className={cls.field} />
+        </label>
+        <label className="flex flex-col gap-1 text-sm">
+          <span className="text-muted">지역 (선택)</span>
+          <input name="area" maxLength={12} placeholder="예: 망원" className={cls.field} />
+        </label>
       </form>
     </div>
   );

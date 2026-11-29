@@ -1,0 +1,131 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { bookingTimes, KINDS, ratingOf, type Business, type BusinessKind } from "@/domain/business";
+import { Icon } from "@/ui/icons";
+import { CardGrid, Loading } from "@/ui/shop";
+import { usePlatform } from "@/ui/store";
+
+const chip = "inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold";
+const chipOn = "border-ink bg-ink text-white";
+const chipOff = "border-line bg-white text-ink";
+
+function matches(b: Business, query: string) {
+  const hay = [b.name, b.area, b.intro, KINDS[b.kind].name, ...b.tags].join(" ").toLowerCase();
+  return query
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean)
+    .every((word) => hay.includes(word));
+}
+
+/** 카테고리를 고르고, 검색어와 조건으로 좁혀 가며 가게를 찾는다 */
+export function Explore({ kind: raw, initialQuery }: { kind: string; initialQuery: string }) {
+  const { entries, now } = usePlatform();
+  const [query, setQuery] = useState(initialQuery);
+  const [sort, setSort] = useState<"rating" | "reviews">("rating");
+  const [today, setToday] = useState(false);
+  const [area, setArea] = useState("");
+
+  const kind = raw in KINDS ? (raw as BusinessKind) : null;
+  if (!entries) return <Loading />;
+
+  const inKind = entries.filter((e) => !kind || e.business.kind === kind);
+  const areas = [...new Set(inKind.map((e) => e.business.area).filter(Boolean))].sort();
+  const shown = inKind
+    .filter(
+      (e) =>
+        (!area || e.business.area === area) &&
+        (!today || bookingTimes(e.business.hours, now, now).length > 0) &&
+        matches(e.business, query),
+    )
+    .sort((a, b) => {
+      const [ra, rb] = [ratingOf(a.reviews), ratingOf(b.reviews)];
+      return sort === "rating" ? rb.avg - ra.avg || rb.count - ra.count : rb.count - ra.count || rb.avg - ra.avg;
+    });
+
+  return (
+    <div className="flex flex-col gap-4">
+      <h1 className="text-2xl font-extrabold tracking-tight">{kind ? KINDS[kind].name : "둘러보기"}</h1>
+
+      <nav aria-label="카테고리" className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] tablet:mx-0 tablet:flex-wrap tablet:px-0">
+        <Link href="/category/all" aria-current={kind ? undefined : "page"} className={`${chip} ${kind ? chipOff : chipOn}`}>
+          전체
+        </Link>
+        {(Object.keys(KINDS) as BusinessKind[]).map((k) => (
+          <Link key={k} href={`/category/${k}`} aria-current={k === kind ? "page" : undefined} className={`${chip} ${k === kind ? chipOn : chipOff}`}>
+            {KINDS[k].name}
+          </Link>
+        ))}
+      </nav>
+
+      <label className="flex items-center gap-2 rounded-2xl border border-line bg-white px-4 focus-within:border-brand">
+        <Icon name="search" className="size-5 shrink-0 text-muted" />
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          aria-label="가게 찾기"
+          placeholder="가게 이름, 지역, 메뉴"
+          className="min-h-12 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-gray-400"
+        />
+      </label>
+
+      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="정렬과 조건">
+        <button type="button" aria-pressed={sort === "rating"} onClick={() => setSort("rating")} className={`${chip} ${sort === "rating" ? chipOn : chipOff}`}>
+          평점 높은 순
+        </button>
+        <button type="button" aria-pressed={sort === "reviews"} onClick={() => setSort("reviews")} className={`${chip} ${sort === "reviews" ? chipOn : chipOff}`}>
+          리뷰 많은 순
+        </button>
+        <button
+          type="button"
+          aria-pressed={today}
+          onClick={() => setToday(!today)}
+          className={`${chip} ${today ? "border-brand bg-brand-soft text-brand" : chipOff}`}
+        >
+          <Icon name="clock" className="size-4" />
+          오늘 예약 가능
+        </button>
+        {areas.length > 1 && (
+          <label className={`${chip} ${area ? "border-brand bg-brand-soft text-brand" : chipOff}`}>
+            <Icon name="pin" className="size-4" />
+            <span className="sr-only">지역</span>
+            <select value={area} onChange={(e) => setArea(e.target.value)} className="min-h-10 bg-transparent font-semibold outline-none">
+              <option value="">모든 지역</option>
+              {areas.map((a) => (
+                <option key={a} value={a}>
+                  {a}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+      </div>
+
+      <p className="text-sm text-muted" role="status">
+        {shown.length}곳
+      </p>
+      {shown.length > 0 ? (
+        <CardGrid entries={shown} />
+      ) : (
+        <div className="flex flex-col items-center gap-3 rounded-2xl bg-white p-8 text-center">
+          <p className="font-semibold">조건에 맞는 곳이 없습니다.</p>
+          <p className="text-sm text-muted">검색어를 줄이거나 조건을 풀어 보세요.</p>
+          <button
+            type="button"
+            className={`${chip} ${chipOff}`}
+            onClick={() => {
+              setQuery("");
+              setToday(false);
+              setArea("");
+            }}
+          >
+            조건 모두 풀기
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -39,4 +39,40 @@ export const KINDS: Record<BusinessKind, { name: string; labels: Labels }> = {
   },
 };
 
-export type Business = { id: string; name: string; kind: BusinessKind };
+export type Business = {
+  id: string;
+  name: string;
+  kind: BusinessKind;
+  /** 아래는 손님 화면에 보이는 소개 */
+  area: string;
+  intro: string;
+  tags: string[];
+  /** 예약을 받는 시각(시). open부터 close 전까지 30분 단위로 받는다. */
+  hours: { open: number; close: number };
+};
+
+export type Review = { id: string; name: string; rating: number; text: string; createdAt: number };
+
+/** 첫 화면에 거는 홍보 배너. 지금은 예시이고, 나중에 플랫폼 운영자가 관리한다. */
+export type Banner = { businessId: string; title: string; text: string };
+
+export function ratingOf(reviews: Review[]): { avg: number; count: number } {
+  const count = reviews.length;
+  return { avg: count ? reviews.reduce((sum, r) => sum + r.rating, 0) / count : 0, count };
+}
+
+const HOUR = 3_600_000;
+const KST = 9 * HOUR;
+
+/** 한국 시간으로 그 시각이 속한 날의 0시 */
+export const dayStart = (t: number) => Math.floor((t + KST) / (24 * HOUR)) * 24 * HOUR - KST;
+
+/** 그 날 손님이 고를 수 있는 예약 시각(30분 단위). 지금부터 30분 안의 시각은 뺀다. */
+export function bookingTimes(hours: Business["hours"], day: number, now: number): number[] {
+  const times: number[] = [];
+  for (let h = hours.open; h < hours.close; h += 0.5) {
+    const t = dayStart(day) + h * HOUR;
+    if (t >= now + HOUR / 2) times.push(t);
+  }
+  return times;
+}
