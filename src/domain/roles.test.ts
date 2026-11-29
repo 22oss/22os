@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { accountName, canEnterAdmin, canManage, canManagePlatform, checkAnnouncement, type Session } from "./roles.ts";
+import { accountName, canEnterAdmin, canManage, canManagePlatform, checkAnnouncement, sessionOf, type Session } from "./roles.ts";
 
 const admin: Session = { role: "super", name: "운영자", businessIds: [] };
 const owner: Session = { role: "owner", name: "사장님", businessIds: ["ongi"] };
@@ -38,4 +38,15 @@ test("공지: 제목과 내용이 모두 있어야 올릴 수 있다", () => {
   assert.equal(checkAnnouncement("휴무 안내", "12월 1일은 쉽니다."), null);
   assert.equal(typeof checkAnnouncement(" ", "내용"), "string");
   assert.equal(typeof checkAnnouncement("제목", "  "), "string");
+});
+
+test("계정 권한: DB의 줄을 권한으로 바꾼다. 총관리자는 모든 업체, 사업주는 적힌 업체만, 모르는 값은 권한 없음", () => {
+  assert.deepEqual(sessionOf({ role: "super", business_ids: ["ongi"] }, "운영자"), { role: "super", name: "운영자", businessIds: [], account: true });
+  const owner = sessionOf({ role: "owner", business_ids: ["ongi", 3] }, "사장님")!;
+  assert.deepEqual(owner.businessIds, ["ongi"]);
+  assert.equal(canManage(owner, "ongi"), true);
+  assert.equal(canManage(owner, "22bunsik"), false);
+  assert.equal(sessionOf(null, "손님"), null);
+  assert.equal(sessionOf({ role: "admin" }, "손님"), null);
+  assert.equal(sessionOf({ role: "member" }, "손님"), null);
 });

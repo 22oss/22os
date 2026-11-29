@@ -12,7 +12,7 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
           <Logo className="h-11 shrink-0" />
           <span className="min-w-0">
             <span className="flex items-center gap-2">
-              <span className="rounded-md bg-ink px-1.5 py-0.5 text-xs font-bold text-white">관리자</span>
+              <span className="rounded-md bg-ink px-1.5 py-0.5 text-xs font-bold text-surface">관리자</span>
             </span>
             <span className="mt-1 block text-xs text-muted">업체 운영 화면입니다. 예시 데이터로 동작합니다.</span>
           </span>

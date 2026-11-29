@@ -6,10 +6,23 @@ export type Role = "super" | "owner" | "member";
 export const ROLE_LABEL: Record<Role, string> = { super: "총관리자", owner: "사업주", member: "일반회원" };
 
 /** 로그인한 사람. 사업주는 businessIds에 있는 자기 업체만 관리한다. */
-export type Session = { role: Role; name: string; businessIds: string[] };
+export type Session = {
+  role: Role;
+  name: string;
+  businessIds: string[];
+  /** 로그인한 계정에 DB가 준 권한이면 true. 없으면 비밀번호 없이 고른 예시 로그인이다. */
+  account?: true;
+};
+
+/** DB의 user_roles 한 줄을 화면이 쓰는 권한으로 바꾼다. 알 수 없는 값이면 권한이 없는 것으로 본다. */
+export function sessionOf(row: { role?: unknown; business_ids?: unknown } | null, name: string): Session | null {
+  if (row?.role !== "super" && row?.role !== "owner") return null;
+  const ids = Array.isArray(row.business_ids) ? row.business_ids.filter((x): x is string => typeof x === "string") : [];
+  return { role: row.role, name, businessIds: row.role === "super" ? [] : ids, account: true };
+}
 
 /** 소셜 로그인으로 들어온 손님 계정 */
-export type Account = { id: string; name: string };
+export type Account = { id: string; name: string; /** 로그인한 방법 (google, kakao) */ via?: string };
 
 /** 로그인 방법마다 이름을 주는 칸이 다르다(카카오는 name·nickname, 구글은 full_name·name). 없으면 이메일 앞부분을 쓴다. */
 export function accountName(meta: Record<string, unknown>, email?: string): string {

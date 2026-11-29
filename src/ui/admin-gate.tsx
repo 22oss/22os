@@ -38,7 +38,7 @@ export function AdminSession() {
 /** 상위 화면으로 돌아가는 버튼. 관리자 화면의 하위 페이지 맨 위에 둔다. */
 export function BackLink({ href = "/admin", children = "업체 목록으로 돌아가기" }: { href?: string; children?: React.ReactNode }) {
   return (
-    <Link href={href} className="inline-flex min-h-11 items-center gap-1 self-start rounded-xl border border-line bg-white pl-2 pr-4 text-sm font-semibold hover:bg-canvas">
+    <Link href={href} className="inline-flex min-h-11 items-center gap-1 self-start rounded-xl border border-line bg-surface pl-2 pr-4 text-sm font-semibold hover:bg-canvas">
       <Icon name="chevron" className="size-5 rotate-180" />
       {children}
     </Link>

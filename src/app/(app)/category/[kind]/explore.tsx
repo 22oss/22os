@@ -10,7 +10,7 @@ import { usePlatform, type Entry } from "@/ui/store";
 
 const chip = "inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold";
 const chipOn = "border-brand bg-brand text-white";
-const chipOff = "border-line bg-white text-ink";
+const chipOff = "border-line bg-surface text-ink";
 
 function matches(b: Business, query: string) {
   const hay = [b.name, b.area, b.intro, KINDS[b.kind].name, ...b.tags].join(" ").toLowerCase();
@@ -96,7 +96,7 @@ export function Explore({ kind: raw, initialQuery }: { kind: string; initialQuer
         </div>
       )}
 
-      <label className="flex items-center gap-2 rounded-2xl border border-line bg-white px-4 focus-within:border-brand">
+      <label className="flex items-center gap-2 rounded-2xl border border-line bg-surface px-4 focus-within:border-brand">
         <Icon name="search" className="size-5 shrink-0 text-muted" />
         <input
           type="search"
@@ -155,7 +155,7 @@ export function Explore({ kind: raw, initialQuery }: { kind: string; initialQuer
       {shown.length > 0 ? (
         <CardGrid entries={shown} />
       ) : (
-        <div className="flex flex-col items-center gap-3 rounded-2xl bg-white p-8 text-center">
+        <div className="flex flex-col items-center gap-3 rounded-2xl bg-surface p-8 text-center">
           <p className="font-semibold">조건에 맞는 곳이 없습니다.</p>
           <p className="text-sm text-muted">검색어를 줄이거나 조건을 풀어 보세요.</p>
           <button

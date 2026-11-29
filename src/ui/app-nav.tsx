@@ -26,7 +26,7 @@ export function NavView({ path }: { path: string | null }) {
               key={t.href}
               href={t.href}
               aria-current={on ? "page" : undefined}
-              className={`rounded-full px-4 py-2 text-sm font-semibold ${on ? "bg-ink text-white" : "text-muted hover:bg-white"}`}
+              className={`rounded-full px-4 py-2 text-sm font-semibold ${on ? "bg-ink text-surface" : "text-muted hover:bg-surface"}`}
             >
               {t.label}
             </Link>
@@ -35,7 +35,7 @@ export function NavView({ path }: { path: string | null }) {
       </nav>
       <nav
         aria-label="메뉴"
-        className="fixed inset-x-0 bottom-0 z-10 grid auto-cols-fr grid-flow-col border-t border-line bg-white pb-[env(safe-area-inset-bottom)] desktop:hidden"
+        className="fixed inset-x-0 bottom-0 z-10 grid auto-cols-fr grid-flow-col border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] desktop:hidden"
       >
         {TABS.map((t) => {
           const on = path !== null && t.on(path);

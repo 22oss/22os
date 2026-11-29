@@ -105,7 +105,7 @@ export function MenuBoard() {
                         type="button"
                         aria-pressed={on}
                         onClick={() => toggleService(business.id, m.id, s.id)}
-                        className={`min-h-11 rounded-full border px-4 text-sm font-semibold ${on ? "border-brand bg-brand text-white" : "border-line bg-white text-muted line-through"}`}
+                        className={`min-h-11 rounded-full border px-4 text-sm font-semibold ${on ? "border-brand bg-brand text-white" : "border-line bg-surface text-muted line-through"}`}
                       >
                         {m.name}
                       </button>

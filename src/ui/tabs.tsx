@@ -33,7 +33,7 @@ export function Tabs({ active }: { active: TabKey }) {
   return (
     <nav
       aria-label="화면 전환"
-      className="grid grid-cols-2 gap-1.5 rounded-2xl border border-line bg-white p-1.5 tablet:grid-cols-5"
+      className="grid grid-cols-2 gap-1.5 rounded-2xl border border-line bg-surface p-1.5 tablet:grid-cols-5"
     >
       {tabs.map((t) => {
         const on = t.key === active;

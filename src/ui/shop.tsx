@@ -101,7 +101,7 @@ export function SaveButton({ business, className = "" }: { business: Business; c
       aria-pressed={on}
       aria-label={`${business.name} 저장`}
       onClick={() => toggleSaved(business.id)}
-      className={`grid size-11 place-items-center rounded-full bg-white shadow-sm ring-1 ring-black/5 ${on ? "text-rose-500" : "text-gray-500"} ${className}`}
+      className={`grid size-11 place-items-center rounded-full bg-surface shadow-sm ring-1 ring-black/5 ${on ? "text-rose-500" : "text-gray-500"} ${className}`}
     >
       <Icon name="heart" className={`size-5 ${on ? "fill-current" : ""}`} />
     </button>

@@ -123,7 +123,7 @@ function TopBanners({ banners }: { banners: TopBanner[] }) {
         aria-labelledby="banner-detail-title"
         // 바깥(어두운 부분)을 누르면 닫는다
         onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
-        className="m-auto w-[min(34rem,calc(100%-2rem))] rounded-3xl bg-white p-0 text-ink backdrop:bg-black/50"
+        className="m-auto w-[min(34rem,calc(100%-2rem))] rounded-3xl bg-surface p-0 text-ink backdrop:bg-black/50"
       >
         {detail && (
           <div className="flex flex-col gap-4 p-5">
@@ -132,7 +132,7 @@ function TopBanners({ banners }: { banners: TopBanner[] }) {
             </h2>
             <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{detail.body}</p>
             <div className="flex gap-2">
-              <button type="button" className="min-h-12 flex-1 rounded-xl border border-line bg-white px-4 text-sm font-semibold" onClick={() => dialog.current?.close()}>
+              <button type="button" className="min-h-12 flex-1 rounded-xl border border-line bg-surface px-4 text-sm font-semibold" onClick={() => dialog.current?.close()}>
                 닫기
               </button>
               {detail.button &&
@@ -175,7 +175,7 @@ export function Home() {
           </h1>
           <form
             role="search"
-            className="say say-2 flex w-full max-w-xl items-center gap-2 self-end rounded-[1.75rem] rounded-br-md bg-white p-1.5 pl-5 shadow-[0_1px_0_rgb(0_0_0/0.04),0_8px_24px_-12px_rgb(11_133_84/0.35)] focus-within:ring-2 focus-within:ring-brand"
+            className="say say-2 flex w-full max-w-xl items-center gap-2 self-end rounded-[1.75rem] rounded-br-md bg-surface p-1.5 pl-5 shadow-[0_1px_0_rgb(0_0_0/0.04),0_8px_24px_-12px_rgb(11_133_84/0.35)] focus-within:ring-2 focus-within:ring-brand"
             onSubmit={(e) => {
               e.preventDefault();
               const q = String(new FormData(e.currentTarget).get("q") ?? "").trim();
@@ -198,7 +198,7 @@ export function Home() {
               <li key={q}>
                 <Link
                   href={`/category/all?q=${encodeURIComponent(q)}`}
-                  className="inline-flex min-h-10 items-center rounded-full border border-brand/25 bg-white/70 px-3.5 text-sm font-semibold text-brand hover:bg-white"
+                  className="inline-flex min-h-10 items-center rounded-full border border-brand/25 bg-surface/70 px-3.5 text-sm font-semibold text-brand hover:bg-surface"
                 >
                   {q}
                 </Link>
@@ -290,13 +290,13 @@ export function Home() {
           <Bubble from="me" tone="bg-brand text-white">
             내일 12시, 두 명이요. A-2 테이블로 부탁해요.
           </Bubble>
-          <Bubble from="them" tone="bg-white">
+          <Bubble from="them" tone="bg-surface">
             A-2로 준비해 둘게요.
           </Bubble>
           <Bubble from="me" tone="bg-brand text-white">
             닭갈비 2인분, 오이는 빼 주세요.
           </Bubble>
-          <Bubble from="them" tone="bg-white">
+          <Bubble from="them" tone="bg-surface">
             확인했어요. 내일 만나요.
           </Bubble>
         </div>
