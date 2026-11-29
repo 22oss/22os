@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { StoreScreen } from "@/ui/store-screen";
 import { Coming } from "@/ui/coming";
 
-export default function Page({ params }: PageProps<"/[store]/summary">) {
+export default function Page({ params }: PageProps<"/admin/[store]/summary">) {
   return (
     <Suspense>
       {params.then(({ store }) => (

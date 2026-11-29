@@ -29,7 +29,7 @@ export function PlatformHome() {
             const open = ops.requests.filter((r) => r.status === "received" || r.status === "in_progress").length;
             return (
               <li key={business.id}>
-                <Link href={`/${business.id}`} className={`${cls.card} flex h-full flex-col gap-3 hover:border-brand`}>
+                <Link href={`/admin/${business.id}`} className={`${cls.card} flex h-full flex-col gap-3 hover:border-brand`}>
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-bold">{business.name}</span>
                     <span className="shrink-0 rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-semibold text-brand">{kind}</span>
@@ -65,7 +65,7 @@ export function PlatformHome() {
           e.preventDefault();
           const f = new FormData(e.currentTarget);
           const id = addBusiness(String(f.get("name") ?? ""), String(f.get("kind")) as BusinessKind);
-          if (id) router.push(`/${id}/slots`);
+          if (id) router.push(`/admin/${id}/slots`);
         }}
       >
         <h2 className="text-sm font-bold tablet:col-span-3">업체 추가</h2>
