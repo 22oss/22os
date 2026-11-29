@@ -10,6 +10,7 @@ import { toggleSaved, usePlatform, type Entry } from "./store";
 // 사진을 받기 전까지 쓰는 업종별 표지 색. 채도를 낮춰 여러 가게가 나란히 있어도 시끄럽지 않게 한다.
 export const TONE: Record<BusinessKind, string> = {
   restaurant: "bg-[#f4ede3] text-[#5a4632]",
+  cafe: "bg-[#efe6dc] text-[#4f3a2b]",
   beauty: "bg-[#f5e9ec] text-[#6a3f4b]",
   realestate: "bg-[#e7eef4] text-[#33506a]",
   pcbang: "bg-[#eceaf5] text-[#474271]",

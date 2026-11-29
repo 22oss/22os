@@ -1,7 +1,7 @@
 // 22OS는 여러 업체가 올라타는 예약·소통 플랫폼이다. 화면과 규칙은 모든 업체가 같고,
 // 업종에 따라 달라지는 것은 여기의 용어뿐이다 (프로토타입 22os.html의 업종 프리셋).
 
-export type BusinessKind = "restaurant" | "beauty" | "realestate" | "pcbang" | "coworking" | "other";
+export type BusinessKind = "restaurant" | "cafe" | "beauty" | "realestate" | "pcbang" | "coworking" | "other";
 
 export type Labels = {
   /** 손님을 배정하는 단위 */
@@ -30,6 +30,12 @@ export const KINDS: Record<BusinessKind, { name: string; turnMin: number; bookin
     booking: "floor",
     moods: ["축하·기념일", "데이트", "조용히", "가볍게", "든든하게", "스트레스 풀기"],
     labels: { slot: "테이블", request: "주문", requestExample: "닭갈비 2, 볶음밥 1", cautionExample: "갑각류 알레르기", menu: "메뉴", noteExample: "오이는 빼 주세요" },
+  },
+  cafe: {
+    name: "카페",
+    turnMin: 60,
+    booking: "floor",
+    labels: { slot: "테이블", request: "주문", requestExample: "아메리카노 2, 당근 케이크 1", cautionExample: "우유 알레르기", menu: "메뉴", noteExample: "얼음은 적게 넣어 주세요" },
   },
   beauty: {
     name: "미용실",
@@ -62,6 +68,47 @@ export const KINDS: Record<BusinessKind, { name: string; turnMin: number; bookin
     labels: { slot: "자리", request: "요청", requestExample: "요청 내용", cautionExample: "주의할 점", menu: "메뉴", noteExample: "조용한 자리면 좋겠어요" },
   },
 };
+
+/**
+ * 손님이 가게를 찾을 때 고르는 묶음. 총관리자가 이름을 정하고 업종을 넣는다.
+ * 업종 하나는 카테고리 하나에만 든다. 업종 자체(용어, 예약 방식)는 KINDS가 정한다.
+ */
+export type Category = { id: string; name: string; kinds: BusinessKind[] };
+
+export const DEFAULT_CATEGORIES: Category[] = [
+  { id: "fnb", name: "F&B", kinds: ["restaurant", "cafe"] },
+  { id: "beauty", name: "미용실", kinds: ["beauty"] },
+  { id: "realestate", name: "부동산", kinds: ["realestate"] },
+  { id: "pcbang", name: "PC방", kinds: ["pcbang"] },
+  { id: "coworking", name: "코워킹", kinds: ["coworking"] },
+  { id: "other", name: "기타", kinds: ["other"] },
+];
+
+function nameError(list: Category[], name: string, selfId?: string): string | null {
+  if (!name.trim()) return "카테고리 이름을 입력하세요.";
+  if (list.some((c) => c.id !== selfId && c.name === name.trim())) return "같은 이름의 카테고리가 이미 있습니다.";
+  return null;
+}
+
+// 아래 넷은 바뀐 목록을 돌려주고, 할 수 없으면 손님이 아니라 총관리자에게 보여 줄 이유(문자열)를 돌려준다.
+export function addCategory(list: Category[], id: string, name: string): Category[] | string {
+  return nameError(list, name) ?? [...list, { id, name: name.trim(), kinds: [] }];
+}
+
+export function renameCategory(list: Category[], id: string, name: string): Category[] | string {
+  return nameError(list, name, id) ?? list.map((c) => (c.id === id ? { ...c, name: name.trim() } : c));
+}
+
+/** 업종이 들어 있으면 지우지 못한다. 지우면 그 업종의 가게가 손님 화면의 어느 카테고리에도 나오지 않게 된다. */
+export function removeCategory(list: Category[], id: string): Category[] | string {
+  if (list.find((c) => c.id === id)?.kinds.length) return "업종이 들어 있는 카테고리는 지울 수 없습니다. 업종을 먼저 다른 카테고리로 옮기세요.";
+  return list.filter((c) => c.id !== id);
+}
+
+export function moveKind(list: Category[], kind: BusinessKind, toId: string): Category[] | string {
+  if (!list.some((c) => c.id === toId)) return "옮길 카테고리를 찾을 수 없습니다.";
+  return list.map((c) => ({ ...c, kinds: c.id === toId ? [...c.kinds.filter((k) => k !== kind), kind] : c.kinds.filter((k) => k !== kind) }));
+}
 
 export type Business = {
   id: string;

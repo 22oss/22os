@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { KINDS, ratingOf, type BusinessKind } from "@/domain/business";
+import { ratingOf } from "@/domain/business";
 import { Bubble } from "@/ui/bubble";
 import { Icon, KIND_ICON } from "@/ui/icons";
 import { CardGrid, Loading, Perks, TONE } from "@/ui/shop";
@@ -13,7 +13,7 @@ const QUICK = ["성수", "한식", "미용실", "미팅룸"];
 
 /** 손님용 첫 화면: 22OS가 묻고 손님이 답하는 검색, 홍보 배너, 카테고리, 평점 높은 곳 */
 export function Home() {
-  const { entries, banners } = usePlatform();
+  const { entries, banners, categories } = usePlatform();
   const router = useRouter();
 
   const top = [...(entries ?? [])]
@@ -100,16 +100,19 @@ export function Home() {
           무엇을 예약하나요
         </h2>
         <ul className="grid grid-cols-3 gap-y-5 tablet:grid-cols-6">
-          {(Object.keys(KINDS) as BusinessKind[]).map((kind) => (
-            <li key={kind}>
-              <Link href={`/category/${kind}`} className="group flex flex-col items-center gap-2 py-1">
-                <span className="grid size-16 place-items-center rounded-full bg-canvas text-ink transition-colors group-hover:bg-brand-soft group-hover:text-brand">
-                  <Icon name={KIND_ICON[kind]} className="size-7" />
-                </span>
-                <span className="text-sm font-semibold">{KINDS[kind].name}</span>
-              </Link>
-            </li>
-          ))}
+          {/* 업종이 하나도 없는 카테고리는 가게가 나올 수 없으니 감춘다 */}
+          {categories
+            .filter((c) => c.kinds.length > 0)
+            .map((c) => (
+              <li key={c.id}>
+                <Link href={`/category/${c.id}`} className="group flex flex-col items-center gap-2 py-1">
+                  <span className="grid size-16 place-items-center rounded-full bg-canvas text-ink transition-colors group-hover:bg-brand-soft group-hover:text-brand">
+                    <Icon name={KIND_ICON[c.kinds[0]]} className="size-7" />
+                  </span>
+                  <span className="text-sm font-semibold">{c.name}</span>
+                </Link>
+              </li>
+            ))}
         </ul>
       </section>
 
