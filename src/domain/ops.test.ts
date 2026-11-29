@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { applyCommand, DELAY_MIN, isDelayed, occupant, openRequests, openSlotIds, openSlots, type Command, type Ops } from "./ops.ts";
 import { bookingTimes, checkMenuItem, checkReview, dayStart, ratingOf } from "./business.ts";
 import { emptyOps, sampleBanners, sampleOps, samplePlatform } from "./sample.ts";
+import { summarize } from "./summary.ts";
 
 const NOW = 1_000_000_000_000;
 const slotOf = (ops: Ops, id: string) => ops.slots.find((s) => s.id === id)!;
@@ -310,6 +311,43 @@ test("미리 고른 메뉴는 자리에 앉는 순간 그 자리의 요청으로
   assert.ok(checkMenuItem(" ", 1000));
   assert.ok(checkMenuItem("닭갈비", -1));
   assert.ok(checkMenuItem("닭갈비", 99.5));
+});
+
+test("결산: 오늘의 예약과 결과, 다가오는 7일, 미리 고른 메뉴의 예상 금액을 센다", () => {
+  const DAY = 24 * 3_600_000;
+  let ops = sampleOps(NOW);
+  let s = summarize(ops, NOW);
+  assert.deepEqual(s.today.reserved, { count: 4, people: 11 });
+  assert.deepEqual(s.today.came, { count: 1, people: 2 });
+  assert.deepEqual(s.today.waiting, { count: 3, people: 9 });
+  assert.deepEqual(s.slots, { total: 6, occupied: 1, held: 1, blocked: 1 });
+  assert.deepEqual(s.requests, { open: 3, deferred: 1, delayed: 0 });
+  assert.deepEqual(s.upcoming.map((d) => d.people), [11, 0, 0, 0, 0, 0, 0]);
+
+  // 내일 예약 둘(하나는 메뉴를 미리 고름), 오늘 현장 손님 하나, 오늘 노쇼와 취소 하나씩
+  ops = ok(ops, { type: "add_visit", id: "t1", source: "reservation", name: "하늘", partySize: 3, scheduledAt: NOW + DAY, order: [{ name: "닭갈비", qty: 3, price: 13000 }, { name: "볶음밥", qty: 1, price: 3000 }] });
+  ops = ok(ops, { type: "add_visit", id: "t2", source: "reservation", name: "도윤", partySize: 2, scheduledAt: NOW + DAY, order: [{ name: "닭갈비", qty: 2, price: 13000 }] });
+  ops = ok(ops, { type: "add_visit", id: "t3", source: "reservation", name: "지안", partySize: 5, scheduledAt: NOW + DAY });
+  ops = ok(ops, { type: "cancel_visit", visitId: "t3" });
+  ops = ok(ops, { type: "seat_walk_in", visitId: "w1", slotId: "s2", partySize: 2 });
+  ops = ok(ops, { type: "mark_no_show", visitId: "v3" });
+  ops = ok(ops, { type: "cancel_visit", visitId: "v4" });
+  s = summarize(ops, NOW);
+  assert.deepEqual(s.today.reserved, { count: 3, people: 7 });
+  assert.deepEqual(s.today.walkIn, { count: 1, people: 2 });
+  assert.deepEqual(s.today.came, { count: 2, people: 4 });
+  assert.equal(s.today.noShow, 1);
+  assert.equal(s.today.canceled, 1);
+  // 취소한 예약은 다가오는 예약과 예상 금액에서 빠진다
+  assert.deepEqual(s.upcoming.slice(0, 2), [
+    { day: dayStart(NOW), count: 2, people: 5 },
+    { day: dayStart(NOW) + DAY, count: 2, people: 5 },
+  ]);
+  assert.deepEqual(s.orders.lines, [
+    { name: "닭갈비", qty: 5, amount: 65000 },
+    { name: "볶음밥", qty: 1, amount: 3000 },
+  ]);
+  assert.equal(s.orders.total, 68000);
 });
 
 test("예시 업체들의 데이터는 서로 일관된다", () => {

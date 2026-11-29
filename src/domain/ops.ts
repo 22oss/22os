@@ -33,7 +33,8 @@ export type Visit = {
   leftAt?: number;
 };
 
-export type OrderLine = { name: string; qty: number };
+/** price는 예약 당시의 가격(원). 결제 금액이 아니라 결산에서 예상 금액을 보여 주는 데 쓴다. */
+export type OrderLine = { name: string; qty: number; price?: number };
 
 /** 닭갈비 2, 볶음밥 1 */
 export const orderText = (order: OrderLine[]) => order.map((line) => `${line.name} ${line.qty}`).join(", ");
@@ -304,7 +305,7 @@ function run(d: Ops, cmd: Command, now: number): string | null {
       if (!walkIn && cmd.scheduledAt == null) return "예약 시간을 입력하세요.";
       if (!walkIn && !cmd.name.trim()) return "예약자 이름을 입력하세요.";
       if (cmd.wantSlotId && !slot(cmd.wantSlotId)) return "자리를 찾을 수 없습니다.";
-      if (cmd.order?.some((line) => !line.name.trim() || !Number.isInteger(line.qty) || line.qty < 1 || line.qty > 99))
+      if (cmd.order?.some((line) => !line.name.trim() || !Number.isInteger(line.qty) || line.qty < 1 || line.qty > 99 || (line.price ?? 0) < 0))
         return "고른 메뉴의 수량을 확인해 주세요.";
       d.visits.push({
         id: cmd.id,

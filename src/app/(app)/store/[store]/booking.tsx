@@ -195,7 +195,7 @@ export function Booking({ entry, className = "" }: { entry: Entry; className?: s
             if (time === null) return;
             const f = new FormData(e.currentTarget);
             const text = (k: string) => String(f.get(k) ?? "");
-            if (book(b.id, { name: text("name"), partySize: party, scheduledAt: time, phone: text("phone"), note: text("note"), caution: text("caution"), wantSlotId: seat?.id, order: order.map(({ name, qty }) => ({ name, qty })) })) {
+            if (book(b.id, { name: text("name"), partySize: party, scheduledAt: time, phone: text("phone"), note: text("note"), caution: text("caution"), wantSlotId: seat?.id, order })) {
               setPicked(null);
               setWanted(null);
               setQty({});
