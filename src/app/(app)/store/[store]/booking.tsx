@@ -92,7 +92,7 @@ export function Booking({ entry, className = "" }: { entry: Entry; className?: s
 
   return (
     <section id="book" aria-labelledby="book-title" className={`flex flex-col gap-4 rounded-3xl border border-line bg-white p-5 shadow-[0_12px_32px_-20px_rgb(0_0_0/0.18)] ${className}`}>
-      <h2 id="book-title" className="text-lg font-bold">
+      <h2 id="book-title" className="text-lg font-bold max-desktop:sr-only">
         예약
       </h2>
 

@@ -1,70 +1,38 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { KINDS } from "@/domain/business";
 import * as cls from "@/ui/classes";
 import { won } from "@/ui/format";
 import { Icon } from "@/ui/icons";
 import { Cover, Loading, RatingLine, SaveButton, Tags } from "@/ui/shop";
-import { usePlatform, type Entry } from "@/ui/store";
+import { usePlatform } from "@/ui/store";
 import { Booking } from "./booking";
 import { Reviews } from "./reviews";
 
-/** 메뉴와 리뷰는 한 번에 하나만 보여 준다. 메뉴가 없는 가게는 리뷰만 보인다. */
-function MenuOrReviews({ entry }: { entry: Entry }) {
-  const b = entry.business;
-  const label = KINDS[b.kind].labels.menu;
-  // 내 예약의 "리뷰 쓰기"는 #reviews를 달고 온다. 이 컴포넌트는 브라우저에서만 그려지므로 주소를 읽어도 된다.
-  const [tab, setTab] = useState<"menu" | "reviews">(() => (b.menu.length === 0 || window.location.hash === "#reviews" ? "reviews" : "menu"));
-  if (b.menu.length === 0) return <Reviews entry={entry} />;
+type Tab = "book" | "menu" | "reviews";
 
-  const tabs = [
-    { key: "menu", text: label },
-    { key: "reviews", text: `리뷰 ${entry.reviews.length}` },
-  ] as const;
-  return (
-    <div className="flex flex-col gap-4">
-      <div role="tablist" aria-label={`${label}와 리뷰`} className="grid grid-cols-2 gap-1 rounded-2xl bg-canvas p-1">
-        {tabs.map((t) => (
-          <button
-            key={t.key}
-            type="button"
-            role="tab"
-            aria-selected={tab === t.key}
-            onClick={() => setTab(t.key)}
-            className={`min-h-11 rounded-xl text-sm font-semibold ${tab === t.key ? "bg-white text-ink shadow-sm" : "text-muted"}`}
-          >
-            {t.text}
-          </button>
-        ))}
-      </div>
-      {tab === "menu" ? (
-        <ul role="tabpanel" aria-label={label} className="divide-y divide-line rounded-2xl border border-line bg-white">
-          {b.menu.map((m) => (
-            <li key={m.id} className="flex items-baseline justify-between gap-3 px-4 py-3">
-              <span className="min-w-0">
-                <span className="font-semibold">{m.name}</span>
-                {m.note && <span className="ml-2 text-sm text-muted">{m.note}</span>}
-              </span>
-              <span className="shrink-0 font-semibold tabular-nums">{won(m.price)}</span>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <div role="tabpanel" aria-label="리뷰">
-          <Reviews entry={entry} />
-        </div>
-      )}
-    </div>
-  );
+// PC 폭(Tailwind의 desktop)에서는 예약이 오른쪽에 늘 붙어 있다
+const WIDE = "(min-width: 68.75rem)";
+function watchWide(change: () => void) {
+  const media = window.matchMedia(WIDE);
+  media.addEventListener("change", change);
+  return () => media.removeEventListener("change", change);
 }
 
 const hour = (h: number) => `${String(Math.floor(h)).padStart(2, "0")}:${h % 1 ? "30" : "00"}`;
 
-/** 손님이 보는 가게 페이지: 소개, 예약, 그리고 메뉴와 리뷰(탭으로 하나씩). 휴대폰에서는 이 순서로 쌓이고 PC에서는 예약이 오른쪽에 붙어 있다. */
+/**
+ * 손님이 보는 가게 페이지: 소개 아래에 예약, 메뉴, 리뷰를 탭으로 한 번에 하나만 보여 준다.
+ * 예약 단계에도 메뉴가 나오므로, 둘을 함께 쌓으면 같은 목록이 두 번 보인다.
+ * PC에서는 예약이 오른쪽에 붙어 있고 탭은 메뉴와 리뷰만 바꾼다.
+ */
 export function StorePage({ id }: { id: string }) {
   const { entries } = usePlatform();
+  const wide = useSyncExternalStore(watchWide, () => window.matchMedia(WIDE).matches, () => false);
+  // 내 예약의 "리뷰 쓰기"는 #reviews를 달고 온다
+  const [tab, setTab] = useState<Tab>(() => (typeof window !== "undefined" && window.location.hash === "#reviews" ? "reviews" : "book"));
   if (!entries) return <Loading />;
   const entry = entries.find((e) => e.business.id === id);
   if (!entry)
@@ -78,6 +46,14 @@ export function StorePage({ id }: { id: string }) {
     );
 
   const b = entry.business;
+  const label = KINDS[b.kind].labels.menu;
+  const tabs: { key: Tab; text: string }[] = [
+    ...(wide ? [] : [{ key: "book" as const, text: "예약" }]),
+    ...(b.menu.length > 0 ? [{ key: "menu" as const, text: label }] : []),
+    { key: "reviews", text: `리뷰 ${entry.reviews.length}` },
+  ];
+  // 고른 탭이 지금 없으면(PC의 예약, 메뉴가 없는 가게의 메뉴) 첫 탭을 보여 준다
+  const on = tabs.some((t) => t.key === tab) ? tab : tabs[0].key;
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 desktop:grid-cols-[minmax(0,1fr)_380px] desktop:items-start">
       <section className="flex flex-col gap-4">
@@ -108,8 +84,53 @@ export function StorePage({ id }: { id: string }) {
         </div>
       </section>
 
-      <Booking entry={entry} className="desktop:col-start-2 desktop:row-span-2 desktop:row-start-1" />
-      <MenuOrReviews entry={entry} />
+      {tabs.length > 1 && (
+        <div role="tablist" aria-label="예약과 가게 정보" className="grid auto-cols-fr grid-flow-col gap-1 rounded-2xl bg-canvas p-1">
+          {tabs.map((t) => (
+            <button
+              key={t.key}
+              type="button"
+              role="tab"
+              aria-selected={on === t.key}
+              onClick={() => setTab(t.key)}
+              className={`min-h-11 rounded-xl text-sm font-semibold ${on === t.key ? "bg-white text-ink shadow-sm" : "text-muted"}`}
+            >
+              {t.text}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* 탭을 오가도 고르던 내용이 남도록 예약은 감추기만 한다 */}
+      <div hidden={!wide && on !== "book"} className="desktop:col-start-2 desktop:row-span-3 desktop:row-start-1">
+        <Booking entry={entry} />
+      </div>
+
+      {on === "menu" && (
+        <div role="tabpanel" aria-label={label} className="-mt-2 flex flex-col gap-3">
+          <ul className="divide-y divide-line rounded-2xl border border-line bg-white">
+            {b.menu.map((m) => (
+              <li key={m.id} className="flex items-baseline justify-between gap-3 px-4 py-3">
+                <span className="min-w-0">
+                  <span className="font-semibold">{m.name}</span>
+                  {m.note && <span className="ml-2 text-sm text-muted">{m.note}</span>}
+                </span>
+                <span className="shrink-0 font-semibold tabular-nums">{won(m.price)}</span>
+              </li>
+            ))}
+          </ul>
+          {!wide && (
+            <button type="button" className={`${cls.primary} min-h-12 text-base`} onClick={() => setTab("book")}>
+              예약하기
+            </button>
+          )}
+        </div>
+      )}
+      {on === "reviews" && (
+        <div role="tabpanel" aria-label="리뷰" className={tabs.length > 1 ? "-mt-2" : ""}>
+          <Reviews entry={entry} />
+        </div>
+      )}
     </div>
   );
 }
