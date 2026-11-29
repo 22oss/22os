@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { bookingTimes, canDo, dayStart, KINDS, whoCan, type MenuItem } from "@/domain/business";
+import { bookingTimes, canDo, dayStart, KINDS, whoCan } from "@/domain/business";
 import { bookingClosed, openSlotIds, openSlots, orderText, type Ops } from "@/domain/ops";
 import { Bubble } from "@/ui/bubble";
 import * as cls from "@/ui/classes";
@@ -40,8 +40,8 @@ export function Booking({ entry, className = "" }: { entry: Entry; className?: s
   // 사람을 고르는 업종: 고른 것을 모두 하는 사람만 이 예약을 맡을 수 있다
   const pool = (chosen ? [chosen] : entry.ops.slots).map((slot) => slot.id);
   const able = whoCan(sel, pool);
-  /** 지금 고른 것에 이것을 더해도 한 사람이 모두 할 수 있는가 */
-  const offered = (m: MenuItem) => whoCan([...sel.filter((x) => x !== m), m], pool).length > 0;
+  // 손님에게 보여 줄 것: 지금 고른 것에 더해도 한 사람이 모두 할 수 있는 것만. 고른 사람이 하지 않는 것은 목록에서 뺀다.
+  const menu = person ? b.menu.filter((m) => whoCan([...sel.filter((x) => x !== m), m], pool).length > 0) : b.menu;
   // 자리 수 기준 시간대 예약: 시각마다 이 인원이 앉을 수 있는 자리가 남아 있어야 고를 수 있다.
   // 사람을 고르는 업종에서는 맡을 수 있는 사람이 비어 있는 시각만 열린다.
   const times = bookingTimes(b.hours, date, now).map((t) => ({
@@ -259,32 +259,29 @@ export function Booking({ entry, className = "" }: { entry: Entry; className?: s
 
           <div role="tabpanel" aria-label={labels.menu} hidden={on !== "menu"} className={panel}>
             <span className="text-sm font-semibold">{person ? `받을 ${labels.menu} 고르기` : `${labels.menu} 미리 고르기 (선택)`}</span>
-            <ul className="divide-y divide-line rounded-xl border border-line">
-              {b.menu.map((m) => {
+            {menu.length === 0 && (
+              <p className="rounded-xl bg-canvas p-4 text-center text-sm text-muted">
+                {chosen ? `${chosen.name}이(가) 받는 ${labels.menu}이(가) 아직 없습니다. 다른 분을 골라 주세요.` : `지금 받는 ${labels.menu}이(가) 없습니다.`}
+              </p>
+            )}
+            <ul hidden={menu.length === 0} className="divide-y divide-line rounded-xl border border-line">
+              {menu.map((m) => {
                 const mine = sel.includes(m);
-                const can = !person || offered(m);
-                const doers = entry.ops.slots.filter((slot) => canDo(m, slot.id)).map((slot) => slot.name);
                 return (
                   <li key={m.id} className="flex items-center justify-between gap-2 py-1.5 pl-3 pr-1.5">
-                    <span className={`min-w-0 text-sm ${can ? "" : "text-muted"}`}>
+                    <span className="min-w-0 text-sm">
                       <span className="block font-semibold">{m.name}</span>
                       <span className="text-muted tabular-nums">{won(m.price)}</span>
-                      {!can && (
-                        <span className="block text-xs">
-                          {doers.length === 0 ? "지금은 받지 않습니다" : `${doers.join(", ")}만 합니다.${chosen ? "" : " 함께 고른 것과 같은 분이 하지 않습니다."}`}
-                        </span>
-                      )}
                     </span>
                     {person ? (
                       <button
                         type="button"
-                        disabled={!can}
                         aria-pressed={mine}
                         aria-label={`${m.name} 고르기`}
                         onClick={() => setQty({ ...qty, [m.id]: mine ? 0 : 1 })}
-                        className={`min-h-11 shrink-0 rounded-lg border px-3 text-sm font-semibold disabled:bg-canvas disabled:text-gray-400 ${mine ? "border-brand bg-brand text-white" : "border-line bg-white"}`}
+                        className={`min-h-11 shrink-0 rounded-lg border px-3 text-sm font-semibold ${mine ? "border-brand bg-brand text-white" : "border-line bg-white"}`}
                       >
-                        {mine ? "선택됨" : can ? "선택" : "불가"}
+                        {mine ? "선택됨" : "선택"}
                       </button>
                     ) : (
                       <span className="flex shrink-0 items-center">
