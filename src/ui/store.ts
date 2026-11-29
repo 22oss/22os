@@ -4,7 +4,7 @@
 // 지금은 브라우저 메모리의 예시 데이터이고, Supabase를 붙이면 이 파일만
 // 서버 API 호출과 실시간 구독으로 바꾼다.
 import { createContext, useCallback, useContext, useSyncExternalStore } from "react";
-import { checkMenuItem, checkReview, KINDS, type Banner, type Business, type BusinessKind, type Labels, type Review } from "@/domain/business";
+import { canDo, checkMenuItem, checkReview, KINDS, type Banner, type Business, type BusinessKind, type Labels, type Review } from "@/domain/business";
 import type { Session } from "@/domain/roles";
 import { applyCommand, openSlotIds, openSlots, type Command, type Ops, type OrderLine } from "@/domain/ops";
 import { emptyOps, sampleBanners, samplePlatform } from "@/domain/sample";
@@ -101,6 +101,14 @@ export function removeMenuItem(businessId: string, itemId: string) {
   set({ notice: notify("내렸습니다.", false) });
 }
 
+/** 사람을 고르는 업종: 그 사람이 그 시술을 하는지 켜고 끈다 (관리자 화면) */
+export function toggleService(businessId: string, itemId: string, slotId: string) {
+  patchBusiness(businessId, (b) => ({
+    ...b,
+    menu: b.menu.map((m) => (m.id !== itemId ? m : { ...m, except: canDo(m, slotId) ? [...(m.except ?? []), slotId] : m.except?.filter((id) => id !== slotId) })),
+  }));
+}
+
 export function signIn(session: Session) {
   set({ session });
 }
@@ -174,6 +182,12 @@ export function book(
   }
   if (visit.wantSlotId && !openSlotIds(...at).includes(visit.wantSlotId)) {
     set({ notice: notify("고른 자리가 방금 예약되었습니다. 다른 자리를 골라 주세요.", true) });
+    return false;
+  }
+  // 고른 사람이 하지 않는 것이 섞여 있으면 받지 않는다 (화면을 보는 사이에 가게가 바꿨을 수 있다)
+  const want = visit.wantSlotId;
+  if (want && visit.order?.some((line) => entry.business.menu.some((m) => m.name === line.name && !canDo(m, want)))) {
+    set({ notice: notify("고른 분이 하지 않는 것이 들어 있습니다. 다시 골라 주세요.", true) });
     return false;
   }
   const visitId = crypto.randomUUID();

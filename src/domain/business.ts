@@ -75,8 +75,17 @@ export type Business = {
   menu: MenuItem[];
 };
 
-/** price는 원 단위. 0이면 무료로 보여 준다. */
-export type MenuItem = { id: string; name: string; price: number; note?: string };
+/**
+ * price는 원 단위. 0이면 무료로 보여 준다.
+ * except는 사람을 고르는 업종에서 이것을 하지 않는 사람(자리 id)이다. 비어 있으면 누구나 한다.
+ */
+export type MenuItem = { id: string; name: string; price: number; note?: string; except?: string[] };
+
+/** 그 사람이 이것을 하는가. 따로 빼 두지 않았으면 누구나 한다. */
+export const canDo = (item: MenuItem, slotId: string) => !item.except?.includes(slotId);
+
+/** 고른 것을 한 사람이 모두 할 수 있어야 예약을 맡는다. 그럴 수 있는 사람만 남긴다. */
+export const whoCan = (items: MenuItem[], slotIds: string[]) => slotIds.filter((id) => items.every((m) => canDo(m, id)));
 
 export function checkMenuItem(name: string, price: number): string | null {
   if (!name.trim()) return "이름을 입력하세요.";
