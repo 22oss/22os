@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { canEnterAdmin, canManage, canManagePlatform, type Session } from "./roles.ts";
+import { accountName, canEnterAdmin, canManage, canManagePlatform, type Session } from "./roles.ts";
 
 const admin: Session = { role: "super", name: "운영자", businessIds: [] };
 const owner: Session = { role: "owner", name: "사장님", businessIds: ["ongi"] };
@@ -24,4 +24,12 @@ test("총관리자는 모든 업체와 플랫폼을, 사업주는 자기 업체�
   }
   // 일반회원이 업체 ID를 갖고 있다고 해도 권한이 생기지 않는다
   assert.equal(canManage({ ...member, businessIds: ["ongi"] }, "ongi"), false);
+});
+
+test("계정 이름: 로그인 방법이 준 이름을 쓰고, 없으면 이메일 앞부분, 그것도 없으면 손님", () => {
+  assert.equal(accountName({ name: " 김하늘 " }), "김하늘");
+  assert.equal(accountName({ full_name: "Haneul Kim" }), "Haneul Kim");
+  assert.equal(accountName({ nickname: "하늘" }, "sky@example.com"), "하늘");
+  assert.equal(accountName({ name: "  " }, "sky@example.com"), "sky");
+  assert.equal(accountName({ name: 42 }), "손님");
 });

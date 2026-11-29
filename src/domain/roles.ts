@@ -8,6 +8,15 @@ export const ROLE_LABEL: Record<Role, string> = { super: "총관리자", owner: 
 /** 로그인한 사람. 사업주는 businessIds에 있는 자기 업체만 관리한다. */
 export type Session = { role: Role; name: string; businessIds: string[] };
 
+/** 소셜 로그인으로 들어온 손님 계정 */
+export type Account = { id: string; name: string };
+
+/** 로그인 방법마다 이름을 주는 칸이 다르다(카카오는 name·nickname, 구글은 full_name·name). 없으면 이메일 앞부분을 쓴다. */
+export function accountName(meta: Record<string, unknown>, email?: string): string {
+  const found = [meta.name, meta.full_name, meta.nickname, email?.split("@")[0]].find((v) => typeof v === "string" && v.trim());
+  return typeof found === "string" ? found.trim() : "손님";
+}
+
 /** 관리자 화면에 들어올 수 있는가. 일반회원과 로그인하지 않은 사람은 들어오지 못한다. */
 export const canEnterAdmin = (s: Session | null) => s?.role === "super" || s?.role === "owner";
 
