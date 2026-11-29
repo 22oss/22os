@@ -16,7 +16,7 @@ export type BusinessRow = {
   image: string | null;
   image_credit: string | null;
   slots: { id: string; name: string; capacity: number; note: string | null; layout: Slot["layout"] }[];
-  menu_items: { id: string; name: string; price: number; note: string | null; except_slots: string[] }[];
+  menu_items: { id: string; name: string; price: number; note: string | null; except_slots: string[]; popular: boolean; sold: number }[];
   reviews: { id: string; name: string; rating: number; text: string; created_at: string }[];
 };
 
@@ -44,7 +44,7 @@ export function toEntries(rows: BusinessRow[], demo: { business: Business; ops: 
         tags: row.tags,
         hours: { open: row.open_hour, close: row.close_hour },
         image: row.image ? { src: row.image, credit: row.image_credit ?? undefined } : undefined,
-        menu: row.menu_items.map((m) => ({ id: m.id, name: m.name, price: m.price, note: m.note ?? undefined, except: m.except_slots })),
+        menu: row.menu_items.map((m) => ({ id: m.id, name: m.name, price: m.price, note: m.note ?? undefined, except: m.except_slots, popular: m.popular || undefined, sold: m.sold || undefined })),
       },
       ops: {
         floor: row.floor,

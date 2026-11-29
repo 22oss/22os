@@ -20,6 +20,16 @@ export const TONE: Record<BusinessKind, string> = {
 };
 
 /** 사진을 받기 전까지 쓰는 표지: 업종 색 바탕에 가게 이름의 첫 두 글자를 크게 놓는다 */
+/** 메뉴 이름 옆의 인기 표시. 판매량 3위 안이면 순위를, 아니면 사업주가 켠 "인기"를 보여 준다. */
+export function PopularBadge({ rank, popular }: { rank?: number; popular?: boolean }) {
+  if (!rank && !popular) return null;
+  return (
+    <span className={`ml-1.5 inline-block rounded-full px-2 py-0.5 align-middle text-[11px] font-bold ${rank === 1 ? "bg-brand text-white" : "bg-brand-soft text-brand"}`}>
+      {rank ? `인기 ${rank}위` : "인기"}
+    </span>
+  );
+}
+
 /** 메뉴가 길 때만 나오는 찾기 칸 */
 export function MenuSearch({ count, label, value, onChange }: { count: number; label: string; value: string; onChange: (value: string) => void }) {
   if (count <= 5) return null;
