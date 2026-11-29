@@ -176,7 +176,7 @@ export function samplePlatform(now: number): SampleEntry[] {
     },
     {
       business: { id: "maeul", name: "마을공인중개사", kind: "realestate", area: "마포", intro: "전월세 상담과 임장 동행을 예약으로", tags: ["전세", "월세", "임장"], hours: { open: 10, close: 18 }, menu: [{ id: "m1", name: "전월세 상담", price: 0 }, { id: "m2", name: "임장 동행", price: 0, note: "매물 세 곳까지" }] },
-      ops: quickOps([["상담석 1", 4], ["상담석 2", 4]]),
+      ops: quickOps([["김 소장", 1, "전월세"], ["이 실장", 1, "매매, 임장 동행"]]),
       reviews: [rv("현우", 4, "보고 싶은 조건을 미리 적어 가니 매물 세 곳을 바로 볼 수 있었습니다.", 7)],
     },
     {

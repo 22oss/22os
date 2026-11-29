@@ -377,7 +377,11 @@ test("미용실은 디자이너를 골라 예약한다: 고른 디자이너의 �
   const T = NOW + 24 * 3_600_000;
   const salon = samplePlatform(NOW).find((e) => e.business.id === "gyeol")!;
   assert.equal(KINDS[salon.business.kind].booking, "person");
+  // 부동산도 상담석이 아니라 담당 중개사를 고른다
+  assert.equal(KINDS.realestate.booking, "person");
+  assert.ok(samplePlatform(NOW).find((e) => e.business.kind === "realestate")!.ops.slots.every((s) => s.capacity === 1 && s.note));
   assert.equal(KINDS.restaurant.booking, "floor");
+  assert.equal(KINDS.pcbang.booking, "floor");
   const [yuna, dohyeon] = salon.ops.slots;
   assert.ok(salon.ops.slots.every((s) => s.capacity === 1 && s.note));
 
