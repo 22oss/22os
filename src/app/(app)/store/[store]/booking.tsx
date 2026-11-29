@@ -33,14 +33,17 @@ export function Booking({ entry, className = "" }: { entry: Entry; className?: s
   const [qty, setQty] = useState<Record<string, number>>({});
   const [tab, setTab] = useState(0);
   const [q, setQ] = useState("");
+  const [mood, setMood] = useState<string | null>(null);
+  // 가게가 손님 예약에서 숨긴 자리는 고를 수 없다
+  const slots = entry.ops.slots.filter((slot) => !slot.hidden);
 
   const date = dayStart(now) + day * DAY;
-  const { turnMin, labels } = KINDS[b.kind];
-  const chosen = entry.ops.slots.find((slot) => slot.id === wanted) ?? null;
+  const { turnMin, labels, moods = [] } = KINDS[b.kind];
+  const chosen = slots.find((slot) => slot.id === wanted) ?? null;
   // 미리 고른 메뉴. 가게가 그 사이에 내린 메뉴와, 고른 사람이 하지 않는 것은 빠진다.
   const sel = b.menu.filter((m) => qty[m.id] > 0 && (!person || !chosen || canDo(m, chosen.id)));
   // 사람을 고르는 업종: 고른 것을 모두 하는 사람만 이 예약을 맡을 수 있다
-  const pool = (chosen ? [chosen] : entry.ops.slots).map((slot) => slot.id);
+  const pool = (chosen ? [chosen] : slots).map((slot) => slot.id);
   const able = whoCan(sel, pool);
   // 손님에게 보여 줄 것: 지금 고른 것에 더해도 한 사람이 모두 할 수 있는 것만. 고른 사람이 하지 않는 것은 목록에서 뺀다.
   const menu = person ? b.menu.filter((m) => whoCan([...sel.filter((x) => x !== m), m], pool).length > 0) : b.menu;
@@ -51,7 +54,7 @@ export function Booking({ entry, className = "" }: { entry: Entry; className?: s
     t,
     left: person ? openSlotIds(entry.ops, t, party, turnMin, now).filter((id) => able.includes(id)).length : openSlots(entry.ops, t, party, turnMin, now),
   }));
-  const fits = entry.ops.slots.some((slot) => slot.capacity >= party);
+  const fits = slots.some((slot) => slot.capacity >= party);
   // 고른 뒤에 그 시각이 지나갔거나 마감됐으면 고르지 않은 것으로 본다
   const time = picked !== null && times.some((x) => x.t === picked && x.left > 0) ? picked : null;
 
@@ -61,11 +64,11 @@ export function Booking({ entry, className = "" }: { entry: Entry; className?: s
     floor: entry.ops.floor,
     visits: [],
     requests: [],
-    slots: entry.ops.slots.map(({ id, name, capacity, layout }) => ({ id, name, capacity, layout, status: open.includes(id) ? "available" : "blocked" })),
+    slots: slots.map(({ id, name, capacity, layout }) => ({ id, name, capacity, layout, status: open.includes(id) ? "available" : "blocked" })),
   };
   // "상관없음"인데 고른 것을 아무나 할 수는 없으면, 그 시간에 비어 있고 할 수 있는 사람으로 정해 둔다.
   // 정해 두지 않으면 다음 손님이 그 사람을 골라, 맡을 사람이 없어질 수 있다.
-  const auto = person && !chosen && able.length < entry.ops.slots.length ? (entry.ops.slots.find((slot) => able.includes(slot.id) && open.includes(slot.id)) ?? null) : null;
+  const auto = person && !chosen && able.length < slots.length ? (slots.find((slot) => able.includes(slot.id) && open.includes(slot.id)) ?? null) : null;
   // 자리는 시간을 고른 뒤에 고르므로 그 시간에 비어 있어야 하고, 사람은 먼저 고르므로 그대로 둔다
   const seat = person ? (chosen ?? auto) : chosen && open.includes(chosen.id) ? chosen : null;
 
@@ -78,12 +81,13 @@ export function Booking({ entry, className = "" }: { entry: Entry; className?: s
   const pickSeat = { key: "seat", label: labels.slot, ok: true };
   // 사람을 고르는 업종에서는 무엇을 받을지(시술) 하나 이상 골라야 한다
   const pickMenu = b.menu.length > 0 ? [{ key: "menu", label: labels.menu, ok: !person || order.length > 0 }] : [];
-  const steps = [...(person ? [pickSeat, ...pickMenu, when] : [when, pickSeat, ...pickMenu]), { key: "who", label: "예약자", ok: true }];
+  const pickMood = moods.length > 0 ? [{ key: "mood", label: "기분", ok: true }] : [];
+  const steps = [...(person ? [pickSeat, ...pickMenu, when] : [when, pickSeat, ...pickMood, ...pickMenu]), { key: "who", label: "예약자", ok: true }];
   const stuck = steps.findIndex((x) => !x.ok);
   const reach = stuck === -1 ? steps.length - 1 : stuck;
   const at = Math.min(tab, reach);
   const on = steps[at].key;
-  const picks = [time !== null ? `${monthDay(time)} ${hhmm(time)}` : null, person ? null : `${party}명`, seat?.name, order.length > 0 ? (person ? order.map((line) => line.name).join(", ") : orderText(order)) : null].filter(Boolean);
+  const picks = [time !== null ? `${monthDay(time)} ${hhmm(time)}` : null, person ? null : `${party}명`, seat?.name, mood, order.length > 0 ? (person ? order.map((line) => line.name).join(", ") : orderText(order)) : null].filter(Boolean);
   const summary = person
     ? picks.length > 0
       ? picks.join(", ")
@@ -214,7 +218,7 @@ export function Booking({ entry, className = "" }: { entry: Entry; className?: s
               <>
                 <span className="text-sm font-semibold">{labels.slot} 고르기</span>
                 <div role="group" aria-label={labels.slot} className="flex flex-col gap-2">
-                  {[null, ...entry.ops.slots].map((slot) => {
+                  {[null, ...slots].map((slot) => {
                     const mine = (slot?.id ?? null) === (chosen?.id ?? null);
                     return (
                       <button
@@ -258,6 +262,24 @@ export function Booking({ entry, className = "" }: { entry: Entry; className?: s
                 </p>
               </>
             )}
+          </div>
+
+          <div role="tabpanel" aria-label="기분" hidden={on !== "mood"} className={panel}>
+            <span className="text-sm font-semibold">오늘은 어떤 기분인가요? (선택)</span>
+            <div role="group" aria-label="기분" className="flex flex-wrap gap-2">
+              {moods.map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  aria-pressed={mood === m}
+                  onClick={() => setMood(mood === m ? null : m)}
+                  className={`min-h-11 rounded-full border px-4 text-sm font-semibold ${mood === m ? "border-brand bg-brand text-white" : "border-line bg-white"}`}
+                >
+                  {m}
+                </button>
+              ))}
+            </div>
+            <p className="text-xs text-muted">고르면 예약과 함께 가게에 전해집니다.</p>
           </div>
 
           <div role="tabpanel" aria-label={labels.menu} hidden={on !== "menu"} className={panel}>
@@ -327,11 +349,12 @@ export function Booking({ entry, className = "" }: { entry: Entry; className?: s
               if (time === null) return;
               const f = new FormData(e.currentTarget);
               const text = (k: string) => String(f.get(k) ?? "");
-              if (book(b.id, { name: text("name"), partySize: party, scheduledAt: time, phone: text("phone"), note: text("note"), caution: text("caution"), wantSlotId: seat?.id, order })) {
+              if (book(b.id, { name: text("name"), partySize: party, scheduledAt: time, phone: text("phone"), note: text("note"), caution: text("caution"), wantSlotId: seat?.id, order, mood: mood ?? undefined })) {
                 e.currentTarget.reset();
                 setPicked(null);
                 setWanted(null);
                 setQty({});
+                setMood(null);
                 setTab(0);
                 setBooked(true);
               }

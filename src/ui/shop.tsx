@@ -89,7 +89,7 @@ export function Tags({ business }: { business: Business }) {
 }
 
 /** 예약하면서 자리를 직접 고를 수 있는 곳인가. 사람을 고르는 업종과 자리를 아직 올리지 않은 곳은 아니다. */
-export const picksSeat = (e: Entry) => KINDS[e.business.kind].booking === "floor" && e.ops.slots.length > 0;
+export const picksSeat = (e: Entry) => KINDS[e.business.kind].booking === "floor" && e.ops.slots.some((s) => !s.hidden);
 
 /** 22OS 예약으로 할 수 있는 일: 자리(또는 담당자) 지정, 요청사항 미리 전달 */
 export function Perks({ entry, className = "text-brand" }: { entry: Entry; className?: string }) {

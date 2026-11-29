@@ -212,6 +212,18 @@ function SlotDetail({ ops, slot, now }: { ops: Ops; slot: Slot; now: number }) {
             <dd className="text-right font-semibold">{slot.blockedReason}</dd>
           </>
         )}
+        {slot.hidden && (
+          <>
+            <dt className="text-muted">손님 예약</dt>
+            <dd className="text-right font-semibold">숨김 (현장에서만 씀)</dd>
+          </>
+        )}
+        {guest?.mood && (
+          <>
+            <dt className="text-muted">기분</dt>
+            <dd className="text-right">{guest.mood}</dd>
+          </>
+        )}
         {guest?.note && (
           <>
             <dt className="text-muted">메모</dt>
@@ -325,6 +337,20 @@ function SlotDetail({ ops, slot, now }: { ops: Ops; slot: Slot; now: number }) {
             정리 완료
           </button>
         )}
+
+        <button
+          type="button"
+          aria-pressed={!!slot.hidden}
+          className={`w-full ${cls.plain}`}
+          onClick={() =>
+            dispatch(
+              { type: slot.hidden ? "show_slot" : "hide_slot", slotId: slot.id },
+              slot.hidden ? `${slot.name}을(를) 손님 예약에 다시 보입니다.` : `${slot.name}을(를) 손님 예약에서 숨겼습니다. 현장에서는 그대로 씁니다.`,
+            )
+          }
+        >
+          {slot.hidden ? "손님 예약에 다시 보이기" : "손님 예약에서 숨기기"}
+        </button>
 
         {slot.status === "blocked" && (
           <button
