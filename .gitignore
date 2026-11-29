@@ -32,6 +32,8 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+# 공개용 값만 담은 .env는 저장소에 둔다
+!.env
 
 # vercel
 .vercel

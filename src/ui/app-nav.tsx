@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon, type IconName } from "./icons";
+// 홈 화면에 추가할 수 있다는 브라우저의 신호는 페이지를 연 직후에 오므로, 모든 손님 화면에서 미리 받아 둔다
+import "./install";
 
 const TABS: { href: string; label: string; icon: IconName; on: (path: string) => boolean }[] = [
   { href: "/", label: "홈", icon: "home", on: (p) => p === "/" },

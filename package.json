@@ -10,7 +10,11 @@
     "test": "node --experimental-strip-types --test \"src/**/*.test.ts\""
   },
   "dependencies": {
+<<<<<<< HEAD
     "@supabase/supabase-js": "^2.119.2",
+=======
+    "@anthropic-ai/sdk": "^1.14.0",
+>>>>>>> origin/main
     "next": "16.4.6",
     "react": "19.3.0",
     "react-dom": "19.3.0"

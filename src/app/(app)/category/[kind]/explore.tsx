@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { bookingTimes, KINDS, ratingOf, type Business } from "@/domain/business";
+import { bookingTimes, KINDS, ratingOf, type Business, type BusinessKind } from "@/domain/business";
 import { openSlots } from "@/domain/ops";
 import { Icon } from "@/ui/icons";
 import { CardGrid, Loading, picksSeat } from "@/ui/shop";
@@ -33,12 +33,17 @@ export function Explore({ kind: raw, initialQuery }: { kind: string; initialQuer
   const [today, setToday] = useState(false);
   const [seat, setSeat] = useState(false);
   const [area, setArea] = useState("");
+  // 업종이 여럿 묶인 카테고리(F&B의 음식점과 카페) 안에서 하나만 볼 때
+  const [only, setOnly] = useState<BusinessKind | null>(null);
 
   // 주소의 카테고리 id로 찾는다. 예전 주소(/category/restaurant)는 그 업종이 든 카테고리로 잇는다.
   const kind = categories.find((c) => c.id === raw) ?? categories.find((c) => (c.kinds as string[]).includes(raw)) ?? null;
   if (!entries) return <Loading />;
 
-  const inKind = entries.filter((e) => !kind || kind.kinds.includes(e.business.kind));
+  const inCategory = entries.filter((e) => !kind || kind.kinds.includes(e.business.kind));
+  const parts = kind && kind.kinds.length > 1 ? kind.kinds : [];
+  const part = only && parts.includes(only) ? only : null;
+  const inKind = inCategory.filter((e) => !part || e.business.kind === part);
   const areas = [...new Set(inKind.map((e) => e.business.area).filter(Boolean))].sort();
   const shown = inKind
     .filter(
@@ -69,6 +74,27 @@ export function Explore({ kind: raw, initialQuery }: { kind: string; initialQuer
             </Link>
           ))}
       </nav>
+
+      {parts.length > 0 && (
+        <div role="group" aria-label={`${kind!.name} 안에서 고르기`} className="flex flex-wrap gap-2">
+          {[null, ...parts].map((k) => (
+            <button
+              key={k ?? "all"}
+              type="button"
+              aria-pressed={k === part}
+              onClick={() => {
+                setOnly(k);
+                // 지역 목록이 달라지므로 고른 지역은 푼다
+                setArea("");
+              }}
+              className={`${chip} ${k === part ? "border-brand bg-brand-soft text-brand" : chipOff}`}
+            >
+              {k ? KINDS[k].name : `${kind!.name} 전체`}
+              <span className="text-xs font-medium tabular-nums opacity-70">{inCategory.filter((e) => !k || e.business.kind === k).length}</span>
+            </button>
+          ))}
+        </div>
+      )}
 
       <label className="flex items-center gap-2 rounded-2xl border border-line bg-white px-4 focus-within:border-brand">
         <Icon name="search" className="size-5 shrink-0 text-muted" />
@@ -140,6 +166,7 @@ export function Explore({ kind: raw, initialQuery }: { kind: string; initialQuer
               setToday(false);
               setSeat(false);
               setArea("");
+              setOnly(null);
             }}
           >
             조건 모두 풀기
