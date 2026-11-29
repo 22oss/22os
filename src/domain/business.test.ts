@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { canDo, whoCan, type MenuItem } from "./business.ts";
+import { canDo, findMenu, sortReviews, whoCan, type MenuItem } from "./business.ts";
 
 const cut: MenuItem = { id: "cut", name: "컷", price: 30000 };
 const perm: MenuItem = { id: "perm", name: "펌", price: 120000, except: ["staff"] };
@@ -18,4 +18,27 @@ test("시술: 고른 것을 모두 하는 사람만 예약을 맡는다", () => 
   assert.deepEqual(whoCan([nail], people), ["staff"]);
   // 펌과 젤네일을 함께 하는 사람은 없다
   assert.deepEqual(whoCan([perm, nail], people), []);
+});
+
+test("메뉴 찾기: 이름이나 설명에 찾는 말이 들어 있는 것만 남긴다", () => {
+  const menu = [
+    { id: "m1", name: "닭갈비", price: 13000, note: "1인분" },
+    { id: "m2", name: "Cola", price: 2000 },
+  ];
+  assert.deepEqual(findMenu(menu, "  "), menu);
+  assert.deepEqual(findMenu(menu, "갈비").map((m) => m.id), ["m1"]);
+  assert.deepEqual(findMenu(menu, "1인분").map((m) => m.id), ["m1"]);
+  assert.deepEqual(findMenu(menu, "cola").map((m) => m.id), ["m2"]);
+  assert.deepEqual(findMenu(menu, "막국수"), []);
+});
+
+test("리뷰 정렬: 최신, 오래된 순, 별점 높은 순, 낮은 순. 별점이 같으면 최근 것이 먼저", () => {
+  const rv = (id: string, rating: number, createdAt: number) => ({ id, name: "", rating, text: "", createdAt });
+  const reviews = [rv("a", 5, 1), rv("b", 3, 3), rv("c", 5, 2)];
+  const ids = (by: Parameters<typeof sortReviews>[1]) => sortReviews(reviews, by).map((r) => r.id).join("");
+  assert.equal(ids("new"), "bca");
+  assert.equal(ids("old"), "acb");
+  assert.equal(ids("high"), "cab");
+  assert.equal(ids("low"), "bca");
+  assert.equal(reviews[0].id, "a");
 });

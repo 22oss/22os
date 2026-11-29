@@ -425,3 +425,31 @@ test("예시 업체들의 데이터는 서로 일관된다", () => {
     }
   }
 });
+
+test("손님 예약에서 숨긴 자리는 앱 예약이 쓰지 못하고, 다시 보이면 돌아온다", () => {
+  const T = NOW + 24 * 3_600_000;
+  // 온기식탁: 1인석 둘(s1, s2), 2인석 둘(s3, s4), 4인석 하나(s5)
+  const entry = samplePlatform(NOW).find((e) => e.business.id === "ongi")!;
+  const at = [T, 2, 90, NOW] as const;
+  assert.equal(openSlots(entry.ops, ...at), 3);
+  let ops = ok(entry.ops, { type: "hide_slot", slotId: "s5" });
+  assert.equal(openSlots(ops, ...at), 2);
+  assert.ok(!openSlotIds(ops, ...at).includes("s5"));
+  // 가게가 숨긴 자리에 앉히기로 한 예약은 앱 예약의 자리를 줄이지 않는다
+  ops = ok(ops, { type: "add_visit", id: "b1", source: "reservation", name: "하늘", partySize: 4, scheduledAt: T, wantSlotId: "s5" });
+  assert.equal(openSlots(ops, ...at), 2);
+  ops = ok(ops, { type: "show_slot", slotId: "s5" });
+  assert.equal(slotOf(ops, "s5").hidden, undefined);
+  // 다시 보이면 그 예약이 s5를 차지한 것으로 센다
+  assert.equal(openSlots(ops, ...at), 2);
+  assert.ok(!openSlotIds(ops, ...at).includes("s5"));
+  rejected(ops, { type: "hide_slot", slotId: "없는 자리" });
+});
+
+test("예약하면서 고른 기분은 방문에 남는다", () => {
+  const add = (mood?: string) => visitOf(ok(emptyOps(), { type: "add_visit", id: "b1", source: "reservation", name: "하늘", partySize: 2, scheduledAt: NOW, mood }), "b1").mood;
+  assert.equal(add(" 데이트 "), "데이트");
+  assert.equal(add("  "), undefined);
+  assert.equal(add(), undefined);
+  assert.ok(KINDS.restaurant.moods!.length > 0);
+});

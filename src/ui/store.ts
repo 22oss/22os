@@ -197,7 +197,7 @@ export function useDispatch(): (cmd: Command, done: string) => boolean {
 /** 손님이 예약을 넣는다. 그 업체의 방문 목록에 방문 예정으로 들어간다. */
 export function book(
   businessId: string,
-  visit: { name: string; partySize: number; scheduledAt: number; phone?: string; note?: string; caution?: string; wantSlotId?: string; order?: OrderLine[] },
+  visit: { name: string; partySize: number; scheduledAt: number; phone?: string; note?: string; caution?: string; wantSlotId?: string; order?: OrderLine[]; mood?: string },
 ): boolean {
   const entry = snapshot.entries?.find((e) => e.business.id === businessId);
   if (!entry) return false;

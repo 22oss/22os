@@ -18,15 +18,17 @@ export type Labels = {
 
 /**
  * turnMin: 예약 한 건이 자리를 차지한다고 보는 시간(분). 설정 화면이 생기면 업체별로 바꾼다.
+ * moods: 손님이 예약하면서 고르는 기분. 있는 업종에서만 자리와 메뉴 사이에 묻고, 고른 것은 가게에 전해진다.
  * booking: 손님이 예약하면서 고르는 대상.
  *   floor는 배치도에서 자리를 고르고(일정 → 자리 → 메뉴),
  *   person은 사람을 고른 뒤 받을 것을 고른다(디자이너 → 시술 → 일정, 담당 중개사 → 상담 → 일정). 이때 예약 단위(slot)는 사람이다.
  */
-export const KINDS: Record<BusinessKind, { name: string; turnMin: number; booking: "floor" | "person"; labels: Labels }> = {
+export const KINDS: Record<BusinessKind, { name: string; turnMin: number; booking: "floor" | "person"; labels: Labels; moods?: string[] }> = {
   restaurant: {
     name: "음식점",
     turnMin: 90,
     booking: "floor",
+    moods: ["축하·기념일", "데이트", "조용히", "가볍게", "든든하게", "스트레스 풀기"],
     labels: { slot: "테이블", request: "주문", requestExample: "닭갈비 2, 볶음밥 1", cautionExample: "갑각류 알레르기", menu: "메뉴", noteExample: "오이는 빼 주세요" },
   },
   beauty: {
@@ -87,6 +89,12 @@ export const canDo = (item: MenuItem, slotId: string) => !item.except?.includes(
 /** 고른 것을 한 사람이 모두 할 수 있어야 예약을 맡는다. 그럴 수 있는 사람만 남긴다. */
 export const whoCan = (items: MenuItem[], slotIds: string[]) => slotIds.filter((id) => items.every((m) => canDo(m, id)));
 
+/** 이름이나 설명에 찾는 말이 들어 있는 것만 남긴다. 찾는 말이 비어 있으면 모두 남긴다. */
+export function findMenu(menu: MenuItem[], query: string): MenuItem[] {
+  const q = query.trim().toLowerCase();
+  return q ? menu.filter((m) => `${m.name} ${m.note ?? ""}`.toLowerCase().includes(q)) : menu;
+}
+
 export function checkMenuItem(name: string, price: number): string | null {
   if (!name.trim()) return "이름을 입력하세요.";
   if (!Number.isInteger(price) || price < 0) return "가격은 0원 이상의 숫자로 입력하세요.";
@@ -94,6 +102,19 @@ export function checkMenuItem(name: string, price: number): string | null {
 }
 
 export type Review = { id: string; name: string; rating: number; text: string; createdAt: number };
+
+export const REVIEW_SORTS = { new: "최신순", old: "오래된 순", high: "별점 높은 순", low: "별점 낮은 순" } as const;
+export type ReviewSort = keyof typeof REVIEW_SORTS;
+
+/** 별점이 같으면 최근 것이 먼저 온다 */
+export function sortReviews(reviews: Review[], by: ReviewSort): Review[] {
+  const recent = (a: Review, b: Review) => b.createdAt - a.createdAt;
+  return [...reviews].sort((a, b) => {
+    if (by === "new") return recent(a, b);
+    if (by === "old") return recent(b, a);
+    return (by === "high" ? b.rating - a.rating : a.rating - b.rating) || recent(a, b);
+  });
+}
 
 /** 첫 화면에 거는 홍보 배너. 지금은 예시이고, 나중에 플랫폼 운영자가 관리한다. */
 export type Banner = { businessId: string; title: string; text: string };

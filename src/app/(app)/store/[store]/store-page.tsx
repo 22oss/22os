@@ -2,11 +2,11 @@
 
 import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { KINDS } from "@/domain/business";
+import { findMenu, KINDS } from "@/domain/business";
 import * as cls from "@/ui/classes";
 import { won } from "@/ui/format";
 import { Icon } from "@/ui/icons";
-import { Cover, Loading, RatingLine, SaveButton, Tags } from "@/ui/shop";
+import { Cover, Loading, MenuSearch, RatingLine, SaveButton, Tags } from "@/ui/shop";
 import { usePlatform } from "@/ui/store";
 import { Booking } from "./booking";
 import { Reviews } from "./reviews";
@@ -33,6 +33,7 @@ export function StorePage({ id }: { id: string }) {
   const wide = useSyncExternalStore(watchWide, () => window.matchMedia(WIDE).matches, () => false);
   // 내 예약의 "리뷰 쓰기"는 #reviews를 달고 온다
   const [tab, setTab] = useState<Tab>(() => (typeof window !== "undefined" && window.location.hash === "#reviews" ? "reviews" : "book"));
+  const [q, setQ] = useState("");
   if (!entries) return <Loading />;
   const entry = entries.find((e) => e.business.id === id);
   if (!entry)
@@ -47,6 +48,7 @@ export function StorePage({ id }: { id: string }) {
 
   const b = entry.business;
   const label = KINDS[b.kind].labels.menu;
+  const found = findMenu(b.menu, q);
   const tabs: { key: Tab; text: string }[] = [
     ...(wide ? [] : [{ key: "book" as const, text: "예약" }]),
     ...(b.menu.length > 0 ? [{ key: "menu" as const, text: label }] : []),
@@ -108,8 +110,10 @@ export function StorePage({ id }: { id: string }) {
 
       {on === "menu" && (
         <div role="tabpanel" aria-label={label} className="-mt-2 flex flex-col gap-3">
-          <ul className="divide-y divide-line rounded-2xl border border-line bg-white">
-            {b.menu.map((m) => (
+          <MenuSearch count={b.menu.length} label={label} value={q} onChange={setQ} />
+          {found.length === 0 && <p className="rounded-2xl bg-white p-6 text-center text-sm text-muted">찾는 {label}이(가) 없습니다.</p>}
+          <ul hidden={found.length === 0} className={`divide-y divide-line rounded-2xl border border-line bg-white ${cls.scroll}`}>
+            {found.map((m) => (
               <li key={m.id} className="flex items-baseline justify-between gap-3 px-4 py-3">
                 <span className="min-w-0">
                   <span className="font-semibold">{m.name}</span>

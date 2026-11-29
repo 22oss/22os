@@ -28,6 +28,8 @@ export type Visit = {
   wantSlotId?: string;
   /** 손님이 예약하면서 미리 고른 메뉴. 메뉴가 바뀌어도 남도록 이름을 그대로 적어 둔다. */
   order?: OrderLine[];
+  /** 손님이 예약하면서 고른 기분. 가게가 응대에 참고한다. */
+  mood?: string;
   arrivedAt?: number;
   seatedAt?: number;
   leftAt?: number;
@@ -49,6 +51,8 @@ export type Slot = {
   blockedReason?: string;
   /** 손님에게 보이는 짧은 설명. 사람을 고르는 업종에서는 전문 분야를 적는다. */
   note?: string;
+  /** 손님의 앱 예약에서 숨긴 자리. 손님 화면에 나오지 않고 앱 예약이 쓰지 못한다. 현장에서는 그대로 쓴다. */
+  hidden?: boolean;
   /**
    * 배치도에서의 위치와 크기 (Floor 좌표계).
    * desk를 주면 테이블이 아니라 모니터가 놓인 좌석으로 그린다(PC방 등). 값은 모니터가 놓이는 쪽이고, 의자는 반대쪽에 그린다.
@@ -102,7 +106,9 @@ export type Command =
       caution?: string;
       wantSlotId?: string;
       order?: OrderLine[];
+      mood?: string;
     }
+  | { type: "hide_slot" | "show_slot"; slotId: string }
   | {
       type: "mark_late" | "confirm_arrival" | "mark_no_show" | "cancel_visit";
       visitId: string;
@@ -214,8 +220,8 @@ function holdsFrom(v: Visit): number | undefined {
  */
 function layoutAt(ops: Ops, at: number, turnMin: number, now: number) {
   const turn = turnMin * 60_000;
-  // 지금 이용 불가인 자리는 같은 날의 예약에서만 뺀다
-  const usable = ops.slots.filter((s) => !(s.status === "blocked" && dayStart(at) === dayStart(now)));
+  // 숨긴 자리는 앱 예약이 쓰지 못한다. 지금 이용 불가인 자리는 같은 날의 예약에서만 뺀다
+  const usable = ops.slots.filter((s) => !s.hidden && !(s.status === "blocked" && dayStart(at) === dayStart(now)));
   const holding = ops.visits.filter((v) => {
     const from = holdsFrom(v);
     return from !== undefined && from < at + turn && at < from + turn;
@@ -223,8 +229,10 @@ function layoutAt(ops: Ops, at: number, turnMin: number, now: number) {
   // 배정됐거나 손님이 고른 자리가 있으면 그 자리를 차지한 것으로 본다
   const seatOf = (v: Visit) => v.slotId ?? v.wantSlotId;
   const free = usable.filter((s) => !holding.some((v) => seatOf(v) === s.id));
+  // 가게가 숨긴 자리에 앉힌 손님은 앱 예약이 쓰는 자리를 차지하지 않는다
+  const tucked = (v: Visit) => ops.slots.some((s) => s.hidden && s.id === seatOf(v));
   const waiting = holding
-    .filter((v) => !usable.some((s) => s.id === seatOf(v)))
+    .filter((v) => !usable.some((s) => s.id === seatOf(v)) && !tucked(v))
     .map((v) => v.partySize)
     .sort((a, b) => b - a);
   return { free, waiting };
@@ -333,6 +341,7 @@ function run(d: Ops, cmd: Command, now: number): string | null {
         slotId: null,
         wantSlotId: cmd.wantSlotId,
         order: cmd.order?.length ? cmd.order : undefined,
+        mood: cmd.mood?.trim().slice(0, 20) || undefined,
         arrivedAt: walkIn ? now : undefined,
       });
       return null;
@@ -441,6 +450,15 @@ function run(d: Ops, cmd: Command, now: number): string | null {
       const error = stepSlot(s, "block", now);
       if (!error) s.blockedReason = cmd.reason.trim();
       return error;
+    }
+
+    case "hide_slot":
+    case "show_slot": {
+      const s = slot(cmd.slotId);
+      if (!s) return "자리를 찾을 수 없습니다.";
+      if (cmd.type === "hide_slot") s.hidden = true;
+      else delete s.hidden;
+      return null;
     }
 
     case "add_slot": {

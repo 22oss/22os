@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ratingOf } from "@/domain/business";
+import { ratingOf, REVIEW_SORTS, sortReviews, type ReviewSort } from "@/domain/business";
 import * as cls from "@/ui/classes";
 import { monthDay } from "@/ui/format";
 import { Icon } from "@/ui/icons";
@@ -54,6 +54,7 @@ function ReviewForm({ businessId, onDone }: { businessId: string; onDone: () => 
 /** 손님들이 남긴 평가. 로고의 말풍선처럼 한 사람의 말로 보여 준다. */
 export function Reviews({ entry }: { entry: Entry }) {
   const [writing, setWriting] = useState(false);
+  const [sort, setSort] = useState<ReviewSort>("new");
   const { avg, count } = ratingOf(entry.reviews);
   return (
     <section id="reviews" aria-labelledby="reviews-title" className="flex flex-col gap-4">
@@ -67,18 +68,29 @@ export function Reviews({ entry }: { entry: Entry }) {
             <b className="tabular-nums">{avg.toFixed(1)}</b>
           </span>
         )}
-        {!writing && (
-          <button type="button" className={`${cls.plain} ml-auto`} onClick={() => setWriting(true)}>
-            리뷰 쓰기
-          </button>
-        )}
+        <span className="ml-auto flex items-center gap-2">
+          {count > 1 && (
+            <select aria-label="리뷰 정렬" value={sort} onChange={(e) => setSort(e.target.value as ReviewSort)} className={`${cls.field} w-auto font-semibold`}>
+              {Object.entries(REVIEW_SORTS).map(([key, text]) => (
+                <option key={key} value={key}>
+                  {text}
+                </option>
+              ))}
+            </select>
+          )}
+          {!writing && (
+            <button type="button" className={`${cls.plain} shrink-0 whitespace-nowrap`} onClick={() => setWriting(true)}>
+              리뷰 쓰기
+            </button>
+          )}
+        </span>
       </div>
       {writing && <ReviewForm businessId={entry.business.id} onDone={() => setWriting(false)} />}
       {count === 0 ? (
         <p className="rounded-2xl bg-white p-6 text-center text-sm text-muted">아직 리뷰가 없습니다. 다녀오셨다면 첫 리뷰를 남겨 주세요.</p>
       ) : (
-        <ul className="grid gap-4 tablet:grid-cols-2">
-          {entry.reviews.map((r) => (
+        <ul className={`grid gap-4 tablet:grid-cols-2 ${cls.scroll}`}>
+          {sortReviews(entry.reviews, sort).map((r) => (
             <li key={r.id} className="flex flex-col gap-1.5">
               <div className="flex flex-col gap-1.5 rounded-3xl rounded-bl-md bg-canvas p-4">
                 <Stars value={r.rating} />
