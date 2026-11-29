@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { canManagePlatform, ROLE_LABEL, type Member, type Role } from "@/domain/roles";
-import { BackLink, NoAccess } from "@/ui/admin-gate";
+import { BackLink, NeedAccount, NoAccess } from "@/ui/admin-gate";
 import * as cls from "@/ui/classes";
 import { monthDay } from "@/ui/format";
 import { listMembers, setMemberRole, usePlatform, type Entry } from "@/ui/store";
@@ -115,15 +115,13 @@ export function MemberBoard() {
           22OS에 로그인한 적이 있는 계정입니다. 가맹주가 먼저 구글로 로그인하면 여기에 나타나고, 그 계정에 사업주 권한과 맡을 가게를 정해 줍니다. 바꾼 권한은 그 사람이 다시 들어올 때부터
           적용됩니다.
         </p>
+        <Link href="/admin/logs" className="mt-1 self-start text-sm font-semibold underline underline-offset-4">
+          권한 변경 이력 보기
+        </Link>
       </section>
 
       {!real ? (
-        <div className={`${cls.card} flex flex-col items-start gap-3`}>
-          <p className="text-sm">계정 명단은 예시 로그인으로는 볼 수 없습니다. 총관리자 권한이 있는 계정으로 로그인해 주세요.</p>
-          <Link href="/my" className={`${cls.primary} inline-flex items-center`}>
-            로그인하러 가기
-          </Link>
-        </div>
+        <NeedAccount />
       ) : members === undefined ? (
         <p className={`${cls.card} p-8 text-center text-sm text-muted`}>명단을 불러오는 중입니다.</p>
       ) : members === null ? (

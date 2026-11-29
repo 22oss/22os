@@ -64,7 +64,7 @@ export function NoticeStrip() {
 }
 
 /** 상위 화면으로 돌아가는 버튼. 관리자 화면의 하위 페이지 맨 위에 둔다. */
-export function BackLink({ href = "/admin", children = "업체 목록으로 돌아가기" }: { href?: string; children?: React.ReactNode }) {
+export function BackLink({ href = "/admin", children = "관리자 홈으로 돌아가기" }: { href?: string; children?: React.ReactNode }) {
   return (
     <Link href={href} className="inline-flex min-h-11 items-center gap-1 self-start rounded-xl border border-line bg-surface pl-2 pr-4 text-sm font-semibold hover:bg-canvas">
       <Icon name="chevron" className="size-5 rotate-180" />
@@ -83,6 +83,18 @@ export function NoAccess({ signedIn }: { signedIn: boolean }) {
       </p>
       <Link href="/admin/login" className={`${cls.primary} inline-flex items-center`}>
         {signedIn ? "다른 계정으로 로그인" : "로그인하러 가기"}
+      </Link>
+    </div>
+  );
+}
+
+/** 계정 명단과 이력은 DB가 총관리자 계정인지 확인하고 준다. 비밀번호 없는 예시 로그인에는 대신 이 안내를 보여 준다. */
+export function NeedAccount() {
+  return (
+    <div className={`${cls.card} flex flex-col items-start gap-3`}>
+      <p className="text-sm">이 내용은 예시 로그인으로는 볼 수 없습니다. 총관리자 권한이 있는 계정으로 로그인해 주세요.</p>
+      <Link href="/my" className={`${cls.primary} inline-flex items-center`}>
+        로그인하러 가기
       </Link>
     </div>
   );

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { accountName, canEnterAdmin, canManage, canManagePlatform, checkAnnouncement, sessionOf, toMembers, type Session } from "./roles.ts";
+import { accountName, canEnterAdmin, canManage, canManagePlatform, checkAnnouncement, sessionOf, toMembers, toRoleChanges, type Session } from "./roles.ts";
 
 const admin: Session = { role: "super", name: "운영자", businessIds: [] };
 const owner: Session = { role: "owner", name: "사장님", businessIds: ["ongi"] };
@@ -70,4 +70,22 @@ test("가입 계정 명단: 권한이 없는 계정은 손님이고, 맡은 가�
   assert.equal(list[0].joinedAt, Date.parse("2026-11-29T12:58:00Z"));
   assert.equal(list[2].email, "");
   assert.deepEqual(toMembers(null), []);
+});
+
+test("권한 변경 이력: 바꾼 사람이 없으면 null이고, 모양이 맞지 않는 줄은 버린다", () => {
+  const list = toRoleChanges([
+    { id: 2, changed_at: "2026-11-29T14:49:00Z", actor_name: "가", target_name: "나", target_email: "b@example.com", old_role: "member", new_role: "owner", old_business_ids: [], new_business_ids: ["x", "y"] },
+    { id: 1, changed_at: "2026-11-29T12:58:00Z", actor_name: null, target_name: "가", target_email: "a@example.com", old_role: "member", new_role: "super", old_business_ids: [], new_business_ids: [] },
+    { id: "3" },
+    null,
+  ]);
+  assert.deepEqual(
+    list.map((c) => [c.id, c.actor, c.name, c.from, c.to, c.toIds]),
+    [
+      [2, "가", "나", "member", "owner", ["x", "y"]],
+      [1, null, "가", "member", "super", []],
+    ],
+  );
+  assert.equal(list[0].at, Date.parse("2026-11-29T14:49:00Z"));
+  assert.deepEqual(toRoleChanges(undefined), []);
 });

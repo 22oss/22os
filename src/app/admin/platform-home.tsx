@@ -4,54 +4,101 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { KINDS, type BusinessKind } from "@/domain/business";
 import { canEnterAdmin, canManage, canManagePlatform } from "@/domain/roles";
+import { platformStats } from "@/domain/summary";
 import { NoAccess } from "@/ui/admin-gate";
 import * as cls from "@/ui/classes";
+import { Icon } from "@/ui/icons";
 import { addBusiness, usePlatform } from "@/ui/store";
+import { Tile } from "@/ui/tile";
 
-/** 플랫폼 첫 화면: 22OS에 올라와 있는 업체들과 업체 추가 */
+type MenuItem = { href: string; label: string; note: string; all?: true };
+// 총관리자가 하는 일을 종류별로 묶는다. all이 붙은 것은 사업주에게도 보인다.
+const MENU: { title: string; items: MenuItem[] }[] = [
+  { title: "현황", items: [{ href: "/admin/stats", label: "전체 통계", note: "모든 업체의 예약, 방문, 리뷰, 판매" }] },
+  {
+    title: "계정과 권한",
+    items: [
+      { href: "/admin/members", label: "가맹주·계정 관리", note: "사업주와 총관리자 권한을 주고 빼기" },
+      { href: "/admin/logs", label: "권한 변경 이력", note: "누가 언제 누구의 권한을 바꿨는지" },
+    ],
+  },
+  {
+    title: "손님 화면",
+    items: [
+      { href: "/admin/categories", label: "업종 카테고리", note: "첫 화면과 둘러보기의 분류" },
+      { href: "/admin/banners", label: "배너 관리", note: "첫 화면 맨 위의 이벤트 배너" },
+    ],
+  },
+  {
+    title: "사업주 안내",
+    items: [
+      { href: "/admin/notices", label: "공지사항", note: "사업주에게 알리는 내용", all: true },
+      { href: "/admin/images", label: "이미지 사이즈 가이드", note: "사진을 올릴 때 맞출 크기", all: true },
+    ],
+  },
+];
+
+/** 관리자 홈: 총관리자에게는 관리 메뉴와 모든 업체, 사업주에게는 자기 업체 */
 export function PlatformHome() {
-  const { entries: all, session } = usePlatform();
+  const { entries: all, session, now } = usePlatform();
   const router = useRouter();
   if (!canEnterAdmin(session)) return <NoAccess signedIn={session !== null} />;
+  const isSuper = canManagePlatform(session);
   const entries = all?.filter((e) => canManage(session, e.business.id)) ?? null;
+  const total = isSuper && all ? platformStats(all, now).total : null;
+  const menu = MENU.map((g) => ({ ...g, items: g.items.filter((i) => isSuper || i.all) })).filter((g) => g.items.length > 0);
 
   return (
     <div className="flex flex-col gap-4">
       <section className={`${cls.card} flex flex-col gap-1`}>
-        <h1 className="text-lg font-bold">업체</h1>
+        <h1 className="text-lg font-bold">{isSuper ? "플랫폼 관리" : "내 업체"}</h1>
         <p className="text-sm text-muted">
-          22OS에 올라와 있는 업체입니다. 업체마다 같은 운영 화면을 쓰고, 업종에 따라 용어만 바뀝니다. 여기서 추가한 업체는 손님 화면에도 바로 나옵니다.
+          {isSuper
+            ? "22OS 전체를 관리하는 화면입니다. 관리 메뉴에서 할 일을 고르거나, 업체를 눌러 그 업체의 운영 화면으로 들어갑니다."
+            : "맡고 있는 업체입니다. 업체를 누르면 운영 화면으로 들어갑니다."}
         </p>
-        <div className="mt-2 flex flex-wrap gap-2">
-          {canManagePlatform(session) && (
-            <>
-              <Link href="/admin/members" className={`${cls.plain} inline-flex items-center`}>
-                가맹주·계정 관리
-              </Link>
-              <Link href="/admin/stats" className={`${cls.plain} inline-flex items-center`}>
-                전체 통계
-              </Link>
-              <Link href="/admin/categories" className={`${cls.plain} inline-flex items-center`}>
-                업종 카테고리 관리
-              </Link>
-              <Link href="/admin/banners" className={`${cls.plain} inline-flex items-center`}>
-                배너 관리
-              </Link>
-            </>
-          )}
-          <Link href="/admin/notices" className={`${cls.plain} inline-flex items-center`}>
-            공지사항
-          </Link>
-          <Link href="/admin/images" className={`${cls.plain} inline-flex items-center`}>
-            이미지 사이즈 가이드
-          </Link>
-        </div>
       </section>
 
+      {total && (
+        <dl className="grid grid-cols-2 gap-3 desktop:grid-cols-4">
+          <Tile label="업체" value={`${total.stores}곳`} />
+          <Tile label="오늘 예약" value={`${total.todayReserved}건`} sub={`${total.todayPeople}명`} />
+          <Tile label="오늘 방문" value={`${total.todayCame}건`} />
+          <Tile label="앞으로 7일 예약" value={`${total.weekReserved}건`} sub={`${total.weekPeople}명`} />
+        </dl>
+      )}
+
+      <div className="grid gap-4 desktop:grid-cols-[19rem_minmax(0,1fr)] desktop:items-start">
+        {/* 사업주는 자기 업체가 먼저다. 휴대폰에서는 업체 아래로 내린다. */}
+        <nav aria-label="관리 메뉴" className={`grid gap-3 tablet:grid-cols-2 desktop:grid-cols-1 ${isSuper ? "" : "order-2 desktop:order-none"}`}>
+          {menu.map((group) => (
+            <section key={group.title} className="rounded-2xl border border-line bg-surface p-2">
+              <h2 className="px-3 pb-1 pt-2 text-sm font-bold text-muted">{group.title}</h2>
+              <ul>
+                {group.items.map((item) => (
+                  <li key={item.href}>
+                    <Link href={item.href} className="flex min-h-14 items-center gap-3 rounded-xl px-3 py-2 hover:bg-canvas">
+                      <span className="min-w-0 flex-1">
+                        <span className="block font-semibold">{item.label}</span>
+                        <span className="block text-xs text-muted">{item.note}</span>
+                      </span>
+                      <Icon name="chevron" className="size-5 shrink-0 text-muted" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </nav>
+
+        <div className="flex min-w-0 flex-col gap-4">
+          <h2 className="px-1 text-base font-bold">
+            업체{entries && <span className="ml-1.5 font-semibold text-muted tabular-nums">{entries.length}곳</span>}
+          </h2>
       {!entries ? (
         <p className={`${cls.card} p-8 text-center text-sm text-muted`}>업체 목록을 불러오는 중입니다.</p>
       ) : (
-        <ul className="grid gap-3 tablet:grid-cols-2 desktop:grid-cols-3">
+        <ul className="grid gap-3 tablet:grid-cols-2 min-[90rem]:grid-cols-3">
           {entries.map(({ business, ops }) => {
             const { labels, name: kind } = KINDS[business.kind];
             const open = ops.requests.filter((r) => r.status === "received" || r.status === "in_progress").length;
@@ -126,6 +173,8 @@ export function PlatformHome() {
           </label>
         </form>
       )}
+        </div>
+      </div>
     </div>
   );
 }
