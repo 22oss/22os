@@ -147,7 +147,7 @@ function SlotShape({
   disabled: boolean;
   onSelect: (slotId: string) => void;
 }) {
-  const { x, y, w, h } = slot.layout;
+  const { x, y, w, h, desk } = slot.layout;
   const st = SLOT_STYLE[slot.status];
   const label = SLOT_LABEL[slot.status];
   const guest = occupant(ops, slot.id);
@@ -193,15 +193,26 @@ function SlotShape({
         strokeWidth="4"
         opacity={selected ? 1 : 0}
       />
-      {Array.from({ length: perSide }, (_, i) => {
-        const cx = x + (w / perSide) * (i + 0.5) - 29;
-        return (
-          <g key={i}>
-            <rect x={cx} y={y - 26} width="58" height="20" rx="8" fill="#FFFFFF" stroke={st.stroke} strokeWidth="2" />
-            <rect x={cx} y={y + h + 6} width="58" height="20" rx="8" fill="#FFFFFF" stroke={st.stroke} strokeWidth="2" />
-          </g>
-        );
-      })}
+      {desk
+        ? // 모니터가 놓인 좌석: 한쪽에 사람 수만큼 모니터, 반대쪽에 의자
+          Array.from({ length: slot.capacity }, (_, i) => {
+            const cx = x + (w / slot.capacity) * (i + 0.5);
+            return (
+              <g key={i}>
+                <rect x={cx - 24} y={desk === "top" ? y - 15 : y + h + 7} width="48" height="8" rx="3" fill={INK} />
+                <rect x={cx - 29} y={desk === "top" ? y + h + 6 : y - 26} width="58" height="20" rx="8" fill="#FFFFFF" stroke={st.stroke} strokeWidth="2" />
+              </g>
+            );
+          })
+        : Array.from({ length: perSide }, (_, i) => {
+            const cx = x + (w / perSide) * (i + 0.5) - 29;
+            return (
+              <g key={i}>
+                <rect x={cx} y={y - 26} width="58" height="20" rx="8" fill="#FFFFFF" stroke={st.stroke} strokeWidth="2" />
+                <rect x={cx} y={y + h + 6} width="58" height="20" rx="8" fill="#FFFFFF" stroke={st.stroke} strokeWidth="2" />
+              </g>
+            );
+          })}
       <rect
         x={x}
         y={y}
@@ -221,14 +232,15 @@ function SlotShape({
         {slot.capacity}인
       </text>
       <text x={x + 14} y={y + 72} fontSize="22" fontWeight="700" fill={st.text}>
-        {label}
+        {/* 좁은 좌석에는 두 글자 상태 이름을 쓴다 */}
+        {w < 150 ? SLOT_SHORT[slot.status] : label}
       </text>
       {line1 && (
         <text x={x + 14} y={y + 106} fontSize="22" fontWeight="600" fill={INK}>
           {clip(line1, room)}
         </text>
       )}
-      {line2 && (
+      {line2 && h >= 140 && (
         <text x={x + 14} y={y + 134} fontSize="20" fill={MUTED}>
           {line2}
         </text>

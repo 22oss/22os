@@ -377,7 +377,11 @@ test("미용실은 디자이너를 골라 예약한다: 고른 디자이너의 �
   const T = NOW + 24 * 3_600_000;
   const salon = samplePlatform(NOW).find((e) => e.business.id === "gyeol")!;
   assert.equal(KINDS[salon.business.kind].booking, "person");
+  // 부동산도 상담석이 아니라 담당 중개사를 고른다
+  assert.equal(KINDS.realestate.booking, "person");
+  assert.ok(samplePlatform(NOW).find((e) => e.business.kind === "realestate")!.ops.slots.every((s) => s.capacity === 1 && s.note));
   assert.equal(KINDS.restaurant.booking, "floor");
+  assert.equal(KINDS.pcbang.booking, "floor");
   const [yuna, dohyeon] = salon.ops.slots;
   assert.ok(salon.ops.slots.every((s) => s.capacity === 1 && s.note));
 
@@ -386,6 +390,22 @@ test("미용실은 디자이너를 골라 예약한다: 고른 디자이너의 �
   assert.equal(openSlotIds(ops, T, 1, 60, NOW).includes(dohyeon.id), true);
   // 한 시간 뒤에는 같은 디자이너를 다시 고를 수 있다
   assert.equal(openSlotIds(ops, T + 3_600_000, 1, 60, NOW).includes(yuna.id), true);
+});
+
+test("PC방 예시 배치: 좌석끼리 겹치지 않고, 인원에 맞는 좌석만 고를 수 있다", () => {
+  const pc = samplePlatform(NOW).find((e) => e.business.id === "playzone")!;
+  const T = NOW + 24 * 3_600_000;
+  const boxes = pc.ops.slots.map((s) => s.layout);
+  for (const a of boxes) {
+    assert.ok(a.desk, "모든 좌석에 모니터 방향이 있다");
+    assert.ok(a.x + a.w <= pc.ops.floor.w && a.y + a.h <= pc.ops.floor.h);
+    assert.equal(boxes.filter((b) => b !== a && a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h).length, 0);
+  }
+  // 혼자는 어느 좌석이든, 두 명은 커플석과 팀룸, 다섯 명은 팀룸만
+  assert.equal(openSlotIds(pc.ops, T, 1, 120, NOW).length, pc.ops.slots.length);
+  assert.deepEqual(openSlotIds(pc.ops, T, 2, 120, NOW), ["c1", "c2", "t1", "t2"]);
+  assert.deepEqual(openSlotIds(pc.ops, T, 5, 120, NOW), ["t1", "t2"]);
+  assert.equal(openSlotIds(pc.ops, T, 6, 120, NOW).length, 0);
 });
 
 test("예시 업체들의 데이터는 서로 일관된다", () => {

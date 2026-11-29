@@ -20,7 +20,7 @@ export type Labels = {
  * turnMin: 예약 한 건이 자리를 차지한다고 보는 시간(분). 설정 화면이 생기면 업체별로 바꾼다.
  * booking: 손님이 예약하면서 고르는 대상.
  *   floor는 배치도에서 자리를 고르고(일정 → 자리 → 메뉴),
- *   person은 사람을 고른 뒤 받을 것을 고른다(디자이너 → 시술 → 일정). 이때 예약 단위(slot)는 사람이다.
+ *   person은 사람을 고른 뒤 받을 것을 고른다(디자이너 → 시술 → 일정, 담당 중개사 → 상담 → 일정). 이때 예약 단위(slot)는 사람이다.
  */
 export const KINDS: Record<BusinessKind, { name: string; turnMin: number; booking: "floor" | "person"; labels: Labels }> = {
   restaurant: {
@@ -38,8 +38,8 @@ export const KINDS: Record<BusinessKind, { name: string; turnMin: number; bookin
   realestate: {
     name: "부동산",
     turnMin: 60,
-    booking: "floor",
-    labels: { slot: "상담석", request: "상담·임장", requestExample: "전세 매물 3건 브리핑", cautionExample: "특약 사전 안내 필요", menu: "상담", noteExample: "주차되는 곳 위주로 보고 싶어요" },
+    booking: "person",
+    labels: { slot: "담당 중개사", request: "상담·임장", requestExample: "전세 매물 3건 브리핑", cautionExample: "특약 사전 안내 필요", menu: "상담", noteExample: "주차되는 곳 위주로 보고 싶어요" },
   },
   pcbang: {
     name: "PC방",
