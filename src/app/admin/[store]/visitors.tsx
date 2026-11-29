@@ -6,7 +6,7 @@ import type { VisitStatus } from "@/domain/transitions";
 import * as cls from "@/ui/classes";
 import { dayKey, fromNow, hhmm } from "@/ui/format";
 import { useDispatch, useOps } from "@/ui/store";
-import { FloorPlan } from "./slots/floor-plan";
+import { FloorPlan } from "@/ui/floor-plan";
 
 const FILTERS: { key: string; label: string; match: (s: VisitStatus) => boolean }[] = [
   { key: "all", label: "전체", match: () => true },
@@ -120,6 +120,8 @@ function VisitCard({ ops, now, visit: v, onAssign }: { ops: Ops; now: number; vi
   const dispatch = useDispatch();
   const { labels } = useOps();
   const slot = v.slotId && v.status !== "left" ? ops.slots.find((s) => s.id === v.slotId) : undefined;
+  // 손님이 앱에서 고른 자리. 아직 배정 전일 때만 보여 준다.
+  const want = !slot && v.wantSlotId && v.status !== "left" ? ops.slots.find((s) => s.id === v.wantSlotId) : undefined;
   const overdue = v.status === "expected" && v.scheduledAt != null && v.scheduledAt < now;
   const waiting = v.status === "expected" || v.status === "late";
 
@@ -140,6 +142,9 @@ function VisitCard({ ops, now, visit: v, onAssign }: { ops: Ops; now: number; vi
             <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
               {slot.name} {v.status === "seated" ? "이용 중" : "홀드"}
             </span>
+          )}
+          {want && (
+            <span className="rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-semibold text-blue-800">손님이 고른 {labels.slot} {want.name}</span>
           )}
           {overdue && (
             <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
@@ -168,6 +173,20 @@ function VisitCard({ ops, now, visit: v, onAssign }: { ops: Ops; now: number; vi
             }
           >
             방문 확인
+          </button>
+        )}
+        {want?.status === "available" && (waiting || v.status === "arrived") && (
+          <button
+            type="button"
+            className={cls.plain}
+            onClick={() =>
+              dispatch(
+                { type: "assign_slot", visitId: v.id, slotId: want.id },
+                waiting ? `${want.name}을(를) ${v.name} 님 자리로 홀드했습니다.` : `${v.name} 님이 ${want.name}에서 이용을 시작했습니다.`,
+              )
+            }
+          >
+            고른 {want.name} 배정
           </button>
         )}
         {(waiting || v.status === "arrived") && (
@@ -325,7 +344,7 @@ function AssignSlot({ ops, now, visit, onClose }: { ops: Ops; now: number; visit
         </div>
       )}
       {ops.slots.some((s) => s.status === "available") ? (
-        <FloorPlan ops={ops} now={now} selectedId={small?.id ?? null} onSelect={pick} selectable={(s) => s.status === "available"} />
+        <FloorPlan ops={ops} now={now} selectedId={small?.id ?? visit.wantSlotId ?? null} onSelect={pick} selectable={(s) => s.status === "available"} />
       ) : (
         <p className="rounded-xl bg-canvas p-6 text-center text-sm text-muted">
           지금 배정할 수 있는 빈 {labels.slot}이(가) 없습니다. 정리 중인 곳을 먼저 마쳐 주세요.

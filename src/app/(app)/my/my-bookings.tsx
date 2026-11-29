@@ -47,6 +47,7 @@ export function MyBookings() {
           {list.map(({ entry, visit: v }) => {
             const b = entry.business;
             const slot = v.slotId ? entry.ops.slots.find((s) => s.id === v.slotId) : undefined;
+            const want = !slot && v.wantSlotId ? entry.ops.slots.find((s) => s.id === v.wantSlotId) : undefined;
             const open = v.status === "expected" || v.status === "late";
             return (
               <li key={v.id} className={`${cls.card} flex flex-col gap-3`}>
@@ -61,6 +62,7 @@ export function MyBookings() {
                   <span className="ml-2 text-sm font-semibold text-muted">{v.partySize}명</span>
                 </p>
                 {slot && v.status !== "left" && <p className="text-sm">준비된 자리: {slot.name}</p>}
+                {want && open && <p className="text-sm">고른 자리: {want.name}</p>}
                 {v.note && <p className="break-words text-sm text-muted">{v.note}</p>}
                 {v.caution && <p className="break-words text-sm font-semibold text-red-700">확인 요청: {v.caution}</p>}
                 {open &&

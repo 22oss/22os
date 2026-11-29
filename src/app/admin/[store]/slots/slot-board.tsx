@@ -6,7 +6,7 @@ import * as cls from "@/ui/classes";
 import { fromNow, hhmm } from "@/ui/format";
 import { SLOT_ORDER, SLOT_STYLE } from "@/ui/status";
 import { useDispatch, useOps } from "@/ui/store";
-import { FloorPlan } from "./floor-plan";
+import { FloorPlan } from "@/ui/floor-plan";
 
 export function SlotBoard() {
   const { ops, now, labels } = useOps();
