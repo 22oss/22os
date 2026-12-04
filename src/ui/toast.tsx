@@ -1,9 +1,11 @@
 "use client";
 
+import { useOnline } from "./online";
 import { usePlatform } from "./store";
 
 export function Toast() {
   const { notice } = usePlatform();
+  const online = useOnline();
   return (
     <div
       role="status"
@@ -18,8 +20,24 @@ export function Toast() {
           }`}
         >
           {notice.text}
+          {/* 연결이 끊긴 동안 한 조작이 저장된 것처럼 보이지 않게 한다 (PRD 10장) */}
+          {notice.change && !notice.bad && !online && <span className="mt-1 block text-xs opacity-80">연결이 끊긴 상태라 저장되지 않았습니다.</span>}
         </p>
       )}
     </div>
+  );
+}
+
+/** 모든 화면 맨 위: 연결이 끊겼다는 띠. 오프라인 동작은 하지 않는다 (PRD 10장). */
+export function OfflineStrip() {
+  const online = useOnline();
+  if (online) return null;
+  return (
+    <p
+      role="alert"
+      className="sticky top-0 z-30 bg-[#b91c1c] px-4 pb-2 pt-[calc(0.5rem+env(safe-area-inset-top))] text-center text-sm font-semibold text-white"
+    >
+      인터넷 연결이 끊겼습니다. 다시 연결될 때까지 바꾼 내용은 저장되지 않습니다.
+    </p>
   );
 }

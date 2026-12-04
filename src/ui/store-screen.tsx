@@ -5,6 +5,7 @@ import { KINDS } from "@/domain/business";
 import { bookingClosed } from "@/domain/ops";
 import { canManage, canManagePlatform } from "@/domain/roles";
 import { NoAccess } from "./admin-gate";
+import { OfflineBackup } from "./backup";
 import * as cls from "./classes";
 import { BusinessId, useDispatch, useOps, usePlatform } from "./store";
 import { Tabs, type TabKey } from "./tabs";
@@ -75,6 +76,7 @@ function Frame({ tab, children }: { tab: TabKey; children: React.ReactNode }) {
           )}
         </div>
       </div>
+      <OfflineBackup />
       <Tabs active={tab} />
       {children}
     </>
