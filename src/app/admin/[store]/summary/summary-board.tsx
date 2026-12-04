@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ratingOf } from "@/domain/business";
 import type { ReviewInsight } from "@/domain/insight";
 import { summarize } from "@/domain/summary";
+import { BackupCard } from "@/ui/backup";
 import * as cls from "@/ui/classes";
 import Link from "next/link";
 import { fromNow, monthDay, weekday, won } from "@/ui/format";
@@ -160,6 +161,8 @@ export function SummaryBoard() {
           </ul>
         </section>
       )}
+
+      <BackupCard />
 
       <section aria-labelledby="sum-week" className={`${cls.card} flex flex-col gap-3`}>
         <div className="flex flex-wrap items-baseline justify-between gap-2">
