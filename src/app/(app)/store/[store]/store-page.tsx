@@ -7,6 +7,7 @@ import * as cls from "@/ui/classes";
 import { won } from "@/ui/format";
 import { Icon } from "@/ui/icons";
 import { menuRanks } from "@/domain/summary";
+import { Thumb } from "@/ui/photo";
 import { Cover, Loading, MenuSearch, PopularBadge, RatingLine, SaveButton, Tags } from "@/ui/shop";
 import { usePlatform } from "@/ui/store";
 import { Booking } from "./booking";
@@ -116,8 +117,9 @@ export function StorePage({ id }: { id: string }) {
           {found.length === 0 && <p className="rounded-2xl bg-surface p-6 text-center text-sm text-muted">찾는 {label}이(가) 없습니다.</p>}
           <ul hidden={found.length === 0} className={`divide-y divide-line rounded-2xl border border-line bg-surface ${cls.scroll}`}>
             {found.map((m) => (
-              <li key={m.id} className="flex items-baseline justify-between gap-3 px-4 py-3">
-                <span className="min-w-0">
+              <li key={m.id} className="flex items-center gap-3 px-4 py-3">
+                {m.photo && <Thumb path={m.photo} alt={`${m.name} 사진`} className="size-16" />}
+                <span className="min-w-0 flex-1">
                   <span className="font-semibold">{m.name}</span>
                   <PopularBadge rank={ranks[m.id]} popular={m.popular} />
                   {m.note && <span className="ml-2 text-sm text-muted">{m.note}</span>}
