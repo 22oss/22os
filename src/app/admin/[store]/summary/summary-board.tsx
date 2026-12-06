@@ -7,7 +7,7 @@ import { summarize } from "@/domain/summary";
 import * as cls from "@/ui/classes";
 import Link from "next/link";
 import { fromNow, monthDay, weekday, won } from "@/ui/format";
-import { useOps, usePlatform } from "@/ui/store";
+import { accountHeaders, useOps, usePlatform } from "@/ui/store";
 import { Tile } from "@/ui/tile";
 
 const INSIGHT_ERROR: Record<string, string> = {
@@ -15,6 +15,8 @@ const INSIGHT_ERROR: Record<string, string> = {
   no_reviews: "분석할 리뷰가 아직 없습니다.",
   busy: "요청이 몰려 있습니다. 잠시 뒤에 다시 눌러 주세요.",
   declined: "이 리뷰들은 분석하지 못했습니다.",
+  login_required: "리뷰 분석은 계정으로 로그인한 사업주와 총관리자만 쓸 수 있습니다. 예시 로그인으로는 쓸 수 없습니다.",
+  forbidden: "이 가게의 리뷰를 분석할 권한이 없습니다.",
 };
 
 type InsightState = { status: "idle" | "loading" } | { status: "done"; insight: ReviewInsight; count: number; light: boolean } | { status: "error"; text: string };
@@ -26,7 +28,7 @@ function Insight({ businessId }: { businessId: string }) {
   const run = async () => {
     setState({ status: "loading" });
     try {
-      const res = await fetch("/api/reviews/insight", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ businessId }) });
+      const res = await fetch("/api/reviews/insight", { method: "POST", headers: { "Content-Type": "application/json", ...(await accountHeaders()) }, body: JSON.stringify({ businessId }) });
       const data: { insight?: ReviewInsight; count?: number; light?: boolean; error?: string } = await res.json();
       if (res.ok && data.insight) setState({ status: "done", insight: data.insight, count: data.count ?? 0, light: data.light === true });
       else setState({ status: "error", text: INSIGHT_ERROR[data.error ?? ""] ?? "분석하지 못했습니다. 잠시 뒤에 다시 시도해 주세요." });

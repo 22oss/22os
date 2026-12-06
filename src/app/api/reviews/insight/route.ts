@@ -22,7 +22,6 @@ async function calls(fn: "insight_calls_today" | "count_insight_call"): Promise<
 
 /**
  * 같은 가게의 같은 리뷰 묶음은 하루 동안 한 번만 모델에 묻는다. 여러 서버가 함께 쓰는 캐시에 둔다.
- * shortcut: 로그인이 없어 이 주소는 누구나 부를 수 있다. 비용은 이 캐시가 막는다(가게 수 × 리뷰가 바뀐 횟수). 로그인이 붙으면 그 가게의 사업주와 총관리자만 부르게 한다.
  */
 async function analyze(name: string, kind: string, reviews: ReviewInput[]): Promise<{ insight: ReviewInsight; light: boolean }> {
   "use cache: remote";
@@ -67,6 +66,18 @@ export async function POST(request: Request) {
   const id = (body as { businessId?: unknown } | null)?.businessId;
   if (typeof id !== "string" || !/^[\w-]{1,40}$/.test(id)) return fail("bad_request", 400);
   if (!API || !KEY) return fail("not_configured", 503);
+
+  // 그 가게의 사업주와 총관리자만 부른다. 누가 부르는지는 DB가 로그인 토큰으로 확인한다(can_manage).
+  const auth = request.headers.get("authorization");
+  if (!auth?.startsWith("Bearer ")) return fail("login_required", 401);
+  const allowed: unknown = await fetch(`${API}/rest/v1/rpc/can_manage`, {
+    method: "POST",
+    headers: { apikey: KEY, Authorization: auth, "Content-Type": "application/json" },
+    body: JSON.stringify({ target: id }),
+  })
+    .then((r) => (r.ok ? r.json() : false))
+    .catch(() => false);
+  if (allowed !== true) return fail("forbidden", 403);
 
   // 화면이 보낸 글을 받지 않고 DB에서 직접 읽는다. 그래야 이 주소가 아무 글이나 모델에 보내는 통로가 되지 않는다.
   // 리뷰가 아주 많으면 최근 100개만 읽고, 몇 개를 읽었는지 함께 돌려준다.

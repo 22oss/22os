@@ -114,6 +114,12 @@ async function watchAccount(api: string, apikey: string) {
   }
 }
 
+/** 서버에 로그인한 계정을 알리는 머리글. 계정으로 로그인하지 않았으면(예시 로그인 포함) 비어 있다. */
+export async function accountHeaders(): Promise<Record<string, string>> {
+  const token = (await supabase?.auth.getSession())?.data.session?.access_token;
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
 /** 손님이 소셜 로그인을 시작한다. 로그인 화면으로 넘어갔다가 마이 탭으로 돌아온다. */
 export async function logIn(how: Login) {
   const result = await supabase?.auth.signInWithOAuth({ provider: how, options: { redirectTo: `${window.location.origin}/my` } });
