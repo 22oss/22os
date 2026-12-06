@@ -441,7 +441,7 @@ export function useDispatch(): (cmd: Command, done: string) => boolean {
 /** 손님이 예약을 넣는다. 그 업체의 방문 목록에 방문 예정으로 들어간다. */
 export function book(
   businessId: string,
-  visit: { name: string; partySize: number; scheduledAt: number; phone?: string; note?: string; caution?: string; wantSlotId?: string; wantAuto?: boolean; order?: OrderLine[]; mood?: string },
+  visit: { name: string; partySize: number; scheduledAt: number; phone?: string; note?: string; caution?: string; wantSlotId?: string; wantAuto?: boolean; order?: OrderLine[]; mood?: string; agreed?: string[] },
 ): boolean {
   const entry = snapshot.entries?.find((e) => e.business.id === businessId);
   if (!entry) return false;
@@ -459,6 +459,11 @@ export function book(
   const want = visit.wantSlotId;
   if (want && visit.order?.some((line) => entry.business.menu.some((m) => m.name === line.name && !canDo(m, want)))) {
     set({ notice: notify("고른 분이 하지 않는 것이 들어 있습니다. 다시 골라 주세요.", true) });
+    return false;
+  }
+  // 가게의 약속에 모두 동의해야 받는다
+  if (entry.business.agree?.some((item) => !visit.agreed?.includes(item))) {
+    set({ notice: notify("예약 전 약속에 모두 동의해 주세요.", true) });
     return false;
   }
   const visitId = crypto.randomUUID();

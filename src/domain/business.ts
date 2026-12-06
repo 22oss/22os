@@ -152,6 +152,12 @@ export type Business = {
   menu: MenuItem[];
   /** 표지 사진. 없으면 업종 색 바탕에 이름 첫 두 글자를 쓴다. credit은 사진과 함께 보여 줄 출처다. */
   image?: { src: string; credit?: string };
+  /** 이 가게만의 자리·메뉴 단계 이름. 없는 것은 업종의 이름을 쓴다. */
+  labels?: Partial<Pick<Labels, "slot" | "menu">>;
+  /** 예약 일정 단계 아래 안내문. 없으면 기본 안내문을 쓴다. */
+  notice?: string;
+  /** 예약하기 전에 손님이 모두 체크해야 하는 약속 (3개까지) */
+  agree?: string[];
 };
 
 /**

@@ -207,6 +207,16 @@ test("손님이 앱에서 넣은 예약은 그 업체의 방문 목록에 방문
   assert.equal(visitOf(ops, "b1").status, "canceled");
 });
 
+test("가게의 약속에 동의하고 넣은 예약은 동의한 문구를 그대로 남긴다", () => {
+  const entry = samplePlatform(NOW).find((e) => e.business.id === "parrot")!;
+  assert.equal(entry.business.agree?.length, 3);
+  const at = bookingTimes(entry.business.hours, NOW + 24 * 3_600_000, NOW)[0];
+  const ops = ok(entry.ops, { type: "add_visit", id: "p1", source: "reservation", name: "하늘", partySize: 2, scheduledAt: at, agreed: entry.business.agree });
+  assert.deepEqual(visitOf(ops, "p1").agreed, entry.business.agree);
+  // 약속이 없는 가게의 예약에는 남기지 않는다
+  assert.equal(visitOf(ok(entry.ops, { type: "add_visit", id: "p2", source: "reservation", name: "도윤", partySize: 2, scheduledAt: at, agreed: [] }), "p2").agreed, undefined);
+});
+
 test("자리 수 기준 시간대 예약: 겹치는 예약만큼 자리가 줄고, 다 차면 마감된다", () => {
   const MIN = 60_000;
   const T = NOW + 24 * 60 * MIN; // 다음 날

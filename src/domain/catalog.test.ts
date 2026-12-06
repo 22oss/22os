@@ -15,6 +15,10 @@ const row = (id: string): BusinessRow => ({
   floor: { w: 1480, h: 800, fixtures: [] },
   image: id === "new" ? "/images/a.jpg" : null,
   image_credit: id === "new" ? "example.com" : null,
+  slot_label: id === "new" ? "교감존·좌석" : null,
+  menu_label: null,
+  schedule_notice: id === "new" ? "낮잠 시간에는 예약을 받지 않습니다." : null,
+  agree_items: id === "new" ? ["입실 전 손 소독"] : [],
   slots: [
     { id: "s1", name: "A-1", capacity: 2, note: null, layout: { x: 0, y: 0, w: 10, h: 10 } },
     { id: "s9", name: "새 자리", capacity: 4, note: "창가", layout: { x: 20, y: 0, w: 10, h: 10 } },
@@ -37,6 +41,10 @@ test("DB에서 읽은 가게를 화면이 쓰는 모양으로 바꾼다", () => 
     { id: "m1", name: "닭갈비", price: 13000, note: undefined, except: [], popular: true, sold: 182, photo: "menu/22bunsik/p1.jpg" },
     { id: "m2", name: "볶음밥", price: 3000, note: "1인분", except: [], popular: undefined, sold: undefined, photo: undefined },
   ]);
+  // 가게가 정한 문구만 남기고, 비어 있는 이름은 넣지 않아 업종의 이름이 그대로 쓰인다
+  assert.deepEqual(entry.business.labels, { slot: "교감존·좌석" });
+  assert.equal(entry.business.notice, "낮잠 시간에는 예약을 받지 않습니다.");
+  assert.deepEqual(entry.business.agree, ["입실 전 손 소독"]);
   assert.equal(entry.reviews[0].createdAt, Date.UTC(2026, 10, 28));
   // 예시 리뷰는 쓴 계정과 사진이 없고, 계정으로 쓴 리뷰는 둘 다 남는다
   assert.equal(entry.reviews[0].userId, undefined);
@@ -52,6 +60,9 @@ test("id가 같은 예시 가게의 자리 상태와 방문을 얹는다", () =>
   const demo = sampleOps(1_000_000_000);
   const [entry] = toEntries([row("22bunsik")], [{ business: { id: "22bunsik" } as never, ops: demo }]);
   assert.equal(entry.business.image, undefined);
+  assert.deepEqual(entry.business.labels, {});
+  assert.equal(entry.business.notice, undefined);
+  assert.equal(entry.business.agree, undefined);
   assert.equal(entry.ops.slots[0].status, "occupied");
   assert.equal(entry.ops.slots[1].status, "available");
   assert.equal(entry.ops.slots[1].note, "창가");

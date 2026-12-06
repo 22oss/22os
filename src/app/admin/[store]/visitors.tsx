@@ -160,6 +160,7 @@ function VisitCard({ ops, now, visit: v, onAssign }: { ops: Ops; now: number; vi
           </p>
         )}
         {v.mood && <p className="text-sm">기분: {v.mood}</p>}
+        {v.agreed && <p className="text-sm text-muted">예약 전 약속 {v.agreed.length}개에 모두 동의함</p>}
         {v.note && <p className="break-words text-sm text-muted">{v.note}</p>}
         {v.caution && (
           <p className="self-start rounded-lg border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700">

@@ -15,6 +15,10 @@ export type BusinessRow = {
   floor: Ops["floor"];
   image: string | null;
   image_credit: string | null;
+  slot_label: string | null;
+  menu_label: string | null;
+  schedule_notice: string | null;
+  agree_items: string[];
   slots: { id: string; name: string; capacity: number; note: string | null; layout: Slot["layout"] }[];
   menu_items: { id: string; name: string; price: number; note: string | null; except_slots: string[]; popular: boolean; sold: number; photo: string | null }[];
   reviews: ReviewRow[];
@@ -57,6 +61,10 @@ export function toEntries(rows: BusinessRow[], demo: { business: Business; ops: 
         tags: row.tags,
         hours: { open: row.open_hour, close: row.close_hour },
         image: row.image ? { src: row.image, credit: row.image_credit ?? undefined } : undefined,
+        // 빈 이름은 넣지 않는다. undefined로 넣으면 업종의 이름을 덮어쓴다.
+        labels: { ...(row.slot_label && { slot: row.slot_label }), ...(row.menu_label && { menu: row.menu_label }) },
+        notice: row.schedule_notice || undefined,
+        agree: row.agree_items?.length ? row.agree_items : undefined,
         menu: row.menu_items.map((m) => ({ id: m.id, name: m.name, price: m.price, note: m.note ?? undefined, except: m.except_slots, popular: m.popular || undefined, sold: m.sold || undefined, photo: m.photo ?? undefined })),
       },
       ops: {
