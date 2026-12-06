@@ -17,7 +17,8 @@ import { emptyOps, sampleAnnouncements, sampleBanners, samplePlatform, sampleTop
 import { shrinkPhoto } from "./photo";
 
 export type Entry = { business: Business; ops: Ops; reviews: Review[] };
-type Notice = { text: string; bad: boolean };
+/** change: 무언가를 바꾼 결과 알림. 연결이 끊긴 동안에는 저장되지 않았다는 말을 덧붙인다. */
+type Notice = { text: string; bad: boolean; change: boolean };
 type Snapshot = {
   entries: Entry[] | null;
   now: number;
@@ -177,15 +178,15 @@ function subscribe(listener: () => void) {
   };
 }
 
-/** 화면 아래에 잠깐 뜨는 알림을 띄운다 */
+/** 화면 아래에 잠깐 뜨는 알림을 띄운다. 복사처럼 아무것도 바꾸지 않은 일을 알릴 때 쓴다. */
 export function say(text: string, bad = false) {
-  set({ notice: notify(text, bad) });
+  set({ notice: notify(text, bad, false) });
 }
 
-function notify(text: string, bad: boolean): Notice {
+function notify(text: string, bad: boolean, change = true): Notice {
   clearTimeout(noticeTimer);
   noticeTimer = setTimeout(() => set({ notice: null }), 3200);
-  return { text, bad };
+  return { text, bad, change };
 }
 
 /** 플랫폼 전체: 업체 목록 */

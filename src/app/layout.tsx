@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { THEME_SCRIPT } from "@/ui/theme-script";
-import { Toast } from "@/ui/toast";
+import { OfflineStrip, Toast } from "@/ui/toast";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -22,6 +22,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full font-sans">
         {/* 저장해 둔 화면 설정(밝게, 어둡게, 기기 설정 따름)을 첫 화면을 그리기 전에 적용한다. 나중에 적용하면 밝은 화면이 번쩍 보인다 */}
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <OfflineStrip />
         {children}
         <Toast />
       </body>

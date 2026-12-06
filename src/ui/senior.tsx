@@ -5,6 +5,7 @@
 import { useEffect, useState } from "react";
 import { bookingClosed, dayClosed, pausedUntil, PAUSE_MIN, upcomingToday, VISIT_LABEL, type Visit } from "@/domain/ops";
 import { setAdminMode } from "./admin-mode";
+import { OfflineBackup } from "./backup";
 import { spokenTime } from "./format";
 import { Icon } from "./icons";
 import { Logo } from "./logo";
@@ -86,6 +87,8 @@ export function SeniorView() {
       <main className="flex-1 overflow-y-auto px-4 py-5">
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 pb-6">
           <h1 className="font-extrabold">{business.name} 오늘 예약</h1>
+          {/* 연결이 끊기면 큰글씨 화면에서도 바로 종이 백업을 할 수 있게 한다 */}
+          <OfflineBackup />
           {list.length === 0 && <p className="rounded-2xl border-2 border-dashed border-line p-6 text-center text-muted">오늘 남은 예약이 없습니다.</p>}
           {list.map((v) => (
             <article key={v.id} className="flex flex-col gap-3 rounded-2xl border-2 border-line bg-surface p-5">

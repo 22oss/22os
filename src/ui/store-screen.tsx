@@ -6,6 +6,7 @@ import { bookingClosed, dayClosed, pausedUntil } from "@/domain/ops";
 import { canManage, canManagePlatform } from "@/domain/roles";
 import { NoAccess } from "./admin-gate";
 import { setAdminMode, useAdminMode } from "./admin-mode";
+import { OfflineBackup } from "./backup";
 import * as cls from "./classes";
 import { hhmm } from "./format";
 import { ModePicker, SeniorView } from "./senior";
@@ -92,6 +93,7 @@ function Frame({ tab, children }: { tab: TabKey; children: React.ReactNode }) {
           )}
         </div>
       </div>
+      <OfflineBackup />
       <Tabs active={tab} />
       {children}
     </>
