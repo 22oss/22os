@@ -15,12 +15,29 @@ export type BusinessRow = {
   floor: Ops["floor"];
   image: string | null;
   image_credit: string | null;
+  slot_label: string | null;
+  menu_label: string | null;
+  schedule_notice: string | null;
+  agree_items: string[];
   slots: { id: string; name: string; capacity: number; note: string | null; layout: Slot["layout"] }[];
-  menu_items: { id: string; name: string; price: number; note: string | null; except_slots: string[]; popular: boolean; sold: number }[];
-  reviews: { id: string; name: string; rating: number; text: string; created_at: string }[];
+  menu_items: { id: string; name: string; price: number; note: string | null; except_slots: string[]; popular: boolean; sold: number; photo: string | null }[];
+  reviews: ReviewRow[];
 };
 
+export type ReviewRow = { id: string; name: string; rating: number; text: string; created_at: string; user_id: string | null; photos: string[] | null };
+
 export type BannerRow = { business_id: string; title: string; text: string };
+
+/** reviews 표의 한 줄 */
+export const toReview = (r: ReviewRow): Review => ({
+  id: r.id,
+  name: r.name,
+  rating: r.rating,
+  text: r.text,
+  createdAt: Date.parse(r.created_at),
+  userId: r.user_id ?? undefined,
+  photos: r.photos?.length ? r.photos : undefined,
+});
 
 /** Supabase Data API(/rest/v1/ 아래)의 주소 */
 export const BUSINESS_QUERY = "businesses?select=*,slots(*),menu_items(*),reviews(*)&order=sort&slots.order=sort&menu_items.order=sort&reviews.order=created_at.desc";
@@ -44,7 +61,11 @@ export function toEntries(rows: BusinessRow[], demo: { business: Business; ops: 
         tags: row.tags,
         hours: { open: row.open_hour, close: row.close_hour },
         image: row.image ? { src: row.image, credit: row.image_credit ?? undefined } : undefined,
-        menu: row.menu_items.map((m) => ({ id: m.id, name: m.name, price: m.price, note: m.note ?? undefined, except: m.except_slots, popular: m.popular || undefined, sold: m.sold || undefined })),
+        // 빈 이름은 넣지 않는다. undefined로 넣으면 업종의 이름을 덮어쓴다.
+        labels: { ...(row.slot_label && { slot: row.slot_label }), ...(row.menu_label && { menu: row.menu_label }) },
+        notice: row.schedule_notice || undefined,
+        agree: row.agree_items?.length ? row.agree_items : undefined,
+        menu: row.menu_items.map((m) => ({ id: m.id, name: m.name, price: m.price, note: m.note ?? undefined, except: m.except_slots, popular: m.popular || undefined, sold: m.sold || undefined, photo: m.photo ?? undefined })),
       },
       ops: {
         floor: row.floor,
@@ -55,7 +76,7 @@ export function toEntries(rows: BusinessRow[], demo: { business: Business; ops: 
         visits: live?.visits ?? [],
         requests: live?.requests ?? [],
       },
-      reviews: row.reviews.map((r) => ({ id: r.id, name: r.name, rating: r.rating, text: r.text, createdAt: Date.parse(r.created_at) })),
+      reviews: row.reviews.map(toReview),
     };
   });
 }

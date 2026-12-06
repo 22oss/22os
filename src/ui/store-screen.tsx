@@ -2,11 +2,14 @@
 
 import Link from "next/link";
 import { KINDS } from "@/domain/business";
-import { bookingClosed } from "@/domain/ops";
+import { bookingClosed, dayClosed, pausedUntil } from "@/domain/ops";
 import { canManage, canManagePlatform } from "@/domain/roles";
 import { NoAccess } from "./admin-gate";
+import { setAdminMode, useAdminMode } from "./admin-mode";
 import { OfflineBackup } from "./backup";
 import * as cls from "./classes";
+import { hhmm } from "./format";
+import { ModePicker, SeniorView } from "./senior";
 import { BusinessId, useDispatch, useOps, usePlatform } from "./store";
 import { Tabs, type TabKey } from "./tabs";
 
@@ -23,8 +26,12 @@ function Frame({ tab, children }: { tab: TabKey; children: React.ReactNode }) {
   const { business, ops, now, ready } = useOps();
   const dispatch = useDispatch();
   const { session } = usePlatform();
+  const mode = useAdminMode();
+  // 오늘을 통째로 막았거나, 큰글씨 화면에서 한 시간을 막았다. 다시 열면 둘 다 풀린다.
   const closed = ops ? bookingClosed(ops, now) : false;
-  if (!ready) return <p className={`${cls.card} p-8 text-center text-sm text-muted`}>불러오는 중입니다.</p>;
+  const dayOff = ops ? dayClosed(ops, now) : false;
+  const until = ops && !dayOff ? pausedUntil(ops, now) : null;
+  if (!ready || mode === null) return <p className={`${cls.card} p-8 text-center text-sm text-muted`}>불러오는 중입니다.</p>;
   if (business && !canManage(session, business.id)) return <NoAccess signedIn={session !== null} />;
   if (!business)
     return (
@@ -38,6 +45,9 @@ function Frame({ tab, children }: { tab: TabKey; children: React.ReactNode }) {
         </Link>
       </div>
     );
+  // 처음 들어온 기기에서는 어떤 화면으로 볼지 먼저 묻는다 (요청서 3-1)
+  if (mode === "unset") return <ModePicker />;
+  if (mode === "senior") return <SeniorView />;
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -46,7 +56,11 @@ function Frame({ tab, children }: { tab: TabKey; children: React.ReactNode }) {
           <span className="rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-semibold text-brand">
             {KINDS[business.kind].name}
           </span>
-          {closed && <span className="rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-semibold text-red-700">오늘 앱 예약 막힘</span>}
+          {closed && (
+            <span className="rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-semibold text-red-700">
+              {until ? `${hhmm(until)}까지 앱 예약 막힘` : "오늘 앱 예약 막힘"}
+            </span>
+          )}
         </div>
         <div className="flex flex-wrap items-center gap-4 text-sm font-semibold text-muted">
           {/* 붐빌 때 오늘의 앱 예약만 막는다. 직원이 직접 넣는 예약과 내일 이후의 예약은 그대로 받는다. */}
@@ -56,11 +70,14 @@ function Frame({ tab, children }: { tab: TabKey; children: React.ReactNode }) {
             onClick={() =>
               dispatch(
                 { type: closed ? "open_booking" : "close_booking" },
-                closed ? "오늘 앱 예약을 다시 열었습니다." : "오늘 앱 예약을 막았습니다. 내일은 저절로 다시 열립니다.",
+                closed ? "앱 예약을 다시 열었습니다." : "오늘 앱 예약을 막았습니다. 내일은 저절로 다시 열립니다.",
               )
             }
           >
-            {closed ? "오늘 예약 다시 열기" : "오늘 예약 막기"}
+            {closed ? (dayOff ? "오늘 예약 다시 열기" : "앱 예약 다시 열기") : "오늘 예약 막기"}
+          </button>
+          <button type="button" className={cls.plain} onClick={() => setAdminMode("senior")}>
+            큰글씨 간편 모드
           </button>
           <Link href={`/store/${business.id}`} className="underline underline-offset-4">
             손님 화면에서 보기
