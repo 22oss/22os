@@ -32,6 +32,8 @@ export type Visit = {
   order?: OrderLine[];
   /** 손님이 예약하면서 고른 기분. 가게가 응대에 참고한다. */
   mood?: string;
+  /** 손님이 예약하면서 동의한 가게의 약속. 가게가 문구를 바꿔도 남도록 그대로 적어 둔다. */
+  agreed?: string[];
   arrivedAt?: number;
   seatedAt?: number;
   leftAt?: number;
@@ -110,6 +112,7 @@ export type Command =
       wantAuto?: boolean;
       order?: OrderLine[];
       mood?: string;
+      agreed?: string[];
     }
   | { type: "hide_slot" | "show_slot"; slotId: string }
   | {
@@ -346,6 +349,7 @@ function run(d: Ops, cmd: Command, now: number): string | null {
         wantAuto: cmd.wantSlotId && cmd.wantAuto ? true : undefined,
         order: cmd.order?.length ? cmd.order : undefined,
         mood: cmd.mood?.trim().slice(0, 20) || undefined,
+        agreed: cmd.agreed?.length ? cmd.agreed : undefined,
         arrivedAt: walkIn ? now : undefined,
       });
       return null;

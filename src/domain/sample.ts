@@ -147,7 +147,7 @@ export function samplePlatform(now: number): SampleEntry[] {
   });
   const entries: SampleEntry[] = [
     {
-      business: { id: "parrot", name: "앵무새 카페", kind: "cafe", area: "연남", intro: "앵무새와 함께 쉬어 가는 카페. 먹이 주기 체험은 예약할 때 골라 두세요", tags: ["카페", "앵무새", "체험"], hours: { open: 11, close: 20 }, image: { src: "/images/parrot-cafe.jpg", credit: "www.magnific.com" }, menu: [{ id: "m1", name: "아메리카노", price: 4500 }, { id: "m2", name: "카페라테", price: 5000 }, { id: "m3", name: "당근 케이크", price: 6500 }, { id: "m4", name: "앵무새 먹이 주기 체험", price: 3000, note: "해바라기씨 한 컵" }] },
+      business: { id: "parrot", name: "앵무새 카페", kind: "cafe", area: "연남", intro: "앵무새와 함께 쉬어 가는 카페. 먹이 주기 체험은 예약할 때 골라 두세요", tags: ["카페", "앵무새", "체험"], hours: { open: 11, close: 20 }, image: { src: "/images/parrot-cafe.jpg", credit: "www.magnific.com" }, labels: { slot: "교감존·좌석", menu: "입장권·먹이" }, notice: "줄이 그어진 시간은 앵무새 아이들 낮잠(케어) 시간이거나 정원이 마감됐습니다. 강한 향수·핸드크림은 자제해 주세요.", agree: ["강한 향수·핸드크림 자제 및 입실 전 손 소독 약속", "아이들을 손으로 꽉 잡지 않고 사장님 안내에 따라 안전하게 교감", "초등학생 이하 아동 동반 시 보호자 상시 옆에서 케어 약속"], menu: [{ id: "m1", name: "아메리카노", price: 4500 }, { id: "m2", name: "카페라테", price: 5000 }, { id: "m3", name: "당근 케이크", price: 6500 }, { id: "m4", name: "앵무새 먹이 주기 체험", price: 3000, note: "해바라기씨 한 컵" }] },
       ops: quickOps([["창가 1", 2], ["창가 2", 2], ["큰 테이블", 4], ["새장 옆", 4, "앵무새가 가까이 옵니다"]]),
       reviews: [
         rv("서준", 5, "예약해 둔 새장 옆 자리에 앉았더니 앵무새가 어깨에 올라왔어요.", 1),

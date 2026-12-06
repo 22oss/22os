@@ -36,11 +36,16 @@ export function Booking({ entry, className = "" }: { entry: Entry; className?: s
   const [tab, setTab] = useState(0);
   const [q, setQ] = useState("");
   const [mood, setMood] = useState<string | null>(null);
+  const [agreed, setAgreed] = useState<string[]>([]);
   // 가게가 손님 예약에서 숨긴 자리는 고를 수 없다
   const slots = entry.ops.slots.filter((slot) => !slot.hidden);
 
   const date = dayStart(now) + day * DAY;
-  const { turnMin, labels, moods = [] } = KINDS[b.kind];
+  const { turnMin, moods = [] } = KINDS[b.kind];
+  // 가게가 정한 단계 이름이 있으면 업종의 이름 대신 쓴다
+  const labels = { ...KINDS[b.kind].labels, ...b.labels };
+  const agree = b.agree ?? [];
+  const allAgreed = agree.every((item) => agreed.includes(item));
   const chosen = slots.find((slot) => slot.id === wanted) ?? null;
   // 미리 고른 메뉴. 가게가 그 사이에 내린 메뉴와, 고른 사람이 하지 않는 것은 빠진다.
   const sel = b.menu.filter((m) => qty[m.id] > 0 && (!person || !chosen || canDo(m, chosen.id)));
@@ -135,7 +140,8 @@ export function Booking({ entry, className = "" }: { entry: Entry; className?: s
                   <span className={`grid size-[18px] shrink-0 place-items-center rounded-full text-[11px] tabular-nums ${i === at ? "bg-brand text-white" : i < at ? "bg-brand-soft text-brand" : "bg-surface text-muted"}`}>
                     {i + 1}
                   </span>
-                  <span className="whitespace-nowrap">{s.label}</span>
+                  {/* 좁은 화면에서는 긴 이름(교감존·좌석)을 가운데 점 뒤에서 줄바꿈한다 */}
+                  <span className="break-keep text-center leading-tight">{s.label.replaceAll("·", "·\u200b")}</span>
                 </button>
               </li>
             ))}
@@ -208,9 +214,10 @@ export function Booking({ entry, className = "" }: { entry: Entry; className?: s
                   ))}
                 </div>
                 <p className="text-xs text-muted">
-                  {person
-                    ? `줄이 그어진 시간은 ${chosen ? `${chosen.name}의 ` : ""}예약이 마감됐습니다.`
-                    : `줄이 그어진 시간은 ${party}명 자리가 마감됐습니다. 예약하면 ${turnMin}분 동안 자리를 잡아 둡니다.`}
+                  {b.notice ??
+                    (person
+                      ? `줄이 그어진 시간은 ${chosen ? `${chosen.name}의 ` : ""}예약이 마감됐습니다.`
+                      : `줄이 그어진 시간은 ${party}명 자리가 마감됐습니다. 예약하면 ${turnMin}분 동안 자리를 잡아 둡니다.`)}
                 </p>
               </>
             )}
@@ -356,12 +363,13 @@ export function Booking({ entry, className = "" }: { entry: Entry; className?: s
               if (time === null) return;
               const f = new FormData(e.currentTarget);
               const text = (k: string) => String(f.get(k) ?? "");
-              if (book(b.id, { name: text("name"), partySize: party, scheduledAt: time, phone: text("phone"), note: text("note"), caution: text("caution"), wantSlotId: seat?.id, wantAuto: !chosen && auto !== null, order, mood: mood ?? undefined })) {
+              if (book(b.id, { name: text("name"), partySize: party, scheduledAt: time, phone: text("phone"), note: text("note"), caution: text("caution"), wantSlotId: seat?.id, wantAuto: !chosen && auto !== null, order, mood: mood ?? undefined, agreed: agree.length > 0 ? agree : undefined })) {
                 e.currentTarget.reset();
                 setPicked(null);
                 setWanted(null);
                 setQty({});
                 setMood(null);
+                setAgreed([]);
                 setTab(0);
                 setBooked(true);
               }
@@ -384,11 +392,28 @@ export function Booking({ entry, className = "" }: { entry: Entry; className?: s
               <input name="caution" maxLength={100} placeholder={`예: ${labels.cautionExample}`} className={cls.field} />
               <span className="text-xs text-muted">적어 두면 가게에서 확인한 뒤에만 준비를 마칠 수 있습니다.</span>
             </label>
+            {agree.length > 0 && (
+              <fieldset className="flex flex-col gap-1 rounded-xl border border-line p-3">
+                <legend className="px-1 text-sm font-semibold">예약 전에 꼭 지켜 주세요 (필수)</legend>
+                {agree.map((item) => (
+                  <label key={item} className="flex min-h-11 items-center gap-3 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={agreed.includes(item)}
+                      onChange={(e) => setAgreed(e.target.checked ? [...agreed, item] : agreed.filter((x) => x !== item))}
+                      className="size-5 shrink-0 accent-brand"
+                    />
+                    <span>{item}</span>
+                  </label>
+                ))}
+                {!allAgreed && <p className="text-xs text-muted">모든 항목에 체크하면 예약할 수 있습니다.</p>}
+              </fieldset>
+            )}
             <div className="flex gap-2">
               <button type="button" className={`${cls.plain} min-h-12 flex-1`} onClick={() => setTab(at - 1)}>
                 이전
               </button>
-              <button type="submit" className={`${cls.primary} min-h-12 flex-[2] text-base`}>
+              <button type="submit" disabled={!allAgreed} className={`${cls.primary} min-h-12 flex-[2] text-base disabled:bg-gray-300`}>
                 예약하기
               </button>
             </div>
