@@ -1,53 +1,15 @@
 "use client";
 
-// 업체 관리 화면의 첫 화면 모드 선택과 큰글씨 간편 모드 (요청서 3장, 시니어 점주용).
+// 업체 관리 화면의 큰글씨 간편 모드 (요청서 3장, 시니어 점주용). 첫 화면 분기는 welcome-selector.tsx.
 // 화면 전체를 덮어 관리자 머리글의 작은 글씨까지 가린다. 모든 글씨 20pt(27px) 이상, 주요 버튼 64px 이상.
 import { useEffect, useState } from "react";
 import { bookingClosed, dayClosed, pausedUntil, PAUSE_MIN, upcomingToday, VISIT_LABEL, type Visit } from "@/domain/ops";
-import { setAdminMode } from "./admin-mode";
 import { OfflineBackup } from "./backup";
 import { spokenTime } from "./format";
-import { Icon } from "./icons";
-import { Logo } from "./logo";
 import { useDispatch, useOps } from "./store";
+import { changeMode } from "./welcome-selector";
 
 const big = "text-[27px] leading-snug";
-const card = "flex min-h-[120px] w-full items-center gap-4 rounded-2xl border-2 border-line bg-surface p-5 text-left hover:border-brand focus-visible:border-brand focus-visible:outline-none";
-
-/** 처음 들어왔을 때 어떤 화면으로 볼지 고른다. 고른 값은 이 기기에 남는다. */
-export function ModePicker() {
-  return (
-    <div className="fixed inset-0 z-10 overflow-y-auto bg-canvas">
-      <div className="mx-auto flex min-h-full w-full max-w-2xl flex-col justify-center gap-5 px-5 py-10">
-        <Logo className="h-14 self-center" />
-        <h1 className="text-center text-[28px] font-extrabold leading-snug">
-          반갑습니다!
-          <br />
-          어떤 화면으로 시작하시겠어요?
-        </h1>
-        <button type="button" className={card} onClick={() => setAdminMode("normal")}>
-          <Icon name="grid" className="size-10 shrink-0 text-muted" />
-          <span className="flex flex-col gap-1">
-            <span className="text-[22px] font-bold">
-              일반 상세 모드 <span className="text-base font-semibold text-muted">기본 버전</span>
-            </span>
-            <span className="text-base text-muted">방문 손님, 자리, 요청, 메뉴, 결산까지 꼼꼼하게 관리할 수 있는 화면입니다.</span>
-          </span>
-        </button>
-        <button type="button" className={card} onClick={() => setAdminMode("senior")}>
-          <Icon name="search" className="size-12 shrink-0 text-brand" />
-          <span className="flex flex-col gap-1">
-            <span className="text-[27px] font-bold">
-              큰글씨 간편 모드 <span className="text-lg font-semibold text-muted">시니어 3초 버전</span>
-            </span>
-            <span className="text-lg text-muted">글씨가 크고 버튼이 단순해서 오늘 예약 확인과 긴급 예약 잠그기만 바로 할 수 있는 화면입니다.</span>
-          </span>
-        </button>
-        <p className="text-center text-sm text-muted">고른 화면은 이 기기에 기억해 두고, 화면 위쪽 버튼으로 언제든 바꿀 수 있습니다.</p>
-      </div>
-    </div>
-  );
-}
 
 /** 큰글씨 간편 모드: 예약 받는 중인지, 오늘 남은 예약, 손님에게 전화, 1시간 예약 잠그기 */
 export function SeniorView() {
@@ -78,8 +40,8 @@ export function SeniorView() {
           <span>
             오늘 남은 예약 <strong>{list.length}팀</strong>
           </span>
-          <button type="button" className="ml-auto min-h-16 rounded-2xl border-2 border-line px-5 font-bold hover:bg-canvas" onClick={() => setAdminMode("normal")}>
-            일반 화면으로 돌아가기
+          <button type="button" className="ml-auto min-h-16 rounded-2xl border-2 border-line px-5 font-bold hover:bg-canvas" onClick={() => changeMode("senior")}>
+            모드 바꾸기
           </button>
         </div>
       </header>

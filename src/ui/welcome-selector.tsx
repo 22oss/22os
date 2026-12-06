@@ -1,0 +1,54 @@
+"use client";
+
+// 업체 관리 화면의 첫 화면 분기 (WelcomeSelector, 사용설명서 1번). 메인 화면과 떨어져 있어 WELCOME_ON 하나로 떼었다 붙였다 한다.
+// 같은 예약 데이터와 같은 상태·잠금 로직을 쓰고, 어느 화면(UI)으로 들어갈지만 정한다.
+import { setAdminMode, type AdminMode } from "./admin-mode";
+import { Icon } from "./icons";
+import { Logo } from "./logo";
+
+/** false로 바꾸면 첫 화면을 건너뛰고 일반 상세 모드로 연다. [모드 바꾸기]는 다른 모드로 바로 바꾼다. */
+export const WELCOME_ON: boolean = true;
+
+const card = "flex min-h-[120px] w-full items-center gap-4 rounded-2xl border-2 border-line bg-surface p-5 text-left hover:border-brand focus-visible:border-brand focus-visible:outline-none";
+const radio = "ml-auto size-7 shrink-0 rounded-full border-2 border-line";
+
+/** 처음 들어왔을 때 어떤 화면으로 볼지 고른다. 누르면 isSeniorMode를 저장하고 바로 들어간다. */
+export function WelcomeSelector() {
+  return (
+    <div className="fixed inset-0 z-10 overflow-y-auto bg-canvas">
+      <div className="mx-auto flex min-h-full w-full max-w-2xl flex-col justify-center gap-5 px-5 py-10">
+        <Logo className="h-14 self-center" />
+        <div className="flex flex-col gap-2 text-center">
+          <h1 className="text-[28px] font-extrabold leading-snug">반갑습니다!</h1>
+          <p className="text-lg text-muted">사용하기 편한 화면을 선택해 주세요</p>
+        </div>
+        <button type="button" className={card} onClick={() => setAdminMode("normal")}>
+          <Icon name="grid" className="size-10 shrink-0 text-muted" />
+          <span className="flex flex-col gap-1 break-keep">
+            <span className="text-[22px] font-bold">일반 상세 모드</span>
+            <span className="text-base text-muted">예약과 관리 기능을 자세히 확인해요</span>
+          </span>
+          <span aria-hidden className={radio} />
+        </button>
+        <button type="button" className={card} onClick={() => setAdminMode("senior")}>
+          <Icon name="search" className="size-12 shrink-0 text-brand" />
+          <span className="flex flex-col gap-1 break-keep">
+            <span className="text-[27px] font-bold">큰글씨 간편 모드</span>
+            <span className="text-lg text-muted">큰 글씨와 쉬운 버튼으로 빠르게 확인해요</span>
+          </span>
+          <span aria-hidden className={radio} />
+        </button>
+        <p className="text-center text-sm text-muted">
+          선택한 모드는 다음 방문에도 기억됩니다.
+          <br />
+          화면 위쪽 [모드 바꾸기]로 언제든 바꿀 수 있어요.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+/** 위쪽 [모드 바꾸기]: 첫 화면을 다시 띄워 고르게 한다. 첫 화면을 떼어 냈으면 다른 모드로 바로 바꾼다. */
+export function changeMode(now: AdminMode) {
+  setAdminMode(WELCOME_ON ? "unset" : now === "senior" ? "normal" : "senior");
+}
