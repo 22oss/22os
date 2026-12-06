@@ -159,7 +159,17 @@ export type Business = {
  * except는 사람을 고르는 업종에서 이것을 하지 않는 사람(자리 id)이다. 비어 있으면 누구나 한다.
  * popular는 사업주가 직접 켠 "인기" 표시이고, sold는 지금까지 팔린 수량이다. 인기 순위는 sold로 정한다(summary.ts의 menuRanks).
  */
-export type MenuItem = { id: string; name: string; price: number; note?: string; except?: string[]; popular?: boolean; sold?: number };
+export type MenuItem = {
+  id: string;
+  name: string;
+  price: number;
+  note?: string;
+  except?: string[];
+  popular?: boolean;
+  sold?: number;
+  /** 사진의 저장소 경로 (photo.ts) */
+  photo?: string;
+};
 
 /** 그 사람이 이것을 하는가. 따로 빼 두지 않았으면 누구나 한다. */
 export const canDo = (item: MenuItem, slotId: string) => !item.except?.includes(slotId);
@@ -179,7 +189,8 @@ export function checkMenuItem(name: string, price: number): string | null {
   return null;
 }
 
-export type Review = { id: string; name: string; rating: number; text: string; createdAt: number };
+/** userId: 쓴 계정. 예시 리뷰와 지워진 계정의 리뷰는 비어 있다. photos: 사진의 저장소 경로들 (photo.ts) */
+export type Review = { id: string; name: string; rating: number; text: string; createdAt: number; userId?: string; photos?: string[] };
 
 export const REVIEW_SORTS = { new: "최신순", old: "오래된 순", high: "별점 높은 순", low: "별점 낮은 순" } as const;
 export type ReviewSort = keyof typeof REVIEW_SORTS;

@@ -9,6 +9,7 @@ import * as cls from "@/ui/classes";
 import { FloorPlan } from "@/ui/floor-plan";
 import { hhmm, monthDay, weekday, won } from "@/ui/format";
 import { menuRanks } from "@/domain/summary";
+import { Thumb } from "@/ui/photo";
 import { MenuSearch, PopularBadge } from "@/ui/shop";
 import { book, usePlatform, type Entry } from "@/ui/store";
 
@@ -297,8 +298,9 @@ export function Booking({ entry, className = "" }: { entry: Entry; className?: s
               {found.map((m) => {
                 const mine = sel.includes(m);
                 return (
-                  <li key={m.id} className="flex items-center justify-between gap-2 py-1.5 pl-3 pr-1.5">
-                    <span className="min-w-0 text-sm">
+                  <li key={m.id} className="flex items-center gap-2 py-1.5 pl-3 pr-1.5">
+                    {m.photo && <Thumb path={m.photo} alt={`${m.name} 사진`} className="size-12" />}
+                    <span className="min-w-0 flex-1 text-sm">
                       <span className="block font-semibold">
                         {m.name}
                         <PopularBadge rank={ranks[m.id]} popular={m.popular} />

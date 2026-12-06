@@ -1,17 +1,20 @@
 "use client";
 
 // 화면이 구독하는 플랫폼 상태: 업체 목록과 업체별 운영 데이터.
-// 가게 정보(가게, 자리, 메뉴, 리뷰, 배너)는 Supabase에서 읽는다. 그 밖의 것(자리 상태, 방문, 요청)과
-// 화면에서 바꾼 것은 아직 브라우저 메모리에만 있어서 새로고침하면 사라진다.
+// 가게 정보(가게, 자리, 메뉴, 리뷰, 배너)는 Supabase에서 읽는다. 메뉴(계정으로 로그인한 사업주·총관리자가 바꾼 것)와
+// 리뷰(로그인한 손님이 쓴 것)는 DB에 저장한다. 그 밖의 것(자리 상태, 방문, 요청)과 화면에서 바꾼 나머지는
+// 아직 브라우저 메모리에만 있어서 새로고침하면 사라진다.
 import { createContext, useCallback, useContext, useSyncExternalStore } from "react";
-import { BANNER_QUERY, BUSINESS_QUERY, toBanners, toEntries } from "@/domain/catalog";
+import { BANNER_QUERY, BUSINESS_QUERY, toBanners, toEntries, toReview, type ReviewRow } from "@/domain/catalog";
 import * as bannerRules from "@/domain/banner";
 import type { BannerDraft, TopBanner } from "@/domain/banner";
 import * as rules from "@/domain/business";
-import { canDo, checkMenuItem, checkReview, DEFAULT_CATEGORIES, KINDS, type Banner, type Business, type BusinessKind, type Category, type Labels, type Review } from "@/domain/business";
-import { accountName, checkAnnouncement, sessionOf, toMembers, toRoleChanges, type Account, type Announcement, type Member, type Role, type RoleChange, type Session } from "@/domain/roles";
+import { canDo, checkMenuItem, checkReview, DEFAULT_CATEGORIES, KINDS, type Banner, type Business, type BusinessKind, type Category, type Labels, type MenuItem, type Review } from "@/domain/business";
+import { accountName, canManage, checkAnnouncement, sessionOf, toMembers, toRoleChanges, type Account, type Announcement, type Member, type Role, type RoleChange, type Session } from "@/domain/roles";
 import { applyCommand, openSlotIds, openSlots, type Command, type Ops, type OrderLine } from "@/domain/ops";
+import { checkPhotoFile, checkPhotoPick, PHOTO, photoPath } from "@/domain/photo";
 import { emptyOps, sampleAnnouncements, sampleBanners, samplePlatform, sampleTopBanners } from "@/domain/sample";
+import { shrinkPhoto } from "./photo";
 
 export type Entry = { business: Business; ops: Ops; reviews: Review[] };
 type Notice = { text: string; bad: boolean };
@@ -55,6 +58,8 @@ function set(next: Partial<Snapshot>) {
 // 둘 다 브라우저에 그대로 내려가는 공개용 값이다. 쓰기는 DB의 접근 규칙이 막는다.
 const API = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+/** DB를 쓰는 빌드인가. 아니면 예시 데이터로만 동작한다. */
+export const HAS_DB = Boolean(API && KEY);
 let loading = false;
 
 async function load(api: string, apikey: string) {
@@ -248,35 +253,129 @@ function patchBusiness(id: string, change: (b: Business) => Business) {
   set({ entries: snapshot.entries?.map((e) => (e.business.id === id ? { ...e, business: change(e.business) } : e)) ?? null });
 }
 
+/**
+ * 계정으로 로그인한 사업주·총관리자가 그 가게를 다루면 바꾼 것을 DB에 저장한다. 그때 쓰는 연결을 돌려준다.
+ * 예시 로그인(비밀번호 없이 고른 역할)이면 null이고, 바꾼 것은 이 브라우저에만 남는다.
+ */
+function saver(businessId: string) {
+  const s = snapshot.session;
+  return supabase && s?.account && canManage(s, businessId) ? supabase : null;
+}
+
+const findItem = (businessId: string, itemId: string) => snapshot.entries?.find((e) => e.business.id === businessId)?.business.menu.find((m) => m.id === itemId);
+const patchItem = (businessId: string, itemId: string, change: (m: MenuItem) => MenuItem) =>
+  patchBusiness(businessId, (b) => ({ ...b, menu: b.menu.map((m) => (m.id === itemId ? change(m) : m)) }));
+const saveFailed = () => set({ notice: notify("저장하지 못했습니다. 연결을 확인하고 다시 시도해 주세요.", true) });
+
+type Client = import("@supabase/supabase-js").SupabaseClient;
+
+/** 저장소의 사진을 지운다. 실패해도 화면의 동작은 그대로 둔다. */
+function dropPhotos(client: Client, paths: string[]) {
+  if (paths.length) void client.storage.from("photos").remove(paths);
+}
+
+/** 사진들을 줄여 차례로 올리고 경로를 돌려준다. 하나라도 실패하면 이미 올린 것을 지우고 보여 줄 이유를 돌려준다. */
+async function uploadPhotos(client: Client, kind: "menu" | "review", folder: string, files: File[]): Promise<string[] | string> {
+  const paths: string[] = [];
+  for (const file of files) {
+    const blob = await shrinkPhoto(file);
+    const bad = checkPhotoFile(blob);
+    const path = photoPath(kind, folder, crypto.randomUUID(), blob.type);
+    const result = bad ? null : await client.storage.from("photos").upload(path, blob, { contentType: blob.type, cacheControl: "31536000" });
+    if (bad || !result || result.error) {
+      dropPhotos(client, paths);
+      return bad ?? "사진을 올리지 못했습니다. 잠시 뒤에 다시 시도해 주세요.";
+    }
+    paths.push(path);
+  }
+  return paths;
+}
+
 /** 업체가 메뉴를 미리 올려 둔다 (관리자 화면) */
-export function addMenuItem(businessId: string, name: string, price: number, note: string): boolean {
+export async function addMenuItem(businessId: string, name: string, price: number, note: string): Promise<boolean> {
   const error = checkMenuItem(name, price);
   if (error) {
     set({ notice: notify(error, true) });
     return false;
   }
-  const item = { id: crypto.randomUUID(), name: name.trim(), price, note: note.trim() || undefined };
+  const item: MenuItem = { id: crypto.randomUUID(), name: name.trim(), price, note: note.trim() || undefined };
+  const client = saver(businessId);
+  if (client) {
+    // 새 메뉴는 맨 뒤에 놓는다
+    const last = await client.from("menu_items").select("sort").eq("business_id", businessId).order("sort", { ascending: false }).limit(1).maybeSingle();
+    const saved = await client.from("menu_items").insert({ business_id: businessId, id: item.id, name: item.name, price, note: item.note ?? null, sort: (last.data?.sort ?? 0) + 1 });
+    if (saved.error) {
+      saveFailed();
+      return false;
+    }
+  }
   patchBusiness(businessId, (b) => ({ ...b, menu: [...b.menu, item] }));
   set({ notice: notify(`${item.name}을(를) 올렸습니다.`, false) });
   return true;
 }
 
-export function removeMenuItem(businessId: string, itemId: string) {
+export async function removeMenuItem(businessId: string, itemId: string) {
+  const client = saver(businessId);
+  if (client) {
+    const saved = await client.from("menu_items").delete().eq("business_id", businessId).eq("id", itemId);
+    if (saved.error) return saveFailed();
+    const photo = findItem(businessId, itemId)?.photo;
+    if (photo) dropPhotos(client, [photo]);
+  }
   patchBusiness(businessId, (b) => ({ ...b, menu: b.menu.filter((m) => m.id !== itemId) }));
   set({ notice: notify("내렸습니다.", false) });
 }
 
+/** 메뉴 한 줄의 칸을 DB에 저장한다. 예시 로그인이면 저장하지 않고 성공으로 본다. */
+async function saveItem(businessId: string, itemId: string, fields: Record<string, unknown>): Promise<boolean> {
+  const client = saver(businessId);
+  if (!client) return true;
+  const saved = await client.from("menu_items").update(fields).eq("business_id", businessId).eq("id", itemId);
+  if (saved.error) saveFailed();
+  return !saved.error;
+}
+
 /** 사업주가 메뉴에 "인기" 표시를 켜고 끈다 (관리자 화면) */
-export function togglePopular(businessId: string, itemId: string) {
-  patchBusiness(businessId, (b) => ({ ...b, menu: b.menu.map((m) => (m.id === itemId ? { ...m, popular: m.popular ? undefined : true } : m)) }));
+export async function togglePopular(businessId: string, itemId: string) {
+  const on = !findItem(businessId, itemId)?.popular;
+  if (await saveItem(businessId, itemId, { popular: on })) patchItem(businessId, itemId, (m) => ({ ...m, popular: on || undefined }));
 }
 
 /** 사람을 고르는 업종: 그 사람이 그 시술을 하는지 켜고 끈다 (관리자 화면) */
-export function toggleService(businessId: string, itemId: string, slotId: string) {
-  patchBusiness(businessId, (b) => ({
-    ...b,
-    menu: b.menu.map((m) => (m.id !== itemId ? m : { ...m, except: canDo(m, slotId) ? [...(m.except ?? []), slotId] : m.except?.filter((id) => id !== slotId) })),
-  }));
+export async function toggleService(businessId: string, itemId: string, slotId: string) {
+  const item = findItem(businessId, itemId);
+  if (!item) return;
+  const except = canDo(item, slotId) ? [...(item.except ?? []), slotId] : (item.except ?? []).filter((id) => id !== slotId);
+  if (await saveItem(businessId, itemId, { except_slots: except })) patchItem(businessId, itemId, (m) => ({ ...m, except }));
+}
+
+/** 메뉴의 사진을 올리거나 바꾸거나(file) 뺀다(null). 계정으로 로그인한 사업주·총관리자만 한다 (관리자 화면). */
+export async function setMenuPhoto(businessId: string, itemId: string, file: File | null): Promise<boolean> {
+  const client = saver(businessId);
+  const item = findItem(businessId, itemId);
+  if (!client || !item) {
+    set({ notice: notify("사진은 계정으로 로그인한 사업주와 총관리자만 올릴 수 있습니다.", true) });
+    return false;
+  }
+  let photo: string | null = null;
+  if (file) {
+    const up = checkPhotoPick([file], 1) ?? (await uploadPhotos(client, "menu", businessId, [file]));
+    if (typeof up === "string") {
+      set({ notice: notify(up, true) });
+      return false;
+    }
+    photo = up[0];
+  }
+  const saved = await client.from("menu_items").update({ photo }).eq("business_id", businessId).eq("id", itemId);
+  if (saved.error) {
+    if (photo) dropPhotos(client, [photo]);
+    saveFailed();
+    return false;
+  }
+  if (item.photo) dropPhotos(client, [item.photo]);
+  patchItem(businessId, itemId, (m) => ({ ...m, photo: photo ?? undefined }));
+  set({ notice: notify(file ? "사진을 올렸습니다." : "사진을 뺐습니다.", false) });
+  return true;
 }
 
 export function signIn(session: Session) {
@@ -368,17 +467,60 @@ export function book(
   return ok;
 }
 
-/** 손님이 리뷰를 남긴다 */
-export function addReview(businessId: string, name: string, rating: number, text: string): boolean {
-  const error = checkReview(rating, text);
+const patchReviews = (businessId: string, change: (list: Review[]) => Review[]) =>
+  set({ entries: snapshot.entries?.map((e) => (e.business.id === businessId ? { ...e, reviews: change(e.reviews) } : e)) ?? null });
+
+/**
+ * 손님이 리뷰를 남긴다. 사진은 PHOTO.perReview장까지 붙인다.
+ * DB를 쓰는 빌드에서는 로그인한 계정으로만 쓰고 저장한다. DB가 없는 빌드(예시 데이터)는 이 브라우저에만 남기고 사진은 받지 않는다.
+ */
+export async function addReview(businessId: string, name: string, rating: number, text: string, files: File[] = []): Promise<boolean> {
+  const error = checkReview(rating, text) ?? checkPhotoPick(files, PHOTO.perReview);
   if (error || !snapshot.entries) {
     set({ notice: notify(error ?? "잠시 뒤에 다시 시도해 주세요.", true) });
     return false;
   }
-  const review: Review = { id: crypto.randomUUID(), name: name.trim() || "방문 손님", rating, text: text.trim(), createdAt: Date.now() };
-  set({
-    entries: snapshot.entries.map((e) => (e.business.id === businessId ? { ...e, reviews: [review, ...e.reviews] } : e)),
-    notice: notify("리뷰를 등록했습니다.", false),
-  });
+  if (!API || !KEY) {
+    const review: Review = { id: crypto.randomUUID(), name: name.trim() || "방문 손님", rating, text: text.trim(), createdAt: Date.now() };
+    patchReviews(businessId, (list) => [review, ...list]);
+    set({ notice: notify("리뷰를 등록했습니다.", false) });
+    return true;
+  }
+  const account = snapshot.account;
+  if (!supabase || !account) {
+    set({ notice: notify("리뷰를 쓰려면 로그인하세요.", true) });
+    return false;
+  }
+  const photos = files.length ? await uploadPhotos(supabase, "review", account.id, files) : [];
+  if (typeof photos === "string") {
+    set({ notice: notify(photos, true) });
+    return false;
+  }
+  const saved = await supabase
+    .from("reviews")
+    .insert({ business_id: businessId, name: (name.trim() || account.name).slice(0, 20), rating, text: text.trim(), photos })
+    .select("id, name, rating, text, created_at, user_id, photos")
+    .single<ReviewRow>();
+  if (saved.error || !saved.data) {
+    dropPhotos(supabase, photos);
+    saveFailed();
+    return false;
+  }
+  const review = toReview(saved.data);
+  patchReviews(businessId, (list) => [review, ...list]);
+  set({ notice: notify("리뷰를 등록했습니다.", false) });
+  return true;
+}
+
+/** 리뷰를 지운다. 쓴 사람 본인과 총관리자만 지울 수 있고, 그 규칙은 DB가 지킨다. 사진도 함께 지운다. */
+export async function removeReview(businessId: string, review: Review): Promise<boolean> {
+  const saved = await supabase?.from("reviews").delete().eq("id", review.id).select("id");
+  if (!supabase || !saved || saved.error || !saved.data?.length) {
+    set({ notice: notify("리뷰를 지우지 못했습니다. 다시 시도해 주세요.", true) });
+    return false;
+  }
+  dropPhotos(supabase, review.photos ?? []);
+  patchReviews(businessId, (list) => list.filter((r) => r.id !== review.id));
+  set({ notice: notify("리뷰를 지웠습니다.", false) });
   return true;
 }
