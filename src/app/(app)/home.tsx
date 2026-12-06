@@ -301,6 +301,8 @@ export function Home() {
           </Bubble>
         </div>
       </section>
+
+      <footer className="border-t border-line pt-5 text-center text-xs text-muted">22OS | Planning: Minhee · Dev: Jeonghun</footer>
     </div>
   );
 }

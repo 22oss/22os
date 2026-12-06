@@ -8,6 +8,13 @@ const clock = new Intl.DateTimeFormat("ko-KR", {
 /** 14:05 */
 export const hhmm = (t: number) => clock.format(t);
 
+/** 오후 5시, 오후 6시 30분. 큰글씨 화면처럼 시각을 말하듯 보여 줄 때 쓴다. */
+export function spokenTime(t: number): string {
+  const [hour, min] = hhmm(t).split(":").map(Number);
+  const h = hour % 24; // 자정을 24시로 내는 엔진이 있다
+  return `${h < 12 ? "오전" : "오후"} ${h % 12 || 12}시${min ? ` ${min}분` : ""}`;
+}
+
 /** 지금 기준으로 "22분째" 또는 "10분 뒤" */
 export function fromNow(now: number, t: number): string {
   const min = Math.round(Math.abs(now - t) / 60_000);

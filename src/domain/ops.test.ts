@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { applyCommand, DELAY_MIN, isDelayed, bookingClosed, occupant, openRequests, openSlotIds, openSlots, type Command, type Ops } from "./ops.ts";
+import { applyCommand, DELAY_MIN, isDelayed, bookingClosed, dayClosed, occupant, openRequests, openSlotIds, openSlots, PAUSE_MIN, pausedUntil, upcomingToday, type Command, type Ops } from "./ops.ts";
 import { bookingTimes, checkMenuItem, checkReview, dayStart, KINDS, ratingOf } from "./business.ts";
 import { emptyOps, sampleBanners, sampleOps, samplePlatform } from "./sample.ts";
 import { menuRanks, menuSales, platformStats, summarize } from "./summary.ts";
@@ -371,6 +371,50 @@ test("붐빌 때 오늘의 앱 예약을 막고 다시 열 수 있다. 내일 �
 
   ops = ok(ops, { type: "open_booking" });
   assert.ok(openSlots(ops, later, 2, 90, NOW) > 0);
+});
+
+test("지금 꽉 찼을 때 앞으로 한 시간의 앱 예약만 막고, 바로 다시 열거나 시간이 지나면 풀린다", () => {
+  const HOUR = 3_600_000;
+  const entry = samplePlatform(NOW).find((e) => e.business.id === "ongi")!;
+  const soon = NOW + 30 * 60_000;
+  const later = NOW + 2 * HOUR;
+  assert.ok(openSlots(entry.ops, soon, 2, 90, NOW) > 0);
+  rejected(entry.ops, { type: "resume_booking" });
+
+  let ops = ok(entry.ops, { type: "pause_booking" });
+  assert.equal(pausedUntil(ops, NOW), NOW + PAUSE_MIN * 60_000);
+  assert.equal(bookingClosed(ops, NOW), true);
+  assert.equal(openSlots(ops, soon, 2, 90, NOW), 0);
+  assert.deepEqual(openSlotIds(ops, soon, 2, 90, NOW), []);
+  assert.ok(openSlots(ops, later, 2, 90, NOW) > 0, "한 시간 뒤의 예약은 그대로 받는다");
+  assert.equal(dayClosed(ops, NOW), false);
+
+  // 실수로 눌렀으면 바로 다시 연다
+  const undone = ok(ops, { type: "resume_booking" });
+  assert.equal(pausedUntil(undone, NOW), null);
+  assert.ok(openSlots(undone, soon, 2, 90, NOW) > 0);
+
+  // 한 시간이 지나면 저절로 풀린다
+  assert.equal(pausedUntil(ops, NOW + HOUR), null);
+  assert.equal(bookingClosed(ops, NOW + HOUR), false);
+
+  // 막아 둔 동안에도 오늘을 통째로 막을 수 있고, 다시 열면 둘 다 풀린다
+  ops = ok(ops, { type: "close_booking" });
+  rejected(ops, { type: "pause_booking" });
+  ops = ok(ops, { type: "open_booking" });
+  assert.equal(bookingClosed(ops, NOW), false);
+  assert.equal(pausedUntil(ops, NOW), null);
+});
+
+test("오늘 남은 예약은 오늘의 방문 예정·지각 예약만 시각 순으로 센다", () => {
+  const HOUR = 3_600_000;
+  let ops = emptyOps();
+  ops = ok(ops, { type: "add_visit", id: "b", source: "reservation", name: "둘째", partySize: 2, scheduledAt: NOW + 2 * HOUR });
+  ops = ok(ops, { type: "add_visit", id: "a", source: "reservation", name: "첫째", partySize: 4, scheduledAt: NOW + HOUR });
+  ops = ok(ops, { type: "add_visit", id: "t", source: "reservation", name: "내일", partySize: 2, scheduledAt: NOW + 24 * HOUR });
+  ops = ok(ops, { type: "add_visit", id: "c", source: "reservation", name: "취소", partySize: 2, scheduledAt: NOW + 3 * HOUR });
+  ops = ok(ops, { type: "cancel_visit", visitId: "c" });
+  assert.deepEqual(upcomingToday(ops, NOW).map((v) => v.id), ["a", "b"]);
 });
 
 test("미용실은 디자이너를 골라 예약한다: 고른 디자이너의 그 시간만 막히고 다른 디자이너는 열려 있다", () => {
