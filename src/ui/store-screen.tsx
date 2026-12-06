@@ -5,13 +5,14 @@ import { KINDS } from "@/domain/business";
 import { bookingClosed, dayClosed, pausedUntil } from "@/domain/ops";
 import { canManage, canManagePlatform } from "@/domain/roles";
 import { NoAccess } from "./admin-gate";
-import { setAdminMode, useAdminMode } from "./admin-mode";
+import { useAdminMode } from "./admin-mode";
 import { OfflineBackup } from "./backup";
 import * as cls from "./classes";
 import { hhmm } from "./format";
-import { ModePicker, SeniorView } from "./senior";
+import { SeniorView } from "./senior";
 import { BusinessId, useDispatch, useOps, usePlatform } from "./store";
 import { Tabs, type TabKey } from "./tabs";
+import { changeMode, WELCOME_ON, WelcomeSelector } from "./welcome-selector";
 
 /** 업체 하나의 화면 틀: 업체 이름, 화면 탭, 그 아래 내용. 모든 업종이 같은 틀을 쓴다. */
 export function StoreScreen({ storeId, tab, children }: { storeId: string; tab: TabKey; children: React.ReactNode }) {
@@ -45,8 +46,8 @@ function Frame({ tab, children }: { tab: TabKey; children: React.ReactNode }) {
         </Link>
       </div>
     );
-  // 처음 들어온 기기에서는 어떤 화면으로 볼지 먼저 묻는다 (요청서 3-1)
-  if (mode === "unset") return <ModePicker />;
+  // 처음 들어온 기기에서는 어떤 화면으로 볼지 먼저 묻는다 (사용설명서 1번). 첫 화면을 떼어 내면 일반 화면으로 연다.
+  if (mode === "unset" && WELCOME_ON) return <WelcomeSelector />;
   if (mode === "senior") return <SeniorView />;
   return (
     <>
@@ -76,8 +77,8 @@ function Frame({ tab, children }: { tab: TabKey; children: React.ReactNode }) {
           >
             {closed ? (dayOff ? "오늘 예약 다시 열기" : "앱 예약 다시 열기") : "오늘 예약 막기"}
           </button>
-          <button type="button" className={cls.plain} onClick={() => setAdminMode("senior")}>
-            큰글씨 간편 모드
+          <button type="button" className={cls.plain} onClick={() => changeMode("normal")}>
+            모드 바꾸기
           </button>
           <Link href={`/store/${business.id}`} className="underline underline-offset-4">
             손님 화면에서 보기
