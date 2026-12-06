@@ -93,6 +93,8 @@ export type Ops = {
   floor: { w: number; h: number; fixtures: Fixture[] };
   /** 이 날(한국 시간 0시)의 앱 예약을 막아 두었다. 붐빌 때 쓰고, 날이 바뀌면 저절로 풀린다. */
   bookingClosedDay?: number;
+  /** 이 시각 전까지의 앱 예약을 막아 두었다. 자리가 꽉 찼을 때 한 시간씩 막고, 시각이 지나면 저절로 풀린다. */
+  bookingPausedUntil?: number;
 };
 
 export type Command =
@@ -147,7 +149,7 @@ export type Command =
       requestId: string;
     }
   | { type: "set_deferred"; requestId: string; deferred: boolean }
-  | { type: "close_booking" | "open_booking" };
+  | { type: "close_booking" | "open_booking" | "pause_booking" | "resume_booking" };
 
 export type Result = { ok: true; ops: Ops } | { ok: false; error: string };
 
@@ -205,8 +207,25 @@ export function isDelayed(r: Request, now: number): boolean {
   return false;
 }
 
-/** 그 시각이 속한 날의 앱 예약을 가게가 막아 두었는가 */
-export const bookingClosed = (ops: Ops, at: number) => ops.bookingClosedDay !== undefined && dayStart(at) === ops.bookingClosedDay;
+/** "지금 꽉 찼어요"를 한 번 누르면 앱 예약을 막는 시간(분) */
+export const PAUSE_MIN = 60;
+
+/** 그 시각이 속한 날의 앱 예약을 통째로 막아 두었는가 */
+export const dayClosed = (ops: Ops, at: number) => ops.bookingClosedDay !== undefined && dayStart(at) === ops.bookingClosedDay;
+
+/** 한 시간 막기가 걸려 있으면 풀리는 시각, 아니면 null */
+export const pausedUntil = (ops: Ops, now: number) => (ops.bookingPausedUntil !== undefined && now < ops.bookingPausedUntil ? ops.bookingPausedUntil : null);
+
+/** 그 시각의 앱 예약을 가게가 막아 두었는가: 그날을 통째로 막았거나, 한 시간 막기가 끝나기 전의 시각이다 */
+export const bookingClosed = (ops: Ops, at: number) => dayClosed(ops, at) || (ops.bookingPausedUntil !== undefined && at < ops.bookingPausedUntil);
+
+/** 오늘 아직 오지 않은 예약(방문 예정, 지각). 시각 순. */
+export function upcomingToday(ops: Ops, now: number): Visit[] {
+  const today = dayStart(now);
+  return ops.visits
+    .filter((v) => (v.status === "expected" || v.status === "late") && v.scheduledAt !== undefined && dayStart(v.scheduledAt) === today)
+    .sort((a, b) => a.scheduledAt! - b.scheduledAt!);
+}
 
 /** 손님이 자리를 차지하기 시작하는 시각. 끝난 방문은 자리를 차지하지 않는다. */
 function holdsFrom(v: Visit): number | undefined {
@@ -535,14 +554,29 @@ function run(d: Ops, cmd: Command, now: number): string | null {
     }
 
     case "close_booking": {
-      if (bookingClosed(d, now)) return "오늘 예약은 이미 막아 두었습니다.";
+      if (dayClosed(d, now)) return "오늘 예약은 이미 막아 두었습니다.";
       d.bookingClosedDay = dayStart(now);
       return null;
     }
 
+    // 다시 열면 오늘 막기와 한 시간 막기를 함께 푼다
     case "open_booking": {
       if (!bookingClosed(d, now)) return "오늘 예약은 열려 있습니다.";
       delete d.bookingClosedDay;
+      delete d.bookingPausedUntil;
+      return null;
+    }
+
+    // 이미 막아 둔 동안 다시 누르면 지금부터 한 시간으로 늘린다
+    case "pause_booking": {
+      if (dayClosed(d, now)) return "오늘 예약은 이미 막아 두었습니다.";
+      d.bookingPausedUntil = now + PAUSE_MIN * 60_000;
+      return null;
+    }
+
+    case "resume_booking": {
+      if (pausedUntil(d, now) === null) return "앱 예약은 열려 있습니다.";
+      delete d.bookingPausedUntil;
       return null;
     }
 
