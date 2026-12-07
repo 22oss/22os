@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { AdminSession, NoticeStrip } from "@/ui/admin-gate";
 import { Logo } from "@/ui/logo";
+import { ModeButton } from "@/ui/welcome-selector";
 
 /** 관리자 화면의 틀: 업체를 운영하는 직원·관리자와 플랫폼 운영자가 쓴다 */
 export default function AdminLayout({ children }: LayoutProps<"/admin">) {
@@ -20,6 +21,8 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
         </Link>
         <div className="flex flex-wrap items-center gap-4">
           <AdminSession />
+          {/* 사업주와 총관리자 모두 여기서 일반 상세 모드와 큰글씨 간편 모드를 바꾼다 */}
+          <ModeButton />
           <Link href="/" className="text-sm font-semibold text-muted underline underline-offset-4">
             손님 화면 보기
           </Link>

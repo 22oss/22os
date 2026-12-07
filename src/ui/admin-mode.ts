@@ -1,12 +1,12 @@
 "use client";
 
-// 업체 관리 화면을 일반 상세 모드로 볼지 큰글씨 간편 모드로 볼지. 이 기기의 브라우저에만 저장한다.
+// 사이트를 일반 상세 모드로 볼지 큰글씨 간편 모드로 볼지. 이 기기의 브라우저에만 저장한다.
+// 업체 관리 화면은 큰글씨면 SeniorView로 바뀌고, 나머지 화면은 글씨가 커진다(globals.css).
 import { useSyncExternalStore } from "react";
+import { MODE_KEY as KEY, OLD_MODE_KEY as OLD_KEY } from "./mode-script.ts";
 
 export type AdminMode = "normal" | "senior";
-// 사용설명서대로 isSeniorMode에 "true"/"false"로 둔다. 예전 키에 고른 값도 읽어서 다시 묻지 않는다.
-const KEY = "isSeniorMode";
-const OLD_KEY = "22os-admin-mode";
+// 사용설명서대로 isSeniorMode에 "true"/"false"로 둔다
 const listeners = new Set<() => void>();
 // 저장소를 쓸 수 없는 브라우저(사생활 보호 모드 등)에서도 이번 방문 동안은 고른 화면을 지킨다
 let memory: AdminMode | "unset" | null = null;
@@ -37,6 +37,8 @@ export function setAdminMode(mode: AdminMode | "unset") {
   } catch {
     // 저장하지 못해도 지금 화면은 바꾼다
   }
+  // 첫 화면 분기를 보이고 숨기는 것과 큰글씨는 CSS가 이 값으로 정한다 (mode-script.ts)
+  document.documentElement.dataset.mode = mode;
   listeners.forEach((l) => l());
 }
 

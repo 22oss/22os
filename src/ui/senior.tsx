@@ -11,7 +11,7 @@ import { changeMode } from "./welcome-selector";
 
 const big = "text-[27px] leading-snug";
 
-/** 큰글씨 간편 모드: 예약 받는 중인지, 오늘 남은 예약, 손님에게 전화, 1시간 예약 잠그기 */
+/** 큰글씨 간편 모드: 예약 받는 중인지, 오늘 예약(남은 것), 손님에게 전화, 긴급 자리 잠금(1시간 앱 예약 막기) */
 export function SeniorView() {
   const { business, ops, now } = useOps();
   const dispatch = useDispatch();
@@ -30,15 +30,16 @@ export function SeniorView() {
   const seat = (v: Visit) => ops.slots.find((s) => s.id === (v.slotId ?? v.wantSlotId))?.name;
 
   return (
-    <div className={`fixed inset-0 z-10 flex flex-col bg-canvas ${big}`}>
+    <div className={`fixed inset-0 z-10 flex flex-col break-keep bg-canvas ${big}`}>
       <header className="border-b-2 border-line bg-surface px-4 py-3">
         <div className="mx-auto flex w-full max-w-3xl flex-wrap items-center gap-x-5 gap-y-3">
           <span className={`inline-flex items-center gap-2 rounded-full px-4 py-1 font-bold ${closed ? "bg-red-100 text-red-700" : "bg-green-100 text-green-800"}`}>
             <span aria-hidden className={`size-4 rounded-full ${closed ? "bg-red-600" : "bg-green-600"}`} />
             {closed ? (until ? `${spokenTime(until)}까지 예약 잠김` : "오늘 예약 잠김") : "지금 예약 받는 중"}
           </span>
+          {/* 시안 문구. 수는 아래에 보이는 예약 카드 수와 같다 */}
           <span>
-            오늘 남은 예약 <strong>{list.length}팀</strong>
+            오늘 예약 <strong>{list.length}건</strong>
           </span>
           <button type="button" className="ml-auto min-h-16 rounded-2xl border-2 border-line px-5 font-bold hover:bg-canvas" onClick={() => changeMode("senior")}>
             모드 바꾸기
@@ -91,8 +92,7 @@ export function SeniorView() {
                 if (dispatch({ type: "pause_booking" }, `${PAUSE_MIN / 60}시간 동안 앱 예약을 막았습니다.`)) setUndo(true);
               }}
             >
-              <span>지금 손님이 꽉 찼어요</span>
-              <span>1시간 예약 잠그기</span>
+              긴급 자리 잠금
             </button>
           )}
         </div>
@@ -104,7 +104,7 @@ export function SeniorView() {
             <p id="undo-title" className="text-[32px] font-extrabold">
               예약을 막았습니다!
             </p>
-            <p>실수하셨으면 [다시 열기]를 누르세요.</p>
+            <p>{PAUSE_MIN / 60}시간 뒤에 저절로 다시 열립니다. 실수하셨으면 [다시 열기]를 누르세요.</p>
             <button
               type="button"
               autoFocus
