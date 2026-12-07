@@ -45,6 +45,35 @@ export const BANNER_QUERY = "banners?select=business_id,title,text&order=sort";
 
 type Entry = { business: Business; ops: Ops; reviews: Review[] };
 
+/** 가게의 예약 문구 칸 (자리·메뉴 단계 이름, 일정 단계 안내문, 예약 전 약속) */
+export type TextColumns = Pick<BusinessRow, "slot_label" | "menu_label" | "schedule_notice" | "agree_items">;
+
+/** 예약 문구 칸을 화면이 쓰는 모양으로 바꾼다 */
+export function toTexts(row: TextColumns): Pick<Business, "labels" | "notice" | "agree"> {
+  return {
+    // 빈 이름은 넣지 않는다. undefined로 넣으면 업종의 이름을 덮어쓴다.
+    labels: { ...(row.slot_label && { slot: row.slot_label }), ...(row.menu_label && { menu: row.menu_label }) },
+    notice: row.schedule_notice || undefined,
+    agree: row.agree_items?.length ? row.agree_items : undefined,
+  };
+}
+
+/**
+ * 사장님이 고친 예약 문구를 다듬어 DB의 칸으로 바꾼다. 틀리면 이유를 돌려준다.
+ * 빈 칸은 null이 되어 업종의 기본 문구가 나오고, 비워 둔 약속 줄은 빠진다. 길이 제한은 DB의 제약과 같다.
+ */
+export function cleanTexts(input: { slot: string; menu: string; notice: string; agree: string[] }): TextColumns | string {
+  const [slot, menu, notice] = [input.slot, input.menu, input.notice].map((x) => x.trim());
+  const agree = input.agree.map((x) => x.trim()).filter(Boolean);
+  if (slot.length > 20 || menu.length > 20) return "단계 이름은 20자까지 쓸 수 있습니다.";
+  if (notice.length > 200) return "안내문은 200자까지 쓸 수 있습니다.";
+  if (agree.length > 3) return "약속은 3개까지 받을 수 있습니다.";
+  if (agree.some((x) => x.length > 80)) return "약속 하나는 80자까지 쓸 수 있습니다.";
+  // 손님 화면은 약속 문구로 체크를 구분한다
+  if (new Set(agree).size < agree.length) return "같은 약속이 두 번 들어 있습니다.";
+  return { slot_label: slot || null, menu_label: menu || null, schedule_notice: notice || null, agree_items: agree };
+}
+
 /**
  * shortcut: 자리의 지금 상태, 방문, 요청은 아직 DB에 없어서 id가 같은 예시 가게의 것을 얹는다. 예약을 DB에 저장하면 이 인자를 없앤다.
  */
@@ -61,10 +90,7 @@ export function toEntries(rows: BusinessRow[], demo: { business: Business; ops: 
         tags: row.tags,
         hours: { open: row.open_hour, close: row.close_hour },
         image: row.image ? { src: row.image, credit: row.image_credit ?? undefined } : undefined,
-        // 빈 이름은 넣지 않는다. undefined로 넣으면 업종의 이름을 덮어쓴다.
-        labels: { ...(row.slot_label && { slot: row.slot_label }), ...(row.menu_label && { menu: row.menu_label }) },
-        notice: row.schedule_notice || undefined,
-        agree: row.agree_items?.length ? row.agree_items : undefined,
+        ...toTexts(row),
         menu: row.menu_items.map((m) => ({ id: m.id, name: m.name, price: m.price, note: m.note ?? undefined, except: m.except_slots, popular: m.popular || undefined, sold: m.sold || undefined, photo: m.photo ?? undefined })),
       },
       ops: {

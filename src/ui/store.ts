@@ -5,7 +5,7 @@
 // 리뷰(로그인한 손님이 쓴 것)는 DB에 저장한다. 그 밖의 것(자리 상태, 방문, 요청)과 화면에서 바꾼 나머지는
 // 아직 브라우저 메모리에만 있어서 새로고침하면 사라진다.
 import { createContext, useCallback, useContext, useSyncExternalStore } from "react";
-import { BANNER_QUERY, BUSINESS_QUERY, toBanners, toEntries, toReview, type ReviewRow } from "@/domain/catalog";
+import { BANNER_QUERY, BUSINESS_QUERY, cleanTexts, toBanners, toEntries, toReview, toTexts, type ReviewRow } from "@/domain/catalog";
 import * as bannerRules from "@/domain/banner";
 import type { BannerDraft, TopBanner } from "@/domain/banner";
 import * as rules from "@/domain/business";
@@ -331,6 +331,27 @@ export async function removeMenuItem(businessId: string, itemId: string) {
   }
   patchBusiness(businessId, (b) => ({ ...b, menu: b.menu.filter((m) => m.id !== itemId) }));
   set({ notice: notify("내렸습니다.", false) });
+}
+
+/** 사업주가 손님 예약 화면의 단계 이름, 안내문, 예약 전 약속을 바꾼다 (관리자 화면). 빈 칸은 업종의 기본 문구로 돌아간다. */
+export async function saveTexts(businessId: string, input: { slot: string; menu: string; notice: string; agree: string[] }): Promise<boolean> {
+  const row = cleanTexts(input);
+  if (typeof row === "string") {
+    set({ notice: notify(row, true) });
+    return false;
+  }
+  const client = saver(businessId);
+  if (client) {
+    // 권한이 없으면 오류 없이 0줄이 바뀌므로 바뀐 줄을 돌려받아 확인한다
+    const saved = await client.from("businesses").update(row).eq("id", businessId).select("id");
+    if (saved.error || !saved.data?.length) {
+      saveFailed();
+      return false;
+    }
+  }
+  patchBusiness(businessId, (b) => ({ ...b, ...toTexts(row) }));
+  set({ notice: notify("예약 안내를 저장했습니다.", false) });
+  return true;
 }
 
 /** 메뉴 한 줄의 칸을 DB에 저장한다. 예시 로그인이면 저장하지 않고 성공으로 본다. */

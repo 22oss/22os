@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { toEntries, type BusinessRow } from "./catalog.ts";
+import { cleanTexts, toEntries, toTexts, type BusinessRow, type TextColumns } from "./catalog.ts";
 import { sampleOps } from "./sample.ts";
 
 const row = (id: string): BusinessRow => ({
@@ -67,4 +67,16 @@ test("id가 같은 예시 가게의 자리 상태와 방문을 얹는다", () =>
   assert.equal(entry.ops.slots[1].status, "available");
   assert.equal(entry.ops.slots[1].note, "창가");
   assert.equal(entry.ops.visits, demo.visits);
+});
+
+test("사장님이 고친 예약 문구를 다듬고, 너무 길거나 겹치면 이유를 돌려준다", () => {
+  const ok = { slot: " 교감존 ", menu: "", notice: "  ", agree: ["손 소독", " ", "안전한 교감 "] };
+  // 빈 칸은 null(업종 기본 문구), 빈 약속 줄은 빠진다
+  assert.deepEqual(cleanTexts(ok), { slot_label: "교감존", menu_label: null, schedule_notice: null, agree_items: ["손 소독", "안전한 교감"] });
+  assert.deepEqual(toTexts(cleanTexts(ok) as TextColumns), { labels: { slot: "교감존" }, notice: undefined, agree: ["손 소독", "안전한 교감"] });
+  assert.equal(typeof cleanTexts({ ...ok, slot: "가".repeat(21) }), "string");
+  assert.equal(typeof cleanTexts({ ...ok, notice: "가".repeat(201) }), "string");
+  assert.equal(typeof cleanTexts({ ...ok, agree: ["a", "b", "c", "d"] }), "string");
+  assert.equal(typeof cleanTexts({ ...ok, agree: ["가".repeat(81)] }), "string");
+  assert.equal(typeof cleanTexts({ ...ok, agree: ["손 소독", "손 소독 "] }), "string");
 });
