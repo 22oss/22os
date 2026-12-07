@@ -210,7 +210,7 @@ export function isDelayed(r: Request, now: number): boolean {
   return false;
 }
 
-/** "지금 꽉 찼어요"를 한 번 누르면 앱 예약을 막는 시간(분) */
+/** 큰글씨 화면의 "긴급 자리 잠금"을 한 번 누르면 앱 예약을 막는 시간(분) */
 export const PAUSE_MIN = 60;
 
 /** 그 시각이 속한 날의 앱 예약을 통째로 막아 두었는가 */

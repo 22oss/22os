@@ -54,6 +54,27 @@
   color: #56cc9a;
 }
 
+/* 사이트 전체의 첫 화면 분기(src/ui/welcome-selector.tsx). 고른 모드는 페이지를 그리기 전에 <html data-mode>에 적힌다(src/ui/mode-script.ts).
+   아직 고르지 않은 기기(unset)에는 선택 화면만 보이고, 고른 뒤에는 선택 화면을 숨긴다. .site는 평소에 상자를 만들지 않는다. */
+.site {
+  display: contents;
+}
+.welcome {
+  display: none;
+}
+:root[data-mode="unset"] .site {
+  display: none;
+}
+:root[data-mode="unset"] .welcome {
+  display: block;
+}
+
+/* 큰글씨 간편 모드: rem으로 잡은 글씨와 간격이 모두 1.25배가 된다. 화면 폭 기준(tablet, desktop)은 그대로다.
+   업체 관리 화면은 따로 큰글씨 화면(SeniorView)으로 바뀐다. */
+:root[data-mode="senior"] {
+  font-size: 125%;
+}
+
 body {
   background: var(--color-surface);
   color: var(--color-ink);
