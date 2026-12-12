@@ -9,7 +9,6 @@ import { Logo } from "./logo";
 import { WELCOME_ON } from "./mode-script";
 
 const card = "flex min-h-[120px] w-full items-center gap-4 rounded-2xl border-2 border-line bg-surface p-5 text-left hover:border-brand focus-visible:border-brand focus-visible:outline-none";
-const radio = "ml-auto size-7 shrink-0 rounded-full border-2 border-line";
 
 /**
  * 처음 들어왔을 때 어떤 화면으로 볼지 고른다. 누르면 isSeniorMode를 저장하고 바로 들어간다.
@@ -18,35 +17,41 @@ const radio = "ml-auto size-7 shrink-0 rounded-full border-2 border-line";
 export function WelcomeSelector() {
   return (
     <div role="dialog" aria-modal="true" aria-labelledby="welcome-title" className="welcome fixed inset-0 z-40 overflow-y-auto bg-canvas">
-      <div className="mx-auto flex min-h-full w-full max-w-2xl flex-col justify-center gap-5 px-5 py-10">
-        <Logo className="h-14 self-center" />
-        <div className="flex flex-col gap-2 text-center">
-          <h1 id="welcome-title" className="text-[28px] font-extrabold leading-snug">
-            반갑습니다!
-          </h1>
-          <p className="text-lg text-muted">사용하기 편한 화면을 선택해 주세요</p>
+      <div className="flex min-h-full flex-col">
+        {/* 로고는 본문과 떼어 머리글 왼쪽에 둔다. 높이만 정하고 너비는 비율대로 따라간다 */}
+        <header className="px-5 py-4 tablet:px-8">
+          <Logo className="h-10" />
+        </header>
+        <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-8 break-keep px-5 pb-12">
+          <div className="flex flex-col gap-2 text-center">
+            <h1 id="welcome-title" className="text-[28px] font-extrabold leading-snug">
+              반갑습니다!
+            </h1>
+            <p className="text-lg text-muted">사용하기 편한 화면을 선택해 주세요</p>
+          </div>
+          {/* 넓은 화면(768px 이상)에서는 나란히, 좁은 화면에서는 세로로 쌓아 잘못 누르지 않게 한다 */}
+          <div className="grid gap-4 min-[48rem]:grid-cols-2">
+            <button type="button" className={card} onClick={() => setAdminMode("normal")}>
+              <Icon name="grid" className="size-10 shrink-0 text-muted" />
+              <span className="flex flex-col gap-1">
+                <span className="text-[22px] font-bold">일반 상세 모드</span>
+                <span className="text-base text-muted">예약과 관리 기능을 자세히 확인해요</span>
+              </span>
+            </button>
+            <button type="button" className={card} onClick={() => setAdminMode("senior")}>
+              <Icon name="search" className="size-12 shrink-0 text-brand" />
+              <span className="flex flex-col gap-1">
+                <span className="text-[27px] font-bold">큰글씨 간편 모드</span>
+                <span className="text-lg text-muted">큰 글씨와 큼직한 버튼으로 바쁠 때도 빠르게 확인해요</span>
+              </span>
+            </button>
+          </div>
+          <p className="text-center text-sm text-muted">
+            선택한 모드는 다음 방문에도 기억됩니다.
+            <br />
+            화면 위쪽 [모드 바꾸기]로 언제든 바꿀 수 있어요.
+          </p>
         </div>
-        <button type="button" className={card} onClick={() => setAdminMode("normal")}>
-          <Icon name="grid" className="size-10 shrink-0 text-muted" />
-          <span className="flex flex-col gap-1 break-keep">
-            <span className="text-[22px] font-bold">일반 상세 모드</span>
-            <span className="text-base text-muted">예약과 관리 기능을 자세히 확인해요</span>
-          </span>
-          <span aria-hidden className={radio} />
-        </button>
-        <button type="button" className={card} onClick={() => setAdminMode("senior")}>
-          <Icon name="search" className="size-12 shrink-0 text-brand" />
-          <span className="flex flex-col gap-1 break-keep">
-            <span className="text-[27px] font-bold">큰글씨 간편 모드</span>
-            <span className="text-lg text-muted">큰 글씨와 쉬운 버튼으로 빠르게 확인해요</span>
-          </span>
-          <span aria-hidden className={radio} />
-        </button>
-        <p className="text-center text-sm text-muted">
-          선택한 모드는 다음 방문에도 기억됩니다.
-          <br />
-          화면 위쪽 [모드 바꾸기]로 언제든 바꿀 수 있어요.
-        </p>
       </div>
     </div>
   );
