@@ -147,7 +147,7 @@ export function samplePlatform(now: number): SampleEntry[] {
   });
   const entries: SampleEntry[] = [
     {
-      business: { id: "parrot", name: "앵무새 카페", kind: "cafe", area: "연남", intro: "앵무새와 함께 쉬어 가는 카페. 먹이 주기 체험은 예약할 때 골라 두세요", tags: ["카페", "앵무새", "체험"], hours: { open: 11, close: 20 }, image: { src: "/images/parrot-cafe.jpg", credit: "www.magnific.com" }, labels: { slot: "교감존·좌석", menu: "입장권·먹이" }, notice: "줄이 그어진 시간은 앵무새 아이들 낮잠(케어) 시간이거나 정원이 마감됐습니다. 강한 향수·핸드크림은 자제해 주세요.", agree: ["강한 향수·핸드크림 자제 및 입실 전 손 소독 약속", "아이들을 손으로 꽉 잡지 않고 사장님 안내에 따라 안전하게 교감", "초등학생 이하 아동 동반 시 보호자 상시 옆에서 케어 약속"], menu: [{ id: "m1", name: "아메리카노", price: 4500 }, { id: "m2", name: "카페라테", price: 5000 }, { id: "m3", name: "당근 케이크", price: 6500 }, { id: "m4", name: "앵무새 먹이 주기 체험", price: 3000, note: "해바라기씨 한 컵" }] },
+      business: { id: "parrot", name: "앵무새 카페", kind: "cafe", area: "연남", intro: "앵무새와 함께 쉬어 가는 카페. 먹이 주기 체험은 예약할 때 골라 두세요", tags: ["새장 옆 자리", "체험 미리 선택"], hours: { open: 11, close: 20 }, labels: { slot: "교감존·좌석", menu: "입장권·먹이" }, notice: "줄이 그어진 시간은 앵무새 아이들 낮잠(케어) 시간이거나 정원이 마감됐습니다. 강한 향수·핸드크림은 자제해 주세요.", agree: ["강한 향수·핸드크림 자제 및 입실 전 손 소독 약속", "아이들을 손으로 꽉 잡지 않고 사장님 안내에 따라 안전하게 교감", "초등학생 이하 아동 동반 시 보호자 상시 옆에서 케어 약속"], menu: [{ id: "m1", name: "아메리카노", price: 4500 }, { id: "m2", name: "카페라테", price: 5000 }, { id: "m3", name: "당근 케이크", price: 6500 }, { id: "m4", name: "앵무새 먹이 주기 체험", price: 3000, note: "해바라기씨 한 컵" }] },
       ops: quickOps([["창가 1", 2], ["창가 2", 2], ["큰 테이블", 4], ["새장 옆", 4, "앵무새가 가까이 옵니다"]]),
       reviews: [
         rv("서준", 5, "예약해 둔 새장 옆 자리에 앉았더니 앵무새가 어깨에 올라왔어요.", 1),
@@ -156,7 +156,7 @@ export function samplePlatform(now: number): SampleEntry[] {
       ],
     },
     {
-      business: { id: "22bunsik", name: "22분식당 성수점", kind: "restaurant", area: "성수", intro: "닭갈비와 볶음밥이 22분 안에 나오는 한 상", tags: ["한식", "닭갈비", "단체석"], hours: { open: 11, close: 21 }, menu: [{ id: "m1", name: "닭갈비", price: 13000, note: "1인분" }, { id: "m2", name: "볶음밥", price: 3000 }, { id: "m3", name: "막국수", price: 9000 }, { id: "m4", name: "계란찜", price: 4000 }] },
+      business: { id: "22bunsik", name: "22분식당 성수점", kind: "restaurant", area: "성수", intro: "닭갈비와 볶음밥이 22분 안에 나오는 한 상", tags: ["단체석", "메뉴 미리 주문"], hours: { open: 11, close: 21 }, menu: [{ id: "m1", name: "닭갈비", price: 13000, note: "1인분" }, { id: "m2", name: "볶음밥", price: 3000 }, { id: "m3", name: "막국수", price: 9000 }, { id: "m4", name: "계란찜", price: 4000 }] },
       ops: sampleOps(now),
       reviews: [
         rv("민희", 5, "예약한 시간에 가니 창가 자리가 준비돼 있었어요. 볶음밥까지 꼭 드세요.", 1),
@@ -165,7 +165,7 @@ export function samplePlatform(now: number): SampleEntry[] {
       ],
     },
     {
-      business: { id: "atelier22", name: "아뜰리에 22", kind: "beauty", area: "망원", intro: "두피 상태부터 보는 헤어·네일 살롱", tags: ["헤어", "네일", "두피 클리닉"], hours: { open: 10, close: 20 }, menu: [{ id: "m1", name: "컷", price: 25000, except: ["c2", "c3"] }, { id: "m2", name: "두피 클리닉", price: 40000, note: "저자극 앰플", except: ["c3", "c4"] }, { id: "m3", name: "젤네일", price: 50000, except: ["c1", "c2", "c4"] }] },
+      business: { id: "atelier22", name: "아뜰리에 22", kind: "beauty", area: "망원", intro: "두피 상태부터 보는 헤어·네일 살롱", tags: ["두피 상담", "헤어·네일 함께"], hours: { open: 10, close: 20 }, menu: [{ id: "m1", name: "컷", price: 25000, except: ["c2", "c3"] }, { id: "m2", name: "두피 클리닉", price: 40000, note: "저자극 앰플", except: ["c3", "c4"] }, { id: "m3", name: "젤네일", price: 50000, except: ["c1", "c2", "c4"] }] },
       ops: salonOps(now),
       reviews: [
         rv("소희", 5, "두피가 예민한 편인데 저자극 제품으로 바꿔 주셨어요.", 2),
@@ -173,7 +173,7 @@ export function samplePlatform(now: number): SampleEntry[] {
       ],
     },
     {
-      business: { id: "ongi", name: "온기식탁 연남점", kind: "restaurant", area: "연남", intro: "혼자 와도 편한 집밥 한 상", tags: ["한식", "혼밥", "점심"], hours: { open: 11, close: 21 }, menu: [{ id: "m1", name: "집밥 한 상", price: 11000, note: "반찬이 매일 바뀝니다" }, { id: "m2", name: "제육볶음 정식", price: 12000 }, { id: "m3", name: "된장찌개 정식", price: 10000 }] },
+      business: { id: "ongi", name: "온기식탁 연남점", kind: "restaurant", area: "연남", intro: "혼자 와도 편한 집밥 한 상", tags: ["1인 바 좌석", "점심 예약"], hours: { open: 11, close: 21 }, menu: [{ id: "m1", name: "집밥 한 상", price: 11000, note: "반찬이 매일 바뀝니다" }, { id: "m2", name: "제육볶음 정식", price: 12000 }, { id: "m3", name: "된장찌개 정식", price: 10000 }] },
       ops: quickOps([["바 1", 1], ["바 2", 1], ["2인 1", 2], ["2인 2", 2], ["4인 1", 4]]),
       reviews: [
         rv("하늘", 5, "혼자 가도 눈치 보이지 않는 자리 배치가 좋아요.", 4),
@@ -182,7 +182,7 @@ export function samplePlatform(now: number): SampleEntry[] {
       ],
     },
     {
-      business: { id: "hwaro", name: "화로 이이 합정점", kind: "restaurant", area: "합정", intro: "숯불에 굽는 돼지갈비, 여럿이 앉는 큰 테이블", tags: ["고기", "회식", "주차"], hours: { open: 16, close: 23 }, menu: [{ id: "m1", name: "돼지갈비", price: 17000, note: "1인분" }, { id: "m2", name: "된장찌개", price: 3000 }, { id: "m3", name: "냉면", price: 8000 }] },
+      business: { id: "hwaro", name: "화로 이이 합정점", kind: "restaurant", area: "합정", intro: "숯불에 굽는 돼지갈비, 여럿이 앉는 큰 테이블", tags: ["단체석", "주차"], hours: { open: 16, close: 23 }, menu: [{ id: "m1", name: "돼지갈비", price: 17000, note: "1인분" }, { id: "m2", name: "된장찌개", price: 3000 }, { id: "m3", name: "냉면", price: 8000 }] },
       ops: quickOps([["1번", 4], ["2번", 4], ["3번", 6], ["4번", 8]]),
       reviews: [
         rv("태민", 5, "여덟 명 자리를 한 테이블로 잡아 주셔서 회식하기 편했습니다.", 2),
@@ -190,7 +190,7 @@ export function samplePlatform(now: number): SampleEntry[] {
       ],
     },
     {
-      business: { id: "gyeol", name: "헤어살롱 결", kind: "beauty", area: "성수", intro: "상담을 길게 하는 컷과 펌", tags: ["헤어", "펌", "염색"], hours: { open: 10, close: 20 }, menu: [{ id: "m1", name: "컷", price: 30000 }, { id: "m2", name: "펌", price: 120000, except: ["s2", "s3"] }, { id: "m3", name: "염색", price: 90000, except: ["s3"] }] },
+      business: { id: "gyeol", name: "헤어살롱 결", kind: "beauty", area: "성수", intro: "상담을 길게 하는 컷과 펌", tags: ["긴 상담"], hours: { open: 10, close: 20 }, menu: [{ id: "m1", name: "컷", price: 30000 }, { id: "m2", name: "펌", price: 120000, except: ["s2", "s3"] }, { id: "m3", name: "염색", price: 90000, except: ["s3"] }] },
       ops: quickOps([["유나 원장", 1, "컷, 펌, 염색"], ["도현 실장", 1, "컷, 염색"], ["소윤 디자이너", 1, "컷"]]),
       reviews: [
         rv("예린", 5, "원하는 길이를 사진 없이도 정확히 맞춰 주셨어요.", 5),
@@ -199,12 +199,12 @@ export function samplePlatform(now: number): SampleEntry[] {
       ],
     },
     {
-      business: { id: "maeul", name: "마을공인중개사", kind: "realestate", area: "마포", intro: "전월세 상담과 임장 동행을 예약으로", tags: ["전세", "월세", "임장"], hours: { open: 10, close: 18 }, menu: [{ id: "m1", name: "전월세 상담", price: 0 }, { id: "m2", name: "임장 동행", price: 0, note: "매물 세 곳까지", except: ["s1"] }] },
+      business: { id: "maeul", name: "마을공인중개사", kind: "realestate", area: "마포", intro: "전월세 상담과 임장 동행을 예약으로", tags: ["임장 동행", "전월세 상담"], hours: { open: 10, close: 18 }, menu: [{ id: "m1", name: "전월세 상담", price: 0 }, { id: "m2", name: "임장 동행", price: 0, note: "매물 세 곳까지", except: ["s1"] }] },
       ops: quickOps([["김 소장", 1, "전월세"], ["이 실장", 1, "매매, 임장 동행"]]),
       reviews: [rv("현우", 4, "보고 싶은 조건을 미리 적어 가니 매물 세 곳을 바로 볼 수 있었습니다.", 7)],
     },
     {
-      business: { id: "playzone", name: "플레이존 PC 홍대점", kind: "pcbang", area: "홍대", intro: "개인석, 커플석, 다섯 명 팀룸을 미리 잡아 두는 PC방", tags: ["팀룸", "커플석", "먹거리"], hours: { open: 9, close: 23 }, menu: [{ id: "m1", name: "3시간 이용", price: 4500 }, { id: "m2", name: "라면", price: 4000 }, { id: "m3", name: "볶음밥", price: 6500 }] },
+      business: { id: "playzone", name: "플레이존 PC 홍대점", kind: "pcbang", area: "홍대", intro: "개인석, 커플석, 다섯 명 팀룸을 미리 잡아 두는 PC방", tags: ["팀룸", "커플석"], hours: { open: 9, close: 23 }, menu: [{ id: "m1", name: "3시간 이용", price: 4500 }, { id: "m2", name: "라면", price: 4000 }, { id: "m3", name: "볶음밥", price: 6500 }] },
       ops: pcOps(now),
       reviews: [
         rv("시우", 4, "다섯 명이 나란히 앉으려면 팀룸 예약이 편해요.", 3),
@@ -212,7 +212,7 @@ export function samplePlatform(now: number): SampleEntry[] {
       ],
     },
     {
-      business: { id: "workroom", name: "워크룸 22", kind: "coworking", area: "성수", intro: "시간 단위로 빌리는 좌석과 미팅룸", tags: ["미팅룸", "1일권", "조용함"], hours: { open: 9, close: 21 }, menu: [{ id: "m1", name: "좌석 1일권", price: 15000 }, { id: "m2", name: "미팅룸 A 1시간", price: 20000, note: "네 명" }, { id: "m3", name: "미팅룸 B 1시간", price: 35000, note: "여덟 명" }] },
+      business: { id: "workroom", name: "워크룸 22", kind: "coworking", area: "성수", intro: "시간 단위로 빌리는 좌석과 미팅룸", tags: ["미팅룸", "조용함"], hours: { open: 9, close: 21 }, menu: [{ id: "m1", name: "좌석 1일권", price: 15000 }, { id: "m2", name: "미팅룸 A 1시간", price: 20000, note: "네 명" }, { id: "m3", name: "미팅룸 B 1시간", price: 35000, note: "여덟 명" }] },
       ops: quickOps([["창가석 1", 1], ["창가석 2", 1], ["미팅룸 A", 4], ["미팅룸 B", 8]]),
       reviews: [
         rv("지호", 5, "미팅룸에 HDMI 케이블과 화이트보드가 다 있어요.", 1),
@@ -287,10 +287,10 @@ export const sampleTopBanners: TopBanner[] = [
 
 /** 첫 화면에 거는 예시 배너 */
 export const sampleBanners: Banner[] = [
-  { businessId: "parrot", title: "앵무새와 함께 쉬어 가세요", text: "새장 옆 자리와 먹이 주기 체험을 예약으로" },
-  { businessId: "hwaro", title: "연말 모임, 자리부터 잡아 두세요", text: "여덟 명까지 한 테이블로 예약" },
-  { businessId: "atelier22", title: "처음 오시면 두피 진단부터", text: "예약할 때 고민을 적어 주세요" },
-  { businessId: "workroom", title: "회의가 잡혔다면 미팅룸 먼저", text: "네 명 방과 여덟 명 방" },
+  { businessId: "parrot", title: "앵무새와 쉬어 가세요", text: "새장 옆 자리와 먹이 체험을 미리" },
+  { businessId: "hwaro", title: "연말 모임은 자리부터", text: "여덟 명까지 한 테이블" },
+  { businessId: "atelier22", title: "처음이면 두피 진단부터", text: "고민을 미리 적어 두세요" },
+  { businessId: "workroom", title: "회의 전에 미팅룸부터", text: "네 명 방, 여덟 명 방" },
 ];
 
 /** 새로 추가한 업체의 빈 상태 */

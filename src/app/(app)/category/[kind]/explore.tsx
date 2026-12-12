@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { bookingTimes, KINDS, ratingOf, type Business, type BusinessKind } from "@/domain/business";
+import { bookingTimes, KINDS, ratingOf, type BusinessKind } from "@/domain/business";
 import { openSlots } from "@/domain/ops";
 import { Icon } from "@/ui/icons";
 import { CardGrid, Loading, picksSeat } from "@/ui/shop";
@@ -12,8 +12,9 @@ const chip = "inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full bo
 const chipOn = "border-brand bg-brand text-white";
 const chipOff = "border-line bg-surface text-ink";
 
-function matches(b: Business, query: string) {
-  const hay = [b.name, b.area, b.intro, KINDS[b.kind].name, ...b.tags].join(" ").toLowerCase();
+/** 검색어의 낱말이 모두 가게 이름, 지역, 소개, 업종, 태그, 자리·담당자 이름 어딘가에 있는가 ("성수 창가") */
+function matches({ business: b, ops }: Entry, query: string) {
+  const hay = [b.name, b.area, b.intro, KINDS[b.kind].name, ...b.tags, ...ops.slots.filter((s) => !s.hidden).map((s) => s.name)].join(" ").toLowerCase();
   return query
     .toLowerCase()
     .split(/\s+/)
@@ -26,14 +27,15 @@ const openToday = (e: Entry, now: number) =>
   bookingTimes(e.business.hours, now, now).some((t) => openSlots(e.ops, t, 2, KINDS[e.business.kind].turnMin, now) > 0);
 
 /** 카테고리를 고르고, 검색어와 조건으로 좁혀 가며 가게를 찾는다 */
-export function Explore({ kind: raw, initialQuery }: { kind: string; initialQuery: string }) {
+export function Explore({ kind: raw, initialQuery, initialNeeds = [] }: { kind: string; initialQuery: string; initialNeeds?: string[] }) {
   const { entries, now, categories } = usePlatform();
   const [query, setQuery] = useState(initialQuery);
   const [sort, setSort] = useState<"rating" | "reviews">("rating");
   const [today, setToday] = useState(false);
-  const [seat, setSeat] = useState(false);
+  // 홈에서 "자리 지정"을 골라 왔으면 켜 둔다. 다른 조건(시간, 요청, 변경)은 지금 모든 가게가 맞춰 줘서 거르지 않는다.
+  const [seat, setSeat] = useState(initialNeeds.includes("seat"));
   const [area, setArea] = useState("");
-  // 업종이 여럿 묶인 카테고리(F&B의 음식점과 카페) 안에서 하나만 볼 때
+  // 업종이 여럿 묶인 카테고리(식당·카페의 음식점과 카페) 안에서 하나만 볼 때
   const [only, setOnly] = useState<BusinessKind | null>(null);
 
   // 주소의 카테고리 id로 찾는다. 예전 주소(/category/restaurant)는 그 업종이 든 카테고리로 잇는다.
@@ -51,7 +53,7 @@ export function Explore({ kind: raw, initialQuery }: { kind: string; initialQuer
         (!area || e.business.area === area) &&
         (!today || openToday(e, now)) &&
         (!seat || picksSeat(e)) &&
-        matches(e.business, query),
+        matches(e, query),
     )
     .sort((a, b) => {
       const [ra, rb] = [ratingOf(a.reviews), ratingOf(b.reviews)];
