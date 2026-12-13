@@ -63,7 +63,7 @@ export function StorePage({ id }: { id: string }) {
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 desktop:grid-cols-[minmax(0,1fr)_380px] desktop:items-start">
       <section className="flex flex-col gap-4">
         <div className="relative">
-          <Cover business={b} className="h-44 rounded-[2rem] tablet:h-56" />
+          <Cover entry={entry} className="h-44 rounded-[2rem] tablet:h-56" />
           <SaveButton business={b} className="absolute right-3 top-3" />
         </div>
         <div className="flex flex-col gap-2">

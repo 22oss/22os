@@ -87,11 +87,12 @@ export const KINDS: Record<BusinessKind, KindDef> = {
 export type Category = { id: string; name: string; kinds: BusinessKind[] };
 
 export const DEFAULT_CATEGORIES: Category[] = [
-  { id: "fnb", name: "F&B", kinds: ["restaurant", "cafe"] },
+  // 데모 순서: 식당·카페(기준) → 미용실·코워킹(칸 이름이 바뀌는 것) → 부동산·PC방·기타
+  { id: "fnb", name: "식당·카페", kinds: ["restaurant", "cafe"] },
   { id: "beauty", name: "미용실", kinds: ["beauty"] },
+  { id: "coworking", name: "코워킹", kinds: ["coworking"] },
   { id: "realestate", name: "부동산", kinds: ["realestate"] },
   { id: "pcbang", name: "PC방", kinds: ["pcbang"] },
-  { id: "coworking", name: "코워킹", kinds: ["coworking"] },
   { id: "other", name: "기타", kinds: ["other"] },
 ];
 

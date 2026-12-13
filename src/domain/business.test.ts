@@ -46,7 +46,7 @@ test("리뷰 정렬: 최신, 오래된 순, 별점 높은 순, 낮은 순. 별�
 
 test("카테고리: 업종 하나는 카테고리 하나에만 들고, 업종이 든 카테고리는 지우지 못한다", () => {
   const { addCategory, moveKind, removeCategory, renameCategory, DEFAULT_CATEGORIES, KINDS } = rules;
-  // 처음에는 모든 업종이 꼭 한 카테고리에 들어 있고, 음식점과 카페는 F&B로 묶여 있다
+  // 처음에는 모든 업종이 꼭 한 카테고리에 들어 있고, 음식점과 카페는 식당·카페로 묶여 있다
   const all = DEFAULT_CATEGORIES.flatMap((c) => c.kinds);
   assert.deepEqual([...all].sort(), Object.keys(KINDS).sort());
   assert.deepEqual(DEFAULT_CATEGORIES.find((c) => c.id === "fnb")!.kinds, ["restaurant", "cafe"]);
