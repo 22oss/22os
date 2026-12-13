@@ -19,7 +19,7 @@ export type Labels = {
 
 /**
  * turnMin: 예약 한 건이 자리를 차지한다고 보는 시간(분). 설정 화면이 생기면 업체별로 바꾼다.
- * moods: 손님이 예약하면서 고르는 기분. 있는 업종에서만 자리와 메뉴 사이에 묻고, 고른 것은 가게에 전해진다.
+ * moods: 손님이 예약하면서 고르는 기분. 있는 업종에서만 일정 바로 뒤(자리 앞)에 묻고, 고른 것은 가게에 전해진다.
  * booking: 손님이 예약하면서 고르는 대상.
  *   floor는 배치도에서 자리를 고르고(일정 → 자리 → 메뉴),
  *   person은 사람을 고른 뒤 받을 것을 고른다(디자이너 → 시술 → 일정, 담당 중개사 → 상담 → 일정). 이때 예약 단위(slot)는 사람이다.
@@ -76,7 +76,7 @@ export const KINDS: Record<BusinessKind, KindDef> = {
     name: "기타",
     turnMin: 60,
     booking: "floor",
-    labels: { slot: "자리", request: "요청", requestExample: "요청 내용", cautionExample: "주의할 점", menu: "메뉴", noteExample: "조용한 자리면 좋겠어요" },
+    labels: { slot: "자리·방식", request: "요청", requestExample: "요청 내용", cautionExample: "주의할 점", menu: "메뉴", noteExample: "조용한 자리면 좋겠어요" },
   },
 };
 
@@ -159,6 +159,10 @@ export type Business = {
   notice?: string;
   /** 예약하기 전에 손님이 모두 체크해야 하는 약속 (3개까지) */
   agree?: string[];
+  /** 가게가 지키는 현장 기준 한 줄. 예: 90분 동안 자리 유지 */
+  site?: string;
+  /** 손님이 예약할 때 골라 가게에 미리 전하는 요청 칩 (5개까지). 예: 조용히 진행 */
+  asks?: string[];
 };
 
 /**
