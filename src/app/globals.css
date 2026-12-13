@@ -69,12 +69,6 @@
   display: block;
 }
 
-/* 큰글씨 간편 모드: rem으로 잡은 글씨와 간격이 모두 1.25배가 된다. 화면 폭 기준(tablet, desktop)은 그대로다.
-   업체 관리 화면은 따로 큰글씨 화면(SeniorView)으로 바뀐다. */
-:root[data-mode="senior"] {
-  font-size: 125%;
-}
-
 body {
   background: var(--color-surface);
   color: var(--color-ink);

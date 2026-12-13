@@ -1,7 +1,7 @@
 "use client";
 
 // 사이트를 일반 상세 모드로 볼지 큰글씨 간편 모드로 볼지. 이 기기의 브라우저에만 저장한다.
-// 업체 관리 화면은 큰글씨면 SeniorView로 바뀌고, 나머지 화면은 글씨가 커진다(globals.css).
+// 큰글씨는 화면 전체를 키우지 않는다. 업체 관리 화면만 항목 수를 줄인 큰글씨 화면(SeniorView)으로 바뀐다.
 import { useSyncExternalStore } from "react";
 import { MODE_KEY as KEY, OLD_MODE_KEY as OLD_KEY } from "./mode-script.ts";
 
