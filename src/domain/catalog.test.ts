@@ -19,6 +19,8 @@ const row = (id: string): BusinessRow => ({
   menu_label: null,
   schedule_notice: id === "new" ? "낮잠 시간에는 예약을 받지 않습니다." : null,
   agree_items: id === "new" ? ["입실 전 손 소독"] : [],
+  site_rule: id === "new" ? "90분 동안 자리 유지" : null,
+  ask_chips: id === "new" ? ["안쪽 자리", "조용히 식사"] : [],
   slots: [
     { id: "s1", name: "A-1", capacity: 2, note: null, layout: { x: 0, y: 0, w: 10, h: 10 } },
     { id: "s9", name: "새 자리", capacity: 4, note: "창가", layout: { x: 20, y: 0, w: 10, h: 10 } },
@@ -45,6 +47,8 @@ test("DB에서 읽은 가게를 화면이 쓰는 모양으로 바꾼다", () => 
   assert.deepEqual(entry.business.labels, { slot: "교감존·좌석" });
   assert.equal(entry.business.notice, "낮잠 시간에는 예약을 받지 않습니다.");
   assert.deepEqual(entry.business.agree, ["입실 전 손 소독"]);
+  assert.equal(entry.business.site, "90분 동안 자리 유지");
+  assert.deepEqual(entry.business.asks, ["안쪽 자리", "조용히 식사"]);
   assert.equal(entry.reviews[0].createdAt, Date.UTC(2026, 10, 28));
   // 예시 리뷰는 쓴 계정과 사진이 없고, 계정으로 쓴 리뷰는 둘 다 남는다
   assert.equal(entry.reviews[0].userId, undefined);
@@ -63,6 +67,9 @@ test("id가 같은 예시 가게의 자리 상태와 방문을 얹는다", () =>
   assert.deepEqual(entry.business.labels, {});
   assert.equal(entry.business.notice, undefined);
   assert.equal(entry.business.agree, undefined);
+  // 현장 기준과 요청 칩이 비어 있으면 넣지 않는다
+  assert.equal(entry.business.site, undefined);
+  assert.equal(entry.business.asks, undefined);
   assert.equal(entry.ops.slots[0].status, "occupied");
   assert.equal(entry.ops.slots[1].status, "available");
   assert.equal(entry.ops.slots[1].note, "창가");

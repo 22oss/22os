@@ -1,16 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import { ASK_TEXT_MAX, askNote, NO_ASKS, parseAsks, reuseAsks, type Asks } from "@/domain/asks";
 import { bookingTimes, canDo, dayStart, findMenu, KINDS, whoCan } from "@/domain/business";
 import { bookingClosed, openSlotIds, openSlots, orderText, type Ops } from "@/domain/ops";
 import { Bubble } from "@/ui/bubble";
 import * as cls from "@/ui/classes";
 import { FloorPlan } from "@/ui/floor-plan";
-import { hhmm, monthDay, weekday, won } from "@/ui/format";
-import { menuRanks } from "@/domain/summary";
+import { hhmm, josa, monthDay, weekday, won } from "@/ui/format";
 import { Thumb } from "@/ui/photo";
-import { MenuSearch, PopularBadge } from "@/ui/shop";
+import { MenuSearch } from "@/ui/shop";
 import { book, usePlatform, type Entry } from "@/ui/store";
 
 const DAY = 24 * 3_600_000;
@@ -18,11 +18,25 @@ const pick = "min-h-11 rounded-xl border text-sm font-semibold tabular-nums";
 const pickOn = "border-brand bg-brand text-white";
 const pickOff = "border-line bg-surface";
 
+/** 왼쪽 선택 조건판의 한 줄. 아직 안 골랐으면 value가 null이다. */
+export type BoardRow = { label: string; value: string | null };
+
+// 예약을 마친 사전 요청. 다른 가게에서 "이전 조건 불러오기"로 다시 쓴다. 로그인 없이 이 브라우저에만 남는다.
+const ASKS_KEY = "22os-last-asks";
+function readLastAsks(): Asks | null {
+  try {
+    return parseAsks(localStorage.getItem(ASKS_KEY));
+  } catch {
+    return null; // 저장소를 막아 둔 브라우저
+  }
+}
+
 /**
  * 예약을 단계별 탭으로 나눠 받는다. 한 번에 한 단계만 보인다.
- * 자리를 고르는 업종은 일정 → 자리 → 메뉴 → 예약자, 사람을 고르는 업종(미용실 등)은 디자이너 → 시술 → 일정 → 예약자.
+ * 자리를 고르는 업종은 일정 → (기분) → 자리 → 메뉴 → 예약자, 사람을 고르는 업종(미용실 등)은 디자이너 → 시술 → 일정 → 예약자.
+ * 고른 값은 onBoard로 가게 페이지 왼쪽의 선택 조건판에 넘긴다.
  */
-export function Booking({ entry, className = "" }: { entry: Entry; className?: string }) {
+export function Booking({ entry, className = "", onBoard }: { entry: Entry; className?: string; onBoard?: (rows: BoardRow[]) => void }) {
   const { now } = usePlatform();
   const b = entry.business;
   const [day, setDay] = useState(0); // 오늘부터 며칠 뒤
@@ -37,6 +51,11 @@ export function Booking({ entry, className = "" }: { entry: Entry; className?: s
   const [q, setQ] = useState("");
   const [mood, setMood] = useState<string | null>(null);
   const [agreed, setAgreed] = useState<string[]>([]);
+  const [asks, setAsks] = useState<Asks>(NO_ASKS);
+  // Booking은 가게 목록을 불러온 뒤 브라우저에서만 그려지므로 처음부터 읽어도 된다
+  const [last, setLast] = useState<Asks | null>(readLastAsks);
+  const [skipped, setSkipped] = useState(0);
+  const chips = b.asks ?? [];
   // 가게가 손님 예약에서 숨긴 자리는 고를 수 없다
   const slots = entry.ops.slots.filter((slot) => !slot.hidden);
 
@@ -57,7 +76,6 @@ export function Booking({ entry, className = "" }: { entry: Entry; className?: s
   // 자리 수 기준 시간대 예약: 시각마다 이 인원이 앉을 수 있는 자리가 남아 있어야 고를 수 있다.
   // 사람을 고르는 업종에서는 맡을 수 있는 사람이 비어 있는 시각만 열린다.
   const found = findMenu(menu, q);
-  const ranks = menuRanks(b.menu, entry.ops.visits);
   const times = bookingTimes(b.hours, date, now).map((t) => ({
     t,
     left: person ? openSlotIds(entry.ops, t, party, turnMin, now).filter((id) => able.includes(id)).length : openSlots(entry.ops, t, party, turnMin, now),
@@ -89,8 +107,9 @@ export function Booking({ entry, className = "" }: { entry: Entry; className?: s
   const pickSeat = { key: "seat", label: labels.slot, ok: true };
   // 사람을 고르는 업종에서는 무엇을 받을지(시술) 하나 이상 골라야 한다
   const pickMenu = b.menu.length > 0 ? [{ key: "menu", label: labels.menu, ok: !person || order.length > 0 }] : [];
+  // 기분은 어떤 자리가 맞을지(조용한 안쪽 자리 등)에 닿으므로 자리보다 먼저 묻는다
   const pickMood = moods.length > 0 ? [{ key: "mood", label: "기분", ok: true }] : [];
-  const steps = [...(person ? [pickSeat, ...pickMenu, when] : [when, pickSeat, ...pickMood, ...pickMenu]), { key: "who", label: "예약자", ok: true }];
+  const steps = [...(person ? [pickSeat, ...pickMenu, when] : [when, ...pickMood, pickSeat, ...pickMenu]), { key: "who", label: "예약자", ok: true }];
   const stuck = steps.findIndex((x) => !x.ok);
   const reach = stuck === -1 ? steps.length - 1 : stuck;
   const at = Math.min(tab, reach);
@@ -99,11 +118,24 @@ export function Booking({ entry, className = "" }: { entry: Entry; className?: s
   const summary = person
     ? picks.length > 0
       ? picks.join(", ")
-      : `${labels.slot}와(과) ${labels.menu}을(를) 골라 주세요.`
+      : `${josa(labels.slot, "과/와")} ${josa(labels.menu, "을/를")} 골라 주세요.`
     : time === null
       ? "날짜와 시간을 골라 주세요."
       : picks.join(", ");
   const panel = "flex flex-col gap-4";
+
+  // 왼쪽 선택 조건판: 예약자를 뺀 단계마다 고른 값, 그리고 사전 요청
+  const menuText = order.length > 0 ? (person ? order.map((line) => line.name).join(", ") : orderText(order)) : null;
+  const value: Record<string, string | null> = {
+    when: time !== null ? `${monthDay(time)} ${hhmm(time)}${person ? "" : ` · ${party}명`}` : null,
+    // 사람을 고르는 업종은 "상관없음"이 처음부터 골라져 있다
+    seat: person ? (chosen?.name ?? "상관없음") : (seat?.name ?? null),
+    mood,
+    menu: menuText,
+  };
+  const board: BoardRow[] = [...steps.filter((s) => s.key !== "who").map((s) => ({ label: s.label, value: value[s.key] })), { label: "사전 요청", value: askNote(asks) || null }];
+  const boardKey = JSON.stringify(board);
+  useEffect(() => onBoard?.(JSON.parse(boardKey)), [boardKey, onBoard]);
 
   return (
     <section id="book" aria-labelledby="book-title" className={`flex flex-col gap-4 rounded-3xl border border-line bg-surface p-5 shadow-[0_12px_32px_-20px_rgb(0_0_0/0.18)] ${className}`}>
@@ -190,7 +222,7 @@ export function Booking({ entry, className = "" }: { entry: Entry; className?: s
               </p>
             ) : !fits ? (
               <p className="rounded-xl bg-canvas p-4 text-center text-sm text-muted">
-                {person ? `예약을 받는 ${labels.slot}이(가) 아직 없습니다.` : `${party}명이 함께 앉을 수 있는 ${labels.slot}이(가) 없습니다. 인원을 나누거나 가게에 문의해 주세요.`}
+                {person ? `예약을 받는 ${josa(labels.slot, "이/가")} 아직 없습니다.` : `${party}명이 함께 앉을 수 있는 ${josa(labels.slot, "이/가")} 없습니다. 인원을 나누거나 가게에 문의해 주세요.`}
               </p>
             ) : times.length === 0 ? (
               <p className="rounded-xl bg-canvas p-4 text-center text-sm text-muted">
@@ -253,7 +285,7 @@ export function Booking({ entry, className = "" }: { entry: Entry; className?: s
                 </div>
               </>
             ) : open.length === 0 ? (
-              <p className="rounded-xl bg-canvas p-4 text-center text-sm text-muted">직접 고를 수 있는 {labels.slot}이(가) 없습니다. 가게에서 정해 드립니다.</p>
+              <p className="rounded-xl bg-canvas p-4 text-center text-sm text-muted">직접 고를 수 있는 {josa(labels.slot, "이/가")} 없습니다. 가게에서 정해 드립니다.</p>
             ) : (
               <>
                 <div className="flex items-center justify-between gap-3">
@@ -267,8 +299,8 @@ export function Booking({ entry, className = "" }: { entry: Entry; className?: s
                 <FloorPlan ops={plan} now={now} selectedId={seat?.id ?? null} onSelect={setWanted} selectable={(slot) => slot.status === "available"} />
                 <p className="text-xs text-muted" role="status">
                   {seat
-                    ? `${seat.name}(${seat.capacity}인석)을(를) 골랐습니다.`
-                    : `원하는 ${labels.slot}을(를) 누르세요. 고르지 않으면 가게에서 정해 드립니다.`}
+                    ? `${josa(seat.name, "을/를")} 골랐습니다. (${seat.capacity}인석)`
+                    : `원하는 ${josa(labels.slot, "을/를")} 누르세요. 고르지 않으면 가게에서 정해 드립니다.`}
                 </p>
               </>
             )}
@@ -296,11 +328,11 @@ export function Booking({ entry, className = "" }: { entry: Entry; className?: s
             <span className="text-sm font-semibold">{person ? `받을 ${labels.menu} 고르기` : `${labels.menu} 미리 고르기 (선택)`}</span>
             {menu.length === 0 && (
               <p className="rounded-xl bg-canvas p-4 text-center text-sm text-muted">
-                {chosen ? `${chosen.name}이(가) 받는 ${labels.menu}이(가) 아직 없습니다. 다른 분을 골라 주세요.` : `지금 받는 ${labels.menu}이(가) 없습니다.`}
+                {chosen ? `${josa(chosen.name, "이/가")} 받는 ${josa(labels.menu, "이/가")} 아직 없습니다. 다른 분을 골라 주세요.` : `지금 받는 ${josa(labels.menu, "이/가")} 없습니다.`}
               </p>
             )}
             <MenuSearch count={menu.length} label={labels.menu} value={q} onChange={setQ} />
-            {menu.length > 0 && found.length === 0 && <p className="rounded-xl bg-canvas p-4 text-center text-sm text-muted">찾는 {labels.menu}이(가) 없습니다.</p>}
+            {menu.length > 0 && found.length === 0 && <p className="rounded-xl bg-canvas p-4 text-center text-sm text-muted">찾는 {josa(labels.menu, "이/가")} 없습니다.</p>}
             <ul hidden={found.length === 0} className={`divide-y divide-line rounded-xl border border-line ${cls.scroll}`}>
               {found.map((m) => {
                 const mine = sel.includes(m);
@@ -308,10 +340,7 @@ export function Booking({ entry, className = "" }: { entry: Entry; className?: s
                   <li key={m.id} className="flex items-center gap-2 py-1.5 pl-3 pr-1.5">
                     {m.photo && <Thumb path={m.photo} alt={`${m.name} 사진`} className="size-12" />}
                     <span className="min-w-0 flex-1 text-sm">
-                      <span className="block font-semibold">
-                        {m.name}
-                        <PopularBadge rank={ranks[m.id]} popular={m.popular} />
-                      </span>
+                      <span className="block font-semibold">{m.name}</span>
                       <span className="text-muted tabular-nums">{won(m.price)}</span>
                     </span>
                     {person ? (
@@ -345,7 +374,7 @@ export function Booking({ entry, className = "" }: { entry: Entry; className?: s
               {order.length > 0
                 ? `${person ? "고른 것" : "미리 고른 것"} 합계 ${won(total)}. 계산은 가게에서 합니다.`
                 : person
-                  ? `받고 싶은 ${labels.menu}을(를) 하나 이상 골라 주세요.`
+                  ? `받고 싶은 ${josa(labels.menu, "을/를")} 하나 이상 골라 주세요.`
                   : "미리 골라 두면 도착하자마자 가게에 전달됩니다."}
             </p>
           </div>
@@ -363,13 +392,23 @@ export function Booking({ entry, className = "" }: { entry: Entry; className?: s
               if (time === null) return;
               const f = new FormData(e.currentTarget);
               const text = (k: string) => String(f.get(k) ?? "");
-              if (book(b.id, { name: text("name"), partySize: party, scheduledAt: time, phone: text("phone"), note: text("note"), caution: text("caution"), wantSlotId: seat?.id, wantAuto: !chosen && auto !== null, order, mood: mood ?? undefined, agreed: agree.length > 0 ? agree : undefined })) {
+              const note = askNote(asks);
+              if (book(b.id, { name: text("name"), partySize: party, scheduledAt: time, phone: text("phone"), note, caution: text("caution"), wantSlotId: seat?.id, wantAuto: !chosen && auto !== null, order, mood: mood ?? undefined, agreed: agree.length > 0 ? agree : undefined })) {
                 e.currentTarget.reset();
                 setPicked(null);
                 setWanted(null);
                 setQty({});
                 setMood(null);
                 setAgreed([]);
+                // 고른 요청은 다음 예약(다른 가게 포함)에서 불러올 수 있게 남긴다
+                if (note) {
+                  try {
+                    localStorage.setItem(ASKS_KEY, JSON.stringify(asks));
+                  } catch {}
+                  setLast(asks);
+                }
+                setAsks(NO_ASKS);
+                setSkipped(0);
                 setTab(0);
                 setBooked(true);
               }
@@ -383,10 +422,57 @@ export function Booking({ entry, className = "" }: { entry: Entry; className?: s
               <span className="text-muted">연락처 (선택)</span>
               <input name="phone" type="tel" inputMode="tel" maxLength={20} autoComplete="tel" className={cls.field} />
             </label>
-            <label className="flex flex-col gap-1 text-sm">
-              <span className="text-muted">가게에 전할 말 (선택)</span>
-              <input name="note" maxLength={100} placeholder={`예: ${labels.noteExample}`} className={cls.field} />
-            </label>
+            <div role="group" aria-labelledby="ask-title" className="flex flex-col gap-2 text-sm">
+              <div className="flex items-center justify-between gap-2">
+                <span id="ask-title" className="text-muted">
+                  사전 요청 (선택)
+                </span>
+                {last && (
+                  <button
+                    type="button"
+                    className="min-h-11 text-sm font-semibold text-brand underline underline-offset-4"
+                    onClick={() => {
+                      const next = reuseAsks(last, chips);
+                      setAsks(next);
+                      setSkipped(last.chips.length - next.chips.length);
+                    }}
+                  >
+                    이전 조건 불러오기
+                  </button>
+                )}
+              </div>
+              {chips.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {chips.map((c) => {
+                    const on = asks.chips.includes(c);
+                    return (
+                      <button
+                        key={c}
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() => setAsks({ ...asks, chips: on ? asks.chips.filter((x) => x !== c) : [...asks.chips, c] })}
+                        className={`min-h-11 rounded-full border px-4 text-sm font-semibold ${on ? "border-brand bg-brand text-white" : "border-line bg-surface"}`}
+                      >
+                        {c}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+              <input
+                aria-label="사전 요청 한 줄"
+                value={asks.text}
+                onChange={(e) => setAsks({ ...asks, text: e.target.value })}
+                maxLength={ASK_TEXT_MAX}
+                placeholder={`예: ${labels.noteExample}`}
+                className={cls.field}
+              />
+              {skipped > 0 && (
+                <p className="text-xs text-muted" role="status">
+                  이 가게에 없는 조건 {skipped}개는 빼고 불러왔습니다.
+                </p>
+              )}
+            </div>
             <label className="flex flex-col gap-1 text-sm">
               <span className="text-muted">꼭 확인해야 할 점 (선택)</span>
               <input name="caution" maxLength={100} placeholder={`예: ${labels.cautionExample}`} className={cls.field} />

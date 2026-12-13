@@ -30,7 +30,8 @@ const openToday = (e: Entry, now: number) =>
 export function Explore({ kind: raw, initialQuery, initialNeeds = [] }: { kind: string; initialQuery: string; initialNeeds?: string[] }) {
   const { entries, now, categories } = usePlatform();
   const [query, setQuery] = useState(initialQuery);
-  const [sort, setSort] = useState<"rating" | "reviews">("rating");
+  // 기본은 등록 순서. 평점·리뷰 순은 손님이 고를 때만 쓴다
+  const [sort, setSort] = useState<"base" | "rating" | "reviews">("base");
   const [today, setToday] = useState(false);
   // 홈에서 "자리 지정"을 골라 왔으면 켜 둔다. 다른 조건(시간, 요청, 변경)은 지금 모든 가게가 맞춰 줘서 거르지 않는다.
   const [seat, setSeat] = useState(initialNeeds.includes("seat"));
@@ -56,6 +57,7 @@ export function Explore({ kind: raw, initialQuery, initialNeeds = [] }: { kind: 
         matches(e, query),
     )
     .sort((a, b) => {
+      if (sort === "base") return 0;
       const [ra, rb] = [ratingOf(a.reviews), ratingOf(b.reviews)];
       return sort === "rating" ? rb.avg - ra.avg || rb.count - ra.count : rb.count - ra.count || rb.avg - ra.avg;
     });
@@ -111,6 +113,9 @@ export function Explore({ kind: raw, initialQuery, initialNeeds = [] }: { kind: 
       </label>
 
       <div className="flex flex-wrap items-center gap-2" role="group" aria-label="정렬과 조건">
+        <button type="button" aria-pressed={sort === "base"} onClick={() => setSort("base")} className={`${chip} ${sort === "base" ? chipOn : chipOff}`}>
+          기본 순
+        </button>
         <button type="button" aria-pressed={sort === "rating"} onClick={() => setSort("rating")} className={`${chip} ${sort === "rating" ? chipOn : chipOff}`}>
           평점 높은 순
         </button>

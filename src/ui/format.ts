@@ -46,3 +46,17 @@ export const weekday = (t: number) => wd.format(t);
 
 /** 13,000원. 0이면 무료 */
 export const won = (price: number) => (price === 0 ? "무료" : `${price.toLocaleString("ko-KR")}원`);
+
+/**
+ * 받침에 맞는 조사를 붙인다. pair는 "받침 있을 때/없을 때" 순서다.
+ * josa("디자이너", "과/와") → "디자이너와", josa("상담", "을/를") → "상담을", josa("A-1", "을/를") → "A-1을"
+ * 한글이나 숫자로 끝나지 않으면(영문 등) 예전처럼 둘 다 적는다.
+ */
+export function josa(word: string, pair: string): string {
+  const [hard, soft] = pair.split("/");
+  const last = word.charCodeAt(word.length - 1) - 0xac00;
+  // 숫자는 읽는 소리로: 영·일·삼·육·칠·팔은 받침이 있다
+  const digit = /\d$/.test(word) ? "013678".includes(word.slice(-1)) : null;
+  const final = digit ?? (last >= 0 && last <= 11171 ? last % 28 > 0 : null);
+  return final === null ? `${word}${hard}(${soft})` : `${word}${final ? hard : soft}`;
+}

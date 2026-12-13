@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ratingOf, REVIEW_SORTS, sortReviews, type Review, type ReviewSort } from "@/domain/business";
+import { REVIEW_SORTS, sortReviews, type Review, type ReviewSort } from "@/domain/business";
 import { checkPhotoPick, PHOTO } from "@/domain/photo";
 import * as cls from "@/ui/classes";
 import { monthDay } from "@/ui/format";
@@ -168,20 +168,15 @@ export function Reviews({ entry }: { entry: Entry }) {
   const { account, session } = usePlatform();
   const [writing, setWriting] = useState(false);
   const [sort, setSort] = useState<ReviewSort>("new");
-  const { avg, count } = ratingOf(entry.reviews);
+  const count = entry.reviews.length;
   const superUser = session?.account === true && session.role === "super";
   return (
     <section id="reviews" aria-labelledby="reviews-title" className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3">
+        {/* 평균 별점과 리뷰 수는 보여 주지 않는다. 리뷰 하나하나의 별점은 그 사람의 말로 남긴다 */}
         <h2 id="reviews-title" className="text-lg font-bold">
-          리뷰 {count}
+          리뷰
         </h2>
-        {count > 0 && (
-          <span className="inline-flex items-center gap-1.5">
-            <Stars value={avg} />
-            <b className="tabular-nums">{avg.toFixed(1)}</b>
-          </span>
-        )}
         <span className="ml-auto flex items-center gap-2">
           {count > 1 && (
             <select aria-label="리뷰 정렬" value={sort} onChange={(e) => setSort(e.target.value as ReviewSort)} className={`${cls.field} w-auto font-semibold`}>
