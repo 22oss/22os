@@ -220,7 +220,8 @@ export function Home() {
           </h2>
           <p className="text-sm text-muted">일정, 자리나 담당자, 메뉴, 예약자 순서는 같고 업종마다 칸 이름만 바뀌어요.</p>
         </div>
-        <ul className="grid grid-cols-3 gap-y-5 tablet:grid-cols-6">
+        {/* 휴대폰은 3개씩 두 줄, 태블릿부터 한 줄. 이름이 길어도(식당·카페) 꺾이지 않게 한 줄로 둔다 */}
+        <ul className="grid grid-cols-3 items-start gap-y-5 tablet:grid-cols-6">
           {/* 업종이 하나도 없는 카테고리는 가게가 나올 수 없으니 감춘다 */}
           {categories
             .filter((c) => c.kinds.length > 0)
@@ -230,7 +231,7 @@ export function Home() {
                   <span className="grid size-16 place-items-center rounded-full bg-canvas text-ink transition-colors group-hover:bg-brand-soft group-hover:text-brand">
                     <Icon name={KIND_ICON[baseKind(c.kinds[0])]} className="size-7" />
                   </span>
-                  <span className="text-sm font-semibold">{c.name}</span>
+                  <span className="whitespace-nowrap text-sm font-semibold">{c.name}</span>
                 </Link>
               </li>
             ))}
