@@ -123,7 +123,7 @@ export function MemberBoard() {
       {!real ? (
         <NeedAccount />
       ) : members === undefined ? (
-        <p className={`${cls.card} p-8 text-center text-sm text-muted`}>명단을 불러오는 중입니다.</p>
+        <p className={cls.empty}>명단을 불러오는 중입니다.</p>
       ) : members === null ? (
         <div className={`${cls.card} flex flex-col items-start gap-3`}>
           <p className="text-sm">명단을 불러오지 못했습니다.</p>
@@ -147,7 +147,7 @@ export function MemberBoard() {
             ))}
           </div>
           {shown.length === 0 ? (
-            <p className={`${cls.card} p-8 text-center text-sm text-muted`}>
+            <p className={cls.empty}>
               {filter === "owner" ? "아직 사업주 권한을 준 계정이 없습니다. 전체 목록에서 계정을 골라 사업주로 바꿔 주세요." : "해당하는 계정이 없습니다."}
             </p>
           ) : (

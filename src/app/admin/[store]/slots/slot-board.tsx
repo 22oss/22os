@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { KINDS } from "@/domain/business";
 import { occupant, openRequests, REQUEST_LABEL, SLOT_LABEL, type Ops, type Slot } from "@/domain/ops";
 import * as cls from "@/ui/classes";
-import { fromNow, hhmm } from "@/ui/format";
+import { fromNow, hhmm, josa } from "@/ui/format";
 import { SLOT_ORDER, SLOT_STYLE } from "@/ui/status";
 import { useDispatch, useOps } from "@/ui/store";
 import { FloorPlan } from "@/ui/floor-plan";
@@ -65,7 +65,7 @@ export function SlotBoard() {
               const form = e.currentTarget;
               const f = new FormData(form);
               const name = String(f.get("name") ?? "");
-              if (dispatch({ type: "add_slot", id: crypto.randomUUID(), name, capacity: Number(f.get("capacity")), note: String(f.get("note") ?? "") }, `${name}을(를) 추가했습니다.`)) {
+              if (dispatch({ type: "add_slot", id: crypto.randomUUID(), name, capacity: Number(f.get("capacity")), note: String(f.get("note") ?? "") }, `${josa(name, "을/를")} 추가했습니다.`)) {
                 form.reset();
                 // 첫 자리를 넣은 뒤에도 이어서 추가할 수 있게 입력란을 열어 둔다
                 setAdding(true);
@@ -74,7 +74,7 @@ export function SlotBoard() {
           >
             {ops.slots.length === 0 && (
               <p className="text-sm font-semibold tablet:col-span-3">
-                아직 등록한 {labels.slot}이(가) 없습니다. 이름을 넣어 추가하세요.
+                아직 등록한 {josa(labels.slot, "이/가")} 없습니다. 이름을 넣어 추가하세요.
               </p>
             )}
             <label className="flex flex-col gap-1 text-sm">
@@ -145,7 +145,7 @@ export function SlotBoard() {
           // 자리나 상태가 바뀌면 입력 중이던 값(사유, 확인 단계)을 비운다
           <SlotDetail key={selected.id + selected.status} ops={ops} slot={selected} now={now} />
         ) : (
-          <p className="py-8 text-center text-sm text-muted">{labels.slot}을(를) 누르면 상세와 할 수 있는 동작이 나옵니다.</p>
+          <p className="py-8 text-center text-sm text-muted">{josa(labels.slot, "을/를")} 누르면 상세와 할 수 있는 동작이 나옵니다.</p>
         )}
       </aside>
     </div>
@@ -314,7 +314,7 @@ function SlotDetail({ ops, slot, now }: { ops: Ops; slot: Slot; now: number }) {
           <>
             {confirmEnd && (
               <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-800">
-                끝나지 않은 {labels.request}이(가) {open.length}건 있습니다. 그래도 종료할까요?
+                끝나지 않은 {josa(labels.request, "이/가")} {open.length}건 있습니다. 그래도 종료할까요?
               </p>
             )}
             <button type="button" className={`w-full ${cls.primary}`} onClick={endUse}>
@@ -345,7 +345,7 @@ function SlotDetail({ ops, slot, now }: { ops: Ops; slot: Slot; now: number }) {
           onClick={() =>
             dispatch(
               { type: slot.hidden ? "show_slot" : "hide_slot", slotId: slot.id },
-              slot.hidden ? `${slot.name}을(를) 손님 예약에 다시 보입니다.` : `${slot.name}을(를) 손님 예약에서 숨겼습니다. 현장에서는 그대로 씁니다.`,
+              slot.hidden ? `${josa(slot.name, "을/를")} 손님 예약에 다시 보입니다.` : `${josa(slot.name, "을/를")} 손님 예약에서 숨겼습니다. 현장에서는 그대로 씁니다.`,
             )
           }
         >
@@ -368,7 +368,7 @@ function SlotDetail({ ops, slot, now }: { ops: Ops; slot: Slot; now: number }) {
               className="flex flex-col gap-2"
               onSubmit={(e) => {
                 e.preventDefault();
-                dispatch({ type: "block_slot", slotId: slot.id, reason }, `${slot.name}을(를) 이용 불가로 잠갔습니다.`);
+                dispatch({ type: "block_slot", slotId: slot.id, reason }, `${josa(slot.name, "을/를")} 이용 불가로 잠갔습니다.`);
               }}
             >
               <label className="flex flex-col gap-1 text-sm">

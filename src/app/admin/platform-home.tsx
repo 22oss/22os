@@ -96,7 +96,7 @@ export function PlatformHome() {
             업체{entries && <span className="ml-1.5 font-semibold text-muted tabular-nums">{entries.length}곳</span>}
           </h2>
       {!entries ? (
-        <p className={`${cls.card} p-8 text-center text-sm text-muted`}>업체 목록을 불러오는 중입니다.</p>
+        <p className={cls.empty}>업체 목록을 불러오는 중입니다.</p>
       ) : (
         <ul className="grid gap-3 tablet:grid-cols-2 min-[90rem]:grid-cols-3">
           {entries.map(({ business, ops }) => {

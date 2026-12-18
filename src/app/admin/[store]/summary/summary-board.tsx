@@ -53,7 +53,7 @@ function Insight({ businessId }: { businessId: string }) {
       </div>
 
       <div role="status" className="flex flex-col gap-3">
-        {state.status === "loading" && <p className="rounded-xl bg-canvas p-4 text-center text-sm text-muted">리뷰를 읽고 있습니다. 30초쯤 걸릴 수 있습니다.</p>}
+        {state.status === "loading" && <p className={cls.hint}>리뷰를 읽고 있습니다. 30초쯤 걸릴 수 있습니다.</p>}
         {state.status === "error" && <p className="rounded-xl bg-red-50 p-4 text-sm font-semibold text-red-700">{state.text}</p>}
         {state.status === "done" && (
           <>

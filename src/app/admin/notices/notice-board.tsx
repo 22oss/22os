@@ -46,7 +46,7 @@ export function NoticeBoard() {
       )}
 
       {announcements.length === 0 ? (
-        <p className={`${cls.card} p-8 text-center text-sm text-muted`}>아직 공지가 없습니다.</p>
+        <p className={cls.empty}>아직 공지가 없습니다.</p>
       ) : (
         <ul className="flex flex-col gap-3">
           {announcements.map((a) => (
