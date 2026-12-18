@@ -234,7 +234,7 @@ export function BannerBoard() {
       {editing === "new" && editor(null)}
 
       {topBanners.length === 0 ? (
-        <p className={`${cls.card} p-8 text-center text-sm text-muted`}>등록된 배너가 없습니다. 손님의 첫 화면에 배너 자리가 나오지 않습니다.</p>
+        <p className={cls.empty}>등록된 배너가 없습니다. 손님의 첫 화면에 배너 자리가 나오지 않습니다.</p>
       ) : (
         <ol className="flex flex-col gap-3">
           {topBanners.map((b, i) =>

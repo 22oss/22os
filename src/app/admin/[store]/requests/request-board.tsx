@@ -13,7 +13,7 @@ export function RequestBoard() {
   const dispatch = useDispatch();
   const [adding, setAdding] = useState(false);
 
-  if (!ops) return <p className={`${cls.card} p-8 text-center text-sm text-muted`}>목록을 불러오는 중입니다.</p>;
+  if (!ops) return <p className={cls.empty}>목록을 불러오는 중입니다.</p>;
 
   const slotName = (id: string | null) => ops.slots.find((s) => s.id === id)?.name ?? "공통";
   const oldest = (a: Request, b: Request) => a.createdAt - b.createdAt;
@@ -45,7 +45,7 @@ export function RequestBoard() {
         <section className="flex flex-col gap-3" aria-label="지금 처리할 것">
           <h3 className="text-sm font-bold">지금 처리할 것 {active.length}건</h3>
           {active.length === 0 ? (
-            <p className={`${cls.card} p-8 text-center text-sm text-muted`}>지금 처리할 것이 없습니다.</p>
+            <p className={cls.empty}>지금 처리할 것이 없습니다.</p>
           ) : (
             active.map((r) => <ActiveCard key={r.id} r={r} now={now} slot={slotName(r.slotId)} />)
           )}

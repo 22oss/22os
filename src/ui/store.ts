@@ -14,6 +14,7 @@ import { accountName, canManage, checkAnnouncement, sessionOf, toMembers, toRole
 import { applyCommand, openSlotIds, openSlots, type Command, type Ops, type OrderLine } from "@/domain/ops";
 import { checkPhotoFile, checkPhotoPick, PHOTO, photoPath } from "@/domain/photo";
 import { emptyOps, sampleAnnouncements, sampleBanners, samplePlatform, sampleTopBanners } from "@/domain/sample";
+import { josa } from "./format";
 import { shrinkPhoto } from "./photo";
 
 export type Entry = { business: Business; ops: Ops; reviews: Review[] };
@@ -204,7 +205,7 @@ export function addBusiness(name: string, kind: BusinessKind, area = "", intro =
   const business: Business = { id, name: name.trim(), kind, area: area.trim(), intro: intro.trim(), tags: [], hours: { open: 11, close: 21 }, menu: [] };
   set({
     entries: [...snapshot.entries, { business, ops: emptyOps(), reviews: [] }],
-    notice: notify(`${business.name}을(를) 추가했습니다. 먼저 ${KINDS[kind].labels.slot}을(를) 등록하세요.`, false),
+    notice: notify(`${josa(business.name, "을/를")} 추가했습니다. 먼저 ${josa(KINDS[kind].labels.slot, "을/를")} 등록하세요.`, false),
   });
   return id;
 }
@@ -317,7 +318,7 @@ export async function addMenuItem(businessId: string, name: string, price: numbe
     }
   }
   patchBusiness(businessId, (b) => ({ ...b, menu: [...b.menu, item] }));
-  set({ notice: notify(`${item.name}을(를) 올렸습니다.`, false) });
+  set({ notice: notify(`${josa(item.name, "을/를")} 올렸습니다.`, false) });
   return true;
 }
 

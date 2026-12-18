@@ -31,7 +31,7 @@ function Frame({ tab, children }: { tab: TabKey; children: React.ReactNode }) {
   const closed = ops ? bookingClosed(ops, now) : false;
   const dayOff = ops ? dayClosed(ops, now) : false;
   const until = ops && !dayOff ? pausedUntil(ops, now) : null;
-  if (!ready || mode === null) return <p className={`${cls.card} p-8 text-center text-sm text-muted`}>불러오는 중입니다.</p>;
+  if (!ready || mode === null) return <p className={cls.empty}>불러오는 중입니다.</p>;
   if (business && !canManage(session, business.id)) return <NoAccess signedIn={session !== null} />;
   if (!business)
     return (

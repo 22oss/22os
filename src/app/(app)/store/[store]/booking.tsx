@@ -217,15 +217,15 @@ export function Booking({ entry, className = "", onBoard }: { entry: Entry; clas
             </div>
 
             {bookingClosed(entry.ops, date) ? (
-              <p className="rounded-xl bg-canvas p-4 text-center text-sm text-muted">
+              <p className={cls.hint}>
                 {monthDay(date)}은 가게가 붐벼 앱 예약을 잠시 받지 않습니다. 다른 날짜를 골라 주세요.
               </p>
             ) : !fits ? (
-              <p className="rounded-xl bg-canvas p-4 text-center text-sm text-muted">
+              <p className={cls.hint}>
                 {person ? `예약을 받는 ${josa(labels.slot, "이/가")} 아직 없습니다.` : `${party}명이 함께 앉을 수 있는 ${josa(labels.slot, "이/가")} 없습니다. 인원을 나누거나 가게에 문의해 주세요.`}
               </p>
             ) : times.length === 0 ? (
-              <p className="rounded-xl bg-canvas p-4 text-center text-sm text-muted">
+              <p className={cls.hint}>
                 {monthDay(date)}은 예약할 수 있는 시간이 지났습니다. 다른 날짜를 골라 주세요.
               </p>
             ) : (
@@ -285,7 +285,7 @@ export function Booking({ entry, className = "", onBoard }: { entry: Entry; clas
                 </div>
               </>
             ) : open.length === 0 ? (
-              <p className="rounded-xl bg-canvas p-4 text-center text-sm text-muted">직접 고를 수 있는 {josa(labels.slot, "이/가")} 없습니다. 가게에서 정해 드립니다.</p>
+              <p className={cls.hint}>직접 고를 수 있는 {josa(labels.slot, "이/가")} 없습니다. 가게에서 정해 드립니다.</p>
             ) : (
               <>
                 <div className="flex items-center justify-between gap-3">
@@ -327,12 +327,12 @@ export function Booking({ entry, className = "", onBoard }: { entry: Entry; clas
           <div role="tabpanel" aria-label={labels.menu} hidden={on !== "menu"} className={panel}>
             <span className="text-sm font-semibold">{person ? `받을 ${labels.menu} 고르기` : `${labels.menu} 미리 고르기 (선택)`}</span>
             {menu.length === 0 && (
-              <p className="rounded-xl bg-canvas p-4 text-center text-sm text-muted">
+              <p className={cls.hint}>
                 {chosen ? `${josa(chosen.name, "이/가")} 받는 ${josa(labels.menu, "이/가")} 아직 없습니다. 다른 분을 골라 주세요.` : `지금 받는 ${josa(labels.menu, "이/가")} 없습니다.`}
               </p>
             )}
             <MenuSearch count={menu.length} label={labels.menu} value={q} onChange={setQ} />
-            {menu.length > 0 && found.length === 0 && <p className="rounded-xl bg-canvas p-4 text-center text-sm text-muted">찾는 {josa(labels.menu, "이/가")} 없습니다.</p>}
+            {menu.length > 0 && found.length === 0 && <p className={cls.hint}>찾는 {josa(labels.menu, "이/가")} 없습니다.</p>}
             <ul hidden={found.length === 0} className={`divide-y divide-line rounded-xl border border-line ${cls.scroll}`}>
               {found.map((m) => {
                 const mine = sel.includes(m);

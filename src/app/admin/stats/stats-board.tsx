@@ -22,7 +22,7 @@ export function StatsBoard() {
   }, [real]);
 
   if (!canManagePlatform(session)) return <NoAccess signedIn={session !== null} />;
-  if (!entries) return <p className={`${cls.card} p-8 text-center text-sm text-muted`}>통계를 불러오는 중입니다.</p>;
+  if (!entries) return <p className={cls.empty}>통계를 불러오는 중입니다.</p>;
   const { stores, total } = platformStats(entries, now);
   const count = (role: Member["role"]) => members?.filter((m) => m.role === role).length ?? 0;
 

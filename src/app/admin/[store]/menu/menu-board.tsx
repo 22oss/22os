@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import * as cls from "@/ui/classes";
-import { won } from "@/ui/format";
+import { josa, won } from "@/ui/format";
 import { canDo, KINDS, type MenuItem } from "@/domain/business";
 import { canManage } from "@/domain/roles";
 import { menuRanks, menuSales } from "@/domain/summary";
@@ -135,7 +135,7 @@ export function MenuBoard() {
       </section>
 
       {business.menu.length === 0 ? (
-        <p className={`${cls.card} p-8 text-center text-sm text-muted`}>아직 올린 것이 없습니다. 위에서 이름과 가격을 넣어 올리세요.</p>
+        <p className={cls.empty}>아직 올린 것이 없습니다. 위에서 이름과 가격을 넣어 올리세요.</p>
       ) : (
         <ul className={`${cls.card} divide-y divide-line p-0`}>
           {business.menu.map((m) => (
@@ -166,7 +166,7 @@ export function MenuBoard() {
             {people.map((s) => (
               <li key={s.id} className="flex flex-col gap-2">
                 <p className="font-semibold">{s.name}</p>
-                <div role="group" aria-label={`${s.name}이(가) 하는 ${labels.menu}`} className="flex flex-wrap gap-2">
+                <div role="group" aria-label={`${josa(s.name, "이/가")} 하는 ${labels.menu}`} className="flex flex-wrap gap-2">
                   {business.menu.map((m) => {
                     const on = canDo(m, s.id);
                     return (

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { orderText, SLOT_LABEL, VISIT_LABEL, type Ops, type Slot, type Visit } from "@/domain/ops";
 import type { VisitStatus } from "@/domain/transitions";
 import * as cls from "@/ui/classes";
-import { dayKey, fromNow, hhmm } from "@/ui/format";
+import { dayKey, fromNow, hhmm, josa } from "@/ui/format";
 import { useDispatch, useOps } from "@/ui/store";
 import { FloorPlan } from "@/ui/floor-plan";
 
@@ -36,7 +36,7 @@ export function Visitors() {
   const [form, setForm] = useState<"reserve" | "walk_in" | null>(null);
   const [assigning, setAssigning] = useState<string | null>(null);
 
-  if (!ops) return <p className={`${cls.card} p-8 text-center text-sm text-muted`}>손님 목록을 불러오는 중입니다.</p>;
+  if (!ops) return <p className={cls.empty}>손님 목록을 불러오는 중입니다.</p>;
 
   const target = ops.visits.find((v) => v.id === assigning);
   if (target) return <AssignSlot ops={ops} now={now} visit={target} onClose={() => setAssigning(null)} />;
@@ -104,7 +104,7 @@ export function Visitors() {
       </section>
 
       {shown.length === 0 ? (
-        <p className={`${cls.card} p-8 text-center text-sm text-muted`}>해당하는 손님이 없습니다.</p>
+        <p className={cls.empty}>해당하는 손님이 없습니다.</p>
       ) : (
         <ul className="flex flex-col gap-3">
           {shown.map((v) => (
@@ -177,7 +177,7 @@ function VisitCard({ ops, now, visit: v, onAssign }: { ops: Ops; now: number; vi
             onClick={() =>
               dispatch(
                 { type: "confirm_arrival", visitId: v.id },
-                slot ? `${v.name} 님이 ${slot.name}에서 이용을 시작했습니다.` : `${v.name} 님 도착을 확인했습니다. ${labels.slot}을(를) 배정해 주세요.`,
+                slot ? `${v.name} 님이 ${slot.name}에서 이용을 시작했습니다.` : `${v.name} 님 도착을 확인했습니다. ${josa(labels.slot, "을/를")} 배정해 주세요.`,
               )
             }
           >
@@ -191,7 +191,7 @@ function VisitCard({ ops, now, visit: v, onAssign }: { ops: Ops; now: number; vi
             onClick={() =>
               dispatch(
                 { type: "assign_slot", visitId: v.id, slotId: want.id },
-                waiting ? `${want.name}을(를) ${v.name} 님 자리로 홀드했습니다.` : `${v.name} 님이 ${want.name}에서 이용을 시작했습니다.`,
+                waiting ? `${josa(want.name, "을/를")} ${v.name} 님 자리로 홀드했습니다.` : `${v.name} 님이 ${want.name}에서 이용을 시작했습니다.`,
               )
             }
           >
@@ -257,7 +257,7 @@ function VisitForm({
             // 기기의 시간대로 해석한다. 매장 기기는 한국 시간으로 맞춰져 있다고 본다.
             scheduledAt: at ? new Date(at).getTime() : undefined,
           },
-          reserve ? "예약을 등록했습니다." : `현장 손님을 등록했습니다. ${labels.slot}을(를) 골라 주세요.`,
+          reserve ? "예약을 등록했습니다." : `현장 손님을 등록했습니다. ${josa(labels.slot, "을/를")} 골라 주세요.`,
         );
         if (ok) onDone(id);
       }}
@@ -310,7 +310,7 @@ function AssignSlot({ ops, now, visit, onClose }: { ops: Ops; now: number; visit
   const hold = visit.status === "expected" || visit.status === "late";
 
   const assign = (slot: Slot) => {
-    const done = hold ? `${slot.name}을(를) ${visit.name} 님 자리로 홀드했습니다.` : `${visit.name} 님이 ${slot.name}에서 이용을 시작했습니다.`;
+    const done = hold ? `${josa(slot.name, "을/를")} ${visit.name} 님 자리로 홀드했습니다.` : `${visit.name} 님이 ${slot.name}에서 이용을 시작했습니다.`;
     if (dispatch({ type: "assign_slot", visitId: visit.id, slotId: slot.id }, done)) onClose();
   };
   const pick = (slotId: string) => {
@@ -327,7 +327,7 @@ function AssignSlot({ ops, now, visit, onClose }: { ops: Ops; now: number; visit
             {visit.name} 님 · {visit.partySize}명 {labels.slot} {hold ? "홀드" : "배정"}
           </h2>
           <p className="text-sm text-muted">
-            {SLOT_LABEL.available} 상태인 {labels.slot}을(를) 누르면 바로 {hold ? "홀드" : "배정"}됩니다.
+            {SLOT_LABEL.available} 상태인 {josa(labels.slot, "을/를")} 누르면 바로 {hold ? "홀드" : "배정"}됩니다.
           </p>
         </div>
         <button type="button" className={cls.plain} onClick={onClose}>
@@ -340,7 +340,7 @@ function AssignSlot({ ops, now, visit, onClose }: { ops: Ops; now: number; visit
       {small && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3">
           <p className="text-sm font-semibold text-amber-800">
-            {small.name}은(는) {small.capacity}인석입니다. {visit.partySize}명을 배정할까요?
+            {josa(small.name, "은/는")} {small.capacity}인석입니다. {visit.partySize}명을 배정할까요?
           </p>
           <div className="flex gap-2">
             <button type="button" className={cls.plain} onClick={() => setSmall(null)}>
@@ -356,7 +356,7 @@ function AssignSlot({ ops, now, visit, onClose }: { ops: Ops; now: number; visit
         <FloorPlan ops={ops} now={now} selectedId={small?.id ?? visit.wantSlotId ?? null} onSelect={pick} selectable={(s) => s.status === "available"} />
       ) : (
         <p className="rounded-xl bg-canvas p-6 text-center text-sm text-muted">
-          지금 배정할 수 있는 빈 {labels.slot}이(가) 없습니다. 정리 중인 곳을 먼저 마쳐 주세요.
+          지금 배정할 수 있는 빈 {josa(labels.slot, "이/가")} 없습니다. 정리 중인 곳을 먼저 마쳐 주세요.
         </p>
       )}
     </section>

@@ -37,7 +37,7 @@ export function LogBoard() {
       {!real ? (
         <NeedAccount />
       ) : changes === undefined ? (
-        <p className={`${cls.card} p-8 text-center text-sm text-muted`}>이력을 불러오는 중입니다.</p>
+        <p className={cls.empty}>이력을 불러오는 중입니다.</p>
       ) : changes === null ? (
         <div className={`${cls.card} flex flex-col items-start gap-3`}>
           <p className="text-sm">이력을 불러오지 못했습니다.</p>
@@ -46,7 +46,7 @@ export function LogBoard() {
           </button>
         </div>
       ) : changes.length === 0 ? (
-        <p className={`${cls.card} p-8 text-center text-sm text-muted`}>아직 바뀐 권한이 없습니다.</p>
+        <p className={cls.empty}>아직 바뀐 권한이 없습니다.</p>
       ) : (
         <ol className={`${cls.card} flex flex-col divide-y divide-line p-0`}>
           {changes.map((c) => (
